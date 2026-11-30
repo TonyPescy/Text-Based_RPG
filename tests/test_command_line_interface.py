@@ -367,7 +367,7 @@ class TestCLI(unittest.TestCase):
         self.assertIn("spawn_loot ironsword at 1, 1", output)
         tile_info = test_cli.game_state.get_game_tile_info(1, 1)
         self.assertTrue(
-            any(item.lower() == "ironsword" for item in tile_info.item_list)
+            any(item.name.lower() == "ironsword" for item in tile_info.item_list)
         )
 
     # Inventory Commands Start
@@ -513,7 +513,7 @@ class TestCLI(unittest.TestCase):
         )
         tile_info = test_cli.game_state.get_game_tile_info(1, 1)
         self.assertFalse(
-            any(item.lower() == "ironsword" for item in tile_info.item_list)
+            any(item.name.lower() == "ironsword" for item in tile_info.item_list)
         )
 
     # Give Commands Start
@@ -582,13 +582,13 @@ class TestCLI(unittest.TestCase):
         self.assertIn("dropped", output)
         self.assertFalse(
             any(
-                item.lower() == "ironsword"
+                item.name.lower() == "ironsword"
                 for item in test_cli.game_state.get_entity_info_from_list(1).backpack
             )
         )
         self.assertTrue(
             any(
-                item.lower() == "ironsword"
+                item.name.lower() == "ironsword"
                 for item in test_cli.game_state.get_game_tile_info(1, 1).item_list
             )
         )
@@ -1027,7 +1027,7 @@ class TestCLI(unittest.TestCase):
         test_cli.process_command("spawn loot smallhealthpotion 2 2")
         # Check tile items
         tile_info = test_cli.game_state.get_game_tile_info(2, 2)
-        item_names = [item.lower() for item in tile_info.item_list]
+        item_names = [item.name.lower() for item in tile_info.item_list]
         self.assertIn("ironsword", item_names)
         self.assertIn("smallhealthpotion", item_names)
 
@@ -1369,10 +1369,10 @@ class TestCLI(unittest.TestCase):
         self.assertIn("picked_up", pickup_output)
         self.assertIn("dropped", drop_output)
         tile_info = test_cli.game_state.get_game_tile_info(1, 1)
-        self.assertIn("ironsword", [item.lower() for item in tile_info.item_list])
+        self.assertIn("ironsword", [item.name.lower() for item in tile_info.item_list])
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
         self.assertFalse(
-            any(item.lower() == "ironsword" for item in entity_info.backpack)
+            any(item.name.lower() == "ironsword" for item in entity_info.backpack)
         )
 
     def test_case_insensitive_equipment_commands(self):
@@ -1626,7 +1626,7 @@ class TestCLI(unittest.TestCase):
         # Check output and original loot
         self.assertIn("not in tiles item list", output.lower())
         tile_info = test_cli.game_state.get_game_tile_info(1, 1)
-        self.assertIn("ironsword", [item.lower() for item in tile_info.item_list])
+        self.assertIn("ironsword", [item.name.lower() for item in tile_info.item_list])
 
     def test_failed_swap_preserves_backpack_and_equipment(self):
         # Create test CLI
@@ -1885,7 +1885,9 @@ class TestCLI(unittest.TestCase):
         # Check target and unrelated tiles
         target_tile = test_cli.game_state.get_game_tile_info(2, 2)
         other_tile = test_cli.game_state.get_game_tile_info(3, 3)
-        self.assertIn("ironsword", [item.lower() for item in target_tile.item_list])
+        self.assertIn(
+            "ironsword", [item.name.lower() for item in target_tile.item_list]
+        )
         self.assertEqual(other_tile.item_list, ())
 
     def test_move_into_shallow_water_updates_entity_stats(self):
@@ -1994,9 +1996,11 @@ class TestCLI(unittest.TestCase):
         # Check each tile contains only its own item
         first_tile = test_cli.game_state.get_game_tile_info(1, 1)
         second_tile = test_cli.game_state.get_game_tile_info(2, 2)
-        self.assertEqual([item.lower() for item in first_tile.item_list], ["ironsword"])
         self.assertEqual(
-            [item.lower() for item in second_tile.item_list], ["smallhealthpotion"]
+            [item.name.lower() for item in first_tile.item_list], ["ironsword"]
+        )
+        self.assertEqual(
+            [item.name.lower() for item in second_tile.item_list], ["smallhealthpotion"]
         )
 
     # Initialization and Full Spawn Coverage End

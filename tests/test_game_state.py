@@ -2184,14 +2184,22 @@ class TestGameState(unittest.TestCase):
 
     def test_new_game_resets_previous_run(self):
         self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
+        # Add an enemy to the previous run
         self.game_state.spawn_entity(1, 1, "goblin")
         self.game_state.advance_turn()
+        # Start a completely new run
         self.game_state.create_new_game(7, 6)
-        self.assertFalse(self.game_state.entities_exists())
-        self.assertEqual(self.game_state.get_game_state_info()[:2], (1, 0))
+        # Verify the new run starts with only the player
+        self.assertTrue(self.game_state.entities_exists())
+        self.assertEqual(self.game_state.get_game_state_info()[:2], (1, 1))
         self.assertEqual(self.game_state.get_current_floor_info().floor_number, 1)
-        self.assertEqual(self.game_state.spawn_entity(0, 0, "mage"), 1)
+        # Verify player ID and type were reset
+        player = self.game_state.get_entity_info_from_list(1)
+        self.assertEqual(player.e_type.lower(), "warrior")
+        self.assertIsNone(self.game_state.get_entity_from_list(2))
+        # Verify the player occupies the new entrance
+        entrance = self.game_state.get_current_floor_info().entrance
+        self.assertEqual(player.position, list(entrance))
 
     def test_get_current_floor_without_run(self):
         self.assertIsNone(self.game_state.get_current_floor())
@@ -2223,17 +2231,19 @@ class TestGameState(unittest.TestCase):
         self.assertFalse(self.game_state.get_game_state_info()[2])
 
     def test_advance_floor_preserves_mage_and_inventory(self):
-        self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "mage")
+        self.game_state.create_new_game(5, 5, "mage")
         player = self.game_state.get_entity_from_list(1)
         self.game_state.add_item_to_backpack_based_on_info(1, "ironsword")
-        self.game_state.advance_floor(entrance=(1, 2))
+        next_floor = self.game_state.advance_floor()
+        entrance = next_floor.get_info().entrance
         self.assertIs(self.game_state.get_entity_from_list(1), player)
         self.assertEqual(
             self.game_state.get_entity_info_from_list(1).e_type.lower(), "mage"
         )
         self.assertIn("IronSword", self.get_backpack_names(1))
-        self.assertEqual(self.game_state.get_entity_info_from_list(1).position, [1, 2])
+        self.assertEqual(
+            self.game_state.get_entity_info_from_list(1).position, list(entrance)
+        )
 
     def test_advance_floor_discards_old_loot(self):
         self.game_state.create_new_game(5, 5)
@@ -2263,6 +2273,8 @@ class TestGameState(unittest.TestCase):
     def test_advance_floor_without_player(self):
         self.game_state.create_new_game(5, 5)
         original_floor = self.game_state.get_current_floor()
+        # Simulate a missing player
+        self.game_state._GameState__entity_list = []
         with self.assertRaises(ValueError):
             self.game_state.advance_floor()
         self.assertIs(self.game_state.get_current_floor(), original_floor)
@@ -2318,6 +2330,43 @@ class TestGameState(unittest.TestCase):
             self.game_state._GameState__grid,
             self.game_state.get_current_floor().get_grid(),
         )
+
+    def test_default_warrior_spawns_at_entrance(self):
+        self.game_state.create_new_game(15, 15)
+        info = self.game_state.get_current_floor_info()
+        player = self.game_state.get_entity_info_from_list(1)
+        self.assertIsNotNone(player)
+        self.assertEqual(player.position, list(info.entrance))
+        self.assertTrue(self.game_state.is_grid_tile_occupied(*info.entrance))
+        self.assertIsNone(self.game_state.get_entity_from_list(2))
+
+    def test_mage_spawns_at_entrance(self):
+        self.game_state.create_new_game(15, 15, "mage")
+        info = self.game_state.get_current_floor_info()
+        player = self.game_state.get_entity_info_from_list(1)
+        self.assertIsNotNone(player)
+        self.assertEqual(player.position, list(info.entrance))
+
+    def test_invalid_player_type_rejected(self):
+        with self.assertRaises(ValueError):
+            self.game_state.create_new_game(15, 15, "goblin")
+        self.assertFalse(self.game_state.is_map_created())
+
+    def test_advance_preserves_player(self):
+        self.game_state.create_new_game(15, 15, "mage")
+        original = self.game_state.get_entity_from_list(1)
+        self.game_state.advance_floor()
+        info = self.game_state.get_current_floor_info()
+        self.assertEqual(info.floor_number, 2)
+        self.assertIs(self.game_state.get_entity_from_list(1), original)
+        self.assertEqual(original.get_info().position, list(info.entrance))
+        self.assertIsNone(self.game_state.get_entity_from_list(2))
+
+    def test_new_run_resets_player_id(self):
+        self.game_state.create_new_game(15, 15, "warrior")
+        self.game_state.create_new_game(15, 15, "mage")
+        self.assertIsNotNone(self.game_state.get_entity_from_list(1))
+        self.assertIsNone(self.game_state.get_entity_from_list(2))
 
 
 # Run the tests

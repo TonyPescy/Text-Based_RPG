@@ -188,17 +188,15 @@ class Grid:
     # Add Item To Tile List Start
     # Adds the provided item to the current grids
     # Params: x,y - ints - grid position of tile
-    #         item_name - string - Name of item to be added
+    #         item - Item - Item to be added
     # Returns: None
-    def add_item_to_tile_item_list(self, x, y, item_name):
-        # fetch/create item
-        item = equipment.create_equipment(item_name.lower())
+    def add_item_to_tile_item_list(self, x, y, item):
 
         # Return if item is invalid
         if item is None:
             return
 
-        # Append to list
+        # Add the equipment object to the tile
         self.__grid[int(x)][int(y)].add_item(item)
 
     # Remove Item From Tile List Start
@@ -682,15 +680,14 @@ class Tile:
         return None
 
     # Remove Item
-    # Removes and returns the matching item instance
-    # Params: item_name - string - name of item to remove
-    # Returns: item instance or None
-    def remove_item(self, item_name):
+    # Removes and returns the matching item based on item_id
+    # Params: item_id - int - ID of item to remove
+    # Returns: item or none if not found
+    def remove_item(self, item_id):
         for item in self.__item_list:
-            item_info = item.get_info()
-            if item_info.name.lower() == item_name.lower():
+            if item.item_id == item_id:
                 self.__item_list.remove(item)
-                return item_info
+                return item
 
         return None
 

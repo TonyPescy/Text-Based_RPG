@@ -26,7 +26,6 @@ these functions are handled within the CLI prior to calling this function.
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-
 from domain_library import AttackTypes, MELEE_RANGE, RANGED_RANGE
 from entity_state import (
     EntityState,

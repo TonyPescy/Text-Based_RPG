@@ -24,7 +24,6 @@ these functions are handled within the CLI prior to calling this function.
 
 # imports
 import unittest
-
 import domain_library as dl
 import equipment
 

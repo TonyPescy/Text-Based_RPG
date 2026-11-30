@@ -19,6 +19,7 @@ import entity as ent
 import domain_library as dl
 import equipment
 from dungeon_floor import DungeonFloor
+from dungeon_generator import DungeonGenerator
 
 # CONSTANTS
 PLAYER_ID = 1  # Always 1 as it is created first before anything else is created
@@ -37,6 +38,7 @@ class GameState:
         self.__turn_number = 1
         self.__is_saved = True
         self.__player_id = PLAYER_ID
+        self.__dungeon_generator = DungeonGenerator()
 
     # Memento class stores a snapshot of the GameState
     @dataclass(frozen=True)
@@ -122,22 +124,93 @@ class GameState:
         self.mark_as_unsaved()
 
     # Create New Game
-    # Called when user starts an entire new run - Entities/Floors all cleared
-    # Params: width/height - ints - grid bounds
+    # Starts a new run with a procedurally generated dungeon - Entities/Floors all cleared
+    # Params:   width/height - ints - Grid dimensions
+    #           player_type - str - Chosen player type (Warrior or Mage) > Defaults to "Warrior"
     # Returns: None
-    def create_new_game(self, width, height):
-        # Params checked before calling of method
-        # Create a new floor
-        self.__current_floor = DungeonFloor(1, width, height)
+    def create_new_game(self, width, height, player_type="warrior"):
+        # Player can only be a warrior or mage
+        if not isinstance(player_type, str) or player_type.lower() not in (
+            "warrior",
+            "mage",
+        ):
+            raise ValueError("Player type must be Warrior or Mage")
+
+        # Generate the first dungeon floor
+        self.__current_floor = self.__dungeon_generator.generate(1, width, height)
+
+        # Get the generated floor's grid
         self.__grid = self.__current_floor.get_grid()
-        # Start a completely new run
+
+        # Reset all entities and run information
         self.__entity_list = []
         self.__turn_number = 1
         self.__entity_ids_issued = 1
-        # Set map created to True
+
+        # Spawn in the player at the generated entrance (entity_id = 1)
+        entrance_x, entrance_y = self.__current_floor.get_info().entrance
+        player_id = self.spawn_entity(entrance_x, entrance_y, player_type.lower())
+        # Check that player was spawned correctly
+        if player_id != PLAYER_ID:
+            raise RuntimeError("Failed to create the starting player")
+
+        # Mark the map as created and unsaved
         self.mark_map_created()
-        # Unsaved
         self.mark_as_unsaved()
+
+    # Advance Floor
+    # Generates the next floor and transfers the existing player entity
+    # Params:   width/height - ints - New floor dimensions
+    # Returns:  new_floor - DungeonFloor - Newly generated floor
+    def advance_floor(self, width=None, height=None):
+        # Ensure an active dungeon exists
+        if self.__current_floor is None:
+            raise ValueError("Cannot advance without an active dungeon floor")
+
+        # Get current floor dimensions
+        current_info = self.__current_floor.get_info()
+
+        # Keep dimensions the same unless specified
+        width = current_info.width if width is None else width
+        height = current_info.height if height is None else height
+
+        # Ensure the player exists
+        player = self.get_entity_from_list(self.__player_id)
+        if player is None:
+            raise ValueError("No player entity exists!")
+
+        # Generate the next floor
+        new_floor = self.__dungeon_generator.generate(
+            current_info.floor_number + 1, width, height
+        )
+
+        # Get the new floor's grid and entrance
+        grid = new_floor.get_grid()
+        entrance_x, entrance_y = new_floor.get_info().entrance
+
+        # Move the existing player to the new entrance
+        player.move_to(entrance_x, entrance_y)
+
+        # Mark the entrance tile as occupied
+        grid.occupy(entrance_x, entrance_y, player.get_info().id)
+
+        # Update the active floor and grid
+        self.__current_floor = new_floor
+        self.__grid = grid
+
+        # Remove previous-floor enemies, keeping only the player
+        self.__entity_list = [player]
+
+        # Reconnect the player's state manager
+        player.reconnect_state_manager(self)
+
+        # Update player stats for the new terrain
+        player.update_stats(self)
+
+        # Mark the game as unsaved
+        self.mark_as_unsaved()
+        # Return the new floor
+        return new_floor
 
     # Reset Map
     # Resets map and all associated variables
@@ -436,11 +509,11 @@ class GameState:
     # Add Item From Tile
     # Adds item from tiles item list
     # Params:   x/y - ints - tile position
-    #           item_name - Item - name of item to add
+    #           item_name - Item - Item to add
     # Returns: None
-    def add_item_to_tile(self, x, y, item_name):
+    def add_item_to_tile(self, x, y, item):
+        self.__grid.add_item_to_tile_item_list(int(x), int(y), item)
         self.mark_as_unsaved()
-        self.__grid.add_item_to_tile_item_list(int(x), int(y), item_name)
 
     # Add Item From Backpack From Info
     # Adds provided item to the backpack based on entity info
@@ -452,6 +525,25 @@ class GameState:
         # get Item from item name
         item = equipment.create_equipment(item_name.lower())
         entity.add_item_to_backpack(item)
+        self.mark_as_unsaved()
+
+    # Add Existing Item To Backpack
+    # Adds an existing equipment object to an entity's backpack
+    # Params: entity_id - int - Entity receiving the item
+    #         item - Item - Existing item to add
+    # Returns: None
+    def add_existing_item_to_backpack(self, entity_id, item):
+
+        # Get entity
+        entity = self.get_entity_from_list(entity_id)
+
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Add existing equipment object
+        entity.add_item_to_backpack(item)
+
+        # Mark game as unsaved
         self.mark_as_unsaved()
 
     # Remove Item From Backpack From Info

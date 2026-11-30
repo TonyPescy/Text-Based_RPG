@@ -403,6 +403,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - When an entity dies they will remain on the map for 3 turns, for looting purposes, and will be given the "Dead" status as a temporary buff. This will prevent them from making any actions or being targetted, but will keep them present on the map.
 - After 3 turns on the map, the "Dead" entity will be removed from the game completely.
 - Creates and resotres its own memento to follow Single Responsibility Principle.
+- Player entity will always have an entity_id of 1 because it is created first when the dungeon is generated.
 
 ### Equipment
 - The equipment class represents items that will be held within an entity's inventory. There are only 3 types, weapon, armor, and accessory, all of which can only have 1 equipped in a single slot at a time. These items will have modifiers that will be to calculate the final stat values for the entity that they are equipped to. 

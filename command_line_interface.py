@@ -358,7 +358,7 @@ class CLI:
         tile_item = None
 
         for item in ent_tile_info.item_list:
-            if item.lower() == item_name.lower():
+            if item.name.lower() == item_name.lower():
                 tile_item = item  # Just the item name
                 break
 

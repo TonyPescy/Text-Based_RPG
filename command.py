@@ -702,7 +702,9 @@ class PickupCommand(Command):
     def __init__(self, game_state, entity_id, item_name):
         self.__game_state = game_state
         self.__entity_id = int(entity_id)
-        self.__item_name = item_name
+        self.__item_name = (
+            item_name if isinstance(item_name, str) else item_name.name
+        )  # Ensure item_name is a string
         self.__name = "Pickup"
         self.__old_position = None
         self.__removed_item = None
@@ -744,17 +746,17 @@ class PickupCommand(Command):
         self.__removed_item = self.__game_state.remove_item_from_tile(
             entity_info.position[0],
             entity_info.position[1],
-            tile_item,
+            tile_item.name,
         )
 
         # Ensure item was removed
         if self.__removed_item is None:
             raise ValueError("Item could not be removed from tile!")
 
-        # Add item to backpack
-        self.__game_state.add_item_to_backpack_based_on_info(
+        # Transfer the original item into the backpack
+        self.__game_state.add_existing_item_to_backpack(
             self.__entity_id,
-            self.__removed_item.name,
+            self.__removed_item,
         )
 
         # Mark command as executed
@@ -774,15 +776,12 @@ class PickupCommand(Command):
             self.__removed_item.name,
         )
 
-        # Return item to original tile
+        # Return original item to its tile
         self.__game_state.add_item_to_tile(
             self.__old_position[0],
             self.__old_position[1],
-            self.__removed_item.name,
+            self.__removed_item,
         )
-
-        # Mark command as no longer executed
-        self.__executed = False
 
     # Redo
     # Picks up the item again
