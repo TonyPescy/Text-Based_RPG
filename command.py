@@ -259,27 +259,68 @@ class SpawnCommand(Command):
 # Spawn Command extends from Command
 class SpawnLootCommand(Command):
 
-    # Initialize Spawn Command
-    def __init__(self, game_state, item_name, x, y):
+    # Initialize Spawn Loot Command
+    def __init__(self, game_state, item_name, x, y, rarity="Common"):
         self.__game_state = game_state
         self.__item_name = item_name
+        self.__rarity = rarity
         self.__x = int(x)
         self.__y = int(y)
         self.__name = "Spawn Loot"
+        self.__item_memento = None
+        self.__item_id = None
+        self.__executed = False
 
     # Execute
     # Spawns an entity at the specified position
     # Params: None
     # Returns: None
     def execute(self):
-        self.__game_state.spawn_loot(self.__x, self.__y, self.__item_name)
+        if self.__executed:
+            raise ValueError("Item has already been spawned!")
+
+        # Create equipment on first execution
+        if self.__item_memento is None:
+            item = self.__game_state.create_item(
+                self.__item_name,
+                self.__rarity,
+            )
+
+            self.__item_id = item.item_id
+            self.__item_memento = item.create_memento()
+
+        # Restore original equipment on redo
+        else:
+            item = equipment.restore_equipment_from_memento(self.__item_memento)
+
+        # Add equipment to tile
+        self.__game_state.add_item_to_tile(
+            self.__x,
+            self.__y,
+            item,
+        )
+
+        self.__executed = True
 
     # Undo
     # Removes the spawned entity from the game
     # Params: None
     # Returns: None
     def undo(self):
-        self.__game_state.remove_item_from_tile(self.__x, self.__y, self.__item_name)
+        if not self.__executed:
+            raise ValueError("Item has not been spawned!")
+
+        # Remove equipment by ID
+        item = self.__game_state.remove_item_from_tile(
+            self.__x,
+            self.__y,
+            self.__item_id,
+        )
+
+        if item is None:
+            raise ValueError("Spawned item could not be removed!")
+
+        self.__executed = False
 
     # Redo
     # Spawns the entity again at its original position
@@ -304,8 +345,12 @@ class SpawnLootCommand(Command):
             command_type="SpawnLootCommand",
             data={
                 "item_name": self.__item_name,
+                "rarity": self.__rarity,
+                "item_id": self.__item_id,
+                "item_memento": deepcopy(self.__item_memento),
                 "x": self.__x,
                 "y": self.__y,
+                "executed": self.__executed,
             },
         )
 
@@ -317,14 +362,26 @@ class SpawnLootCommand(Command):
     def restore(
         self, memento, game_state, game_state_manager=None, command_manager=None
     ):
+
         if memento.command_type != "SpawnLootCommand":
             raise ValueError("Invalid SpawnLootCommand memento!")
 
         self.__game_state = game_state
         self.__item_name = memento.data["item_name"]
+        self.__rarity = memento.data["rarity"]
+        self.__item_id = memento.data["item_id"]
         self.__x = memento.data["x"]
         self.__y = memento.data["y"]
+        self.__executed = memento.data["executed"]
         self.__name = "Spawn Loot"
+
+        self.__item_memento = deepcopy(memento.data["item_memento"])
+
+        # Convert serialized equipment data back into a memento
+        if isinstance(self.__item_memento, dict):
+            self.__item_memento = game_state_manager.data_to_equipment_memento(
+                self.__item_memento
+            )
 
 
 # Attack Command extends from Command
@@ -379,7 +436,7 @@ class AttackCommand(Command):
         if self.__damage is None:
             raise ValueError("Attack has not been executed!")
 
-        self.__game_state.attack_entity(self.__attacker_id, self.__target_id)
+        self.execute()
 
     # Get Name
     # Gets name of command
@@ -699,15 +756,12 @@ class SetTileCommand(Command):
 class PickupCommand(Command):
 
     # Initialize Pickup Command
-    def __init__(self, game_state, entity_id, item_name):
+    def __init__(self, game_state, entity_id, item_id):
         self.__game_state = game_state
         self.__entity_id = int(entity_id)
-        self.__item_name = (
-            item_name if isinstance(item_name, str) else item_name.name
-        )  # Ensure item_name is a string
+        self.__item_id = int(item_id)
         self.__name = "Pickup"
         self.__old_position = None
-        self.__removed_item = None
         self.__executed = False
 
     # Execute
@@ -715,51 +769,45 @@ class PickupCommand(Command):
     # Params: None
     # Returns: None
     def execute(self):
-        # Get entity info
-        entity_info = self.__game_state.get_entity_info_from_list(self.__entity_id)
 
-        # Store entity position for undo
-        if not self.__executed:
-            self.__old_position = entity_info.position
+        if self.__executed:
+            raise ValueError("Item has already been picked up!")
 
-        # Get tile info
-        tile_info = self.__game_state.get_game_tile_info(
-            entity_info.position[0],
-            entity_info.position[1],
-        )
+        # Get entity
+        entity = self.__game_state.get_entity_from_list(self.__entity_id)
 
-        # Find item on tile
-        tile_item = None
+        if entity is None:
+            raise ValueError("Entity does not exist!")
 
-        for item in tile_info.item_list:
-            item_name = item if isinstance(item, str) else item.name
+        entity_info = entity.get_info()
 
-            if item_name.lower() == self.__item_name.lower():
-                tile_item = item
-                break
+        # Validate backpack capacity
+        if len(entity_info.backpack) >= entity.BACKPACK_SIZE:
+            raise ValueError("Backpack is full!")
 
-        # Ensure item is on tile
-        if tile_item is None:
+        # Store original item position
+        self.__old_position = tuple(entity_info.position)
+
+        x, y = self.__old_position
+
+        # Remove actual equipment instance from tile
+        item = self.__game_state.remove_item_from_tile(x, y, self.__item_id)
+
+        if item is None:
             raise ValueError("Item not found on tile!")
 
-        # Remove item from tile
-        self.__removed_item = self.__game_state.remove_item_from_tile(
-            entity_info.position[0],
-            entity_info.position[1],
-            tile_item.name,
-        )
+        # Transfer equipment to backpack
+        try:
+            self.__game_state.add_item_to_backpack(
+                self.__entity_id,
+                item,
+            )
 
-        # Ensure item was removed
-        if self.__removed_item is None:
-            raise ValueError("Item could not be removed from tile!")
+        # Return item to tile if transfer fails
+        except Exception:
+            self.__game_state.add_item_to_tile(x, y, item)
+            raise
 
-        # Transfer the original item into the backpack
-        self.__game_state.add_existing_item_to_backpack(
-            self.__entity_id,
-            self.__removed_item,
-        )
-
-        # Mark command as executed
         self.__executed = True
 
     # Undo
@@ -770,483 +818,628 @@ class PickupCommand(Command):
         if not self.__executed:
             raise ValueError("Item has not been picked up!")
 
-        # Remove item from backpack
-        self.__game_state.remove_item_from_backpack_based_on_info(
+        # Remove actual equipment instance from backpack
+        item = self.__game_state.remove_item_from_backpack(
             self.__entity_id,
-            self.__removed_item.name,
+            self.__item_id,
         )
 
-        # Return original item to its tile
-        self.__game_state.add_item_to_tile(
-            self.__old_position[0],
-            self.__old_position[1],
-            self.__removed_item,
-        )
+        if item is None:
+            raise ValueError("Item not found in backpack!")
+
+        # Return equipment to original tile
+        try:
+            self.__game_state.add_item_to_tile(
+                self.__old_position[0],
+                self.__old_position[1],
+                item,
+            )
+
+        # Return item to backpack if transfer fails
+        except Exception:
+            self.__game_state.add_item_to_backpack(
+                self.__entity_id,
+                item,
+            )
+            raise
+
+        self.__executed = False
 
     # Redo
-    # Picks up the item again
+    # Picks up the original equipment again
     # Params: None
     # Returns: None
     def redo(self):
-        if self.__executed:
-            raise ValueError("Item has already been picked up!")
-
-        # Execute command again
         self.execute()
 
     # Get Name
     # Gets name of command
     # Params: None
-    # Returns: name - String - command name
+    # Returns: str
     def get_name(self):
         return self.__name
 
     # Create Memento
     # Creates a memento of the command
     # Params: None
-    # Returns: Command Memento
+    # Returns: Command.Memento
     def create_memento(self):
-        removed_item_name = None
-
-        if self.__removed_item is not None:
-            removed_item_name = self.__removed_item.name
-
         return Command.Memento(
             command_type="PickupCommand",
             data={
                 "entity_id": self.__entity_id,
-                "item_name": self.__item_name,
-                "old_position": deepcopy(self.__old_position),
-                "removed_item_name": removed_item_name,
+                "item_id": self.__item_id,
+                "old_position": self.__old_position,
                 "executed": self.__executed,
             },
         )
 
     # Restore
     # Restores the command based on its memento
-    # Params: memento - Command Memento
+    # Params: memento - Command.Memento
     #         game_state - GameState
     # Returns: None
     def restore(
         self, memento, game_state, game_state_manager=None, command_manager=None
     ):
+
         if memento.command_type != "PickupCommand":
             raise ValueError("Invalid PickupCommand memento!")
 
         self.__game_state = game_state
         self.__entity_id = memento.data["entity_id"]
-        self.__item_name = memento.data["item_name"]
-        self.__old_position = deepcopy(memento.data["old_position"])
-        self.__name = "Pickup"
+        self.__item_id = memento.data["item_id"]
         self.__executed = memento.data["executed"]
-        self.__removed_item = None
+        self.__name = "Pickup"
 
-        if self.__executed:
-            entity_info = game_state.get_entity_info_from_list(self.__entity_id)
+        old_position = memento.data["old_position"]
 
-            for item in entity_info.backpack:
-                if item.name.lower() == memento.data["removed_item_name"].lower():
-                    self.__removed_item = item
-                    break
-
-            if self.__removed_item is None:
-                raise ValueError("Picked-up item could not be restored!")
+        self.__old_position = tuple(old_position) if old_position is not None else None
 
 
 # Give Item Command extends from Command
 class GiveItemCommand(Command):
 
     # Initialize Give Item Command
-    def __init__(self, game_state, entity_id, item_name):
+    def __init__(self, game_state, entity_id, item_name, rarity="Common"):
         self.__game_state = game_state
         self.__entity_id = int(entity_id)
         self.__item_name = item_name
+        self.__rarity = rarity
+        self.__item_id = None
+        self.__item_memento = None
         self.__name = "Give"
         self.__executed = False
 
     # Execute
-    # Gives an item to the specified entity
+    # Creates and gives equipment to the specified entity
     # Params: None
     # Returns: None
     def execute(self):
-        # Add item to backpack
-        self.__game_state.add_item_to_backpack_based_on_info(
-            self.__entity_id, self.__item_name
+        if self.__executed:
+            raise ValueError("Item has already been given!")
+
+        # Get entity
+        entity = self.__game_state.get_entity_from_list(self.__entity_id)
+
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Validate backpack capacity
+        if len(entity.get_info().backpack) >= entity.BACKPACK_SIZE:
+            raise ValueError("Backpack is full!")
+
+        # Create equipment on first execution
+        if self.__item_memento is None:
+            item = self.__game_state.create_item(
+                self.__item_name,
+                self.__rarity,
+            )
+
+            self.__item_id = item.item_id
+            self.__item_memento = item.create_memento()
+
+        # Restore original equipment on redo
+        else:
+            item = equipment.restore_equipment_from_memento(self.__item_memento)
+
+        # Add equipment to backpack
+        self.__game_state.add_item_to_backpack(
+            self.__entity_id,
+            item,
         )
 
-        # Mark command as executed
         self.__executed = True
 
     # Undo
-    # Removes the given item from the entity's backpack
+    # Removes the given equipment from the entity's backpack
     # Params: None
     # Returns: None
     def undo(self):
         if not self.__executed:
             raise ValueError("Item has not been given!")
 
-        # Remove item from backpack
-        self.__game_state.remove_item_from_backpack_based_on_info(
-            self.__entity_id, self.__item_name
+        # Remove equipment by ID
+        item = self.__game_state.remove_item_from_backpack(
+            self.__entity_id,
+            self.__item_id,
         )
 
-        # Mark command as no longer executed
+        if item is None:
+            raise ValueError("Given item could not be removed!")
+
         self.__executed = False
 
     # Redo
-    # Gives the item again
+    # Gives the original equipment again
     # Params: None
     # Returns: None
     def redo(self):
-        if self.__executed:
-            raise ValueError("Item has already been given!")
-
-        # Execute command again
         self.execute()
 
     # Get Name
     # Gets name of command
     # Params: None
-    # Returns: name - String - command name
+    # Returns: str
     def get_name(self):
         return self.__name
 
     # Create Memento
     # Creates a memento of the command
     # Params: None
-    # Returns: Command Memento
+    # Returns: Command.Memento
     def create_memento(self):
         return Command.Memento(
             command_type="GiveItemCommand",
             data={
                 "entity_id": self.__entity_id,
                 "item_name": self.__item_name,
+                "rarity": self.__rarity,
+                "item_id": self.__item_id,
+                "item_memento": deepcopy(self.__item_memento),
                 "executed": self.__executed,
             },
         )
 
     # Restore
     # Restores the command based on its memento
-    # Params: memento - Command Memento
+    # Params: memento - Command.Memento
     #         game_state - GameState
     # Returns: None
     def restore(
         self, memento, game_state, game_state_manager=None, command_manager=None
     ):
+
         if memento.command_type != "GiveItemCommand":
             raise ValueError("Invalid GiveItemCommand memento!")
 
         self.__game_state = game_state
         self.__entity_id = memento.data["entity_id"]
         self.__item_name = memento.data["item_name"]
-        self.__name = "Give"
+        self.__rarity = memento.data["rarity"]
+        self.__item_id = memento.data["item_id"]
         self.__executed = memento.data["executed"]
+        self.__name = "Give"
+
+        self.__item_memento = deepcopy(memento.data["item_memento"])
+
+        # Convert serialized equipment data back into a memento
+        if isinstance(self.__item_memento, dict):
+            self.__item_memento = game_state_manager.data_to_equipment_memento(
+                self.__item_memento
+            )
 
 
 # Drop Item Command extends from Command
 class DropItemCommand(Command):
 
     # Initialize Drop Item Command
-    def __init__(self, game_state, entity_id, item_name):
+    def __init__(self, game_state, entity_id, item_id):
         self.__game_state = game_state
         self.__entity_id = int(entity_id)
-        self.__item_name = item_name
+        self.__item_id = int(item_id)
         self.__name = "Drop"
         self.__old_position = None
-        self.__dropped_item = None
         self.__executed = False
 
     # Execute
-    # Drops an item from the entity's backpack onto its tile
+    # Drops equipment from the backpack onto the entity's tile
     # Params: None
     # Returns: None
     def execute(self):
+        if self.__executed:
+            raise ValueError("Item has already been dropped!")
+
         # Get entity info
         entity_info = self.__game_state.get_entity_info_from_list(self.__entity_id)
 
-        # Store entity position for undo
-        if not self.__executed:
-            self.__old_position = entity_info.position
+        if entity_info is None:
+            raise ValueError("Entity does not exist!")
 
-        # Find item in backpack
-        item = None
+        # Store original position
+        self.__old_position = tuple(entity_info.position)
 
-        for temp_item in entity_info.backpack:
-            if self.__item_name.lower() == temp_item.name.lower():
-                item = temp_item.name
-                break
+        # Remove actual equipment instance from backpack
+        item = self.__game_state.remove_item_from_backpack(
+            self.__entity_id,
+            self.__item_id,
+        )
 
-        # Ensure item is in backpack
         if item is None:
             raise ValueError("Item not found in backpack!")
 
-        # Add item to tile
-        self.__game_state.add_item_to_tile(
-            self.__old_position[0],
-            self.__old_position[1],
-            item,
-        )
+        # Transfer equipment to tile
+        try:
+            self.__game_state.add_item_to_tile(
+                self.__old_position[0],
+                self.__old_position[1],
+                item,
+            )
 
-        # Remove item from backpack
-        self.__dropped_item = self.__game_state.remove_item_from_backpack_based_on_info(
-            self.__entity_id, item
-        )
+        # Return item to backpack if transfer fails
+        except Exception:
+            self.__game_state.add_item_to_backpack(
+                self.__entity_id,
+                item,
+            )
+            raise
 
-        # Update inventory and entity stats
-        self.__game_state.update_inventory_based_on_info(self.__entity_id)
-        self.__game_state.update_entity(self.__entity_id)
-
-        # Mark command as executed
         self.__executed = True
 
     # Undo
-    # Returns the dropped item to the entity's backpack
+    # Returns dropped equipment to the entity's backpack
     # Params: None
     # Returns: None
     def undo(self):
         if not self.__executed:
             raise ValueError("Item has not been dropped!")
 
-        # Remove item from tile
-        self.__game_state.remove_item_from_tile(
-            self.__old_position[0],
-            self.__old_position[1],
-            self.__item_name,
-        )
+        # Get entity
+        entity = self.__game_state.get_entity_from_list(self.__entity_id)
 
-        # Return item to backpack
-        self.__game_state.add_item_to_backpack_based_on_info(
-            self.__entity_id, self.__item_name
-        )
+        if entity is None:
+            raise ValueError("Entity does not exist!")
 
-        # Update inventory and entity stats
-        self.__game_state.update_inventory_based_on_info(self.__entity_id)
-        self.__game_state.update_entity(self.__entity_id)
+        # Validate backpack capacity
+        if len(entity.get_info().backpack) >= entity.BACKPACK_SIZE:
+            raise ValueError("Backpack is full!")
 
-        # Mark command as no longer executed
+        x, y = self.__old_position
+
+        # Remove actual equipment instance from tile
+        item = self.__game_state.remove_item_from_tile(x, y, self.__item_id)
+
+        if item is None:
+            raise ValueError("Dropped item not found on tile!")
+
+        # Return equipment to backpack
+        try:
+            self.__game_state.add_item_to_backpack(
+                self.__entity_id,
+                item,
+            )
+
+        # Return item to tile if transfer fails
+        except Exception:
+            self.__game_state.add_item_to_tile(x, y, item)
+            raise
+
         self.__executed = False
 
     # Redo
-    # Drops the item again
+    # Drops the original equipment again
     # Params: None
     # Returns: None
     def redo(self):
-        if self.__executed:
-            raise ValueError("Item has already been dropped!")
-
-        # Execute command again
         self.execute()
 
     # Get Name
     # Gets name of command
     # Params: None
-    # Returns: name - String - command name
+    # Returns: str
     def get_name(self):
         return self.__name
 
     # Create Memento
     # Creates a memento of the command
     # Params: None
-    # Returns: Command Memento
+    # Returns: Command.Memento
     def create_memento(self):
-        dropped_item_name = None
-
-        if self.__dropped_item is not None:
-            dropped_item_name = self.__dropped_item.name
-
         return Command.Memento(
             command_type="DropItemCommand",
             data={
                 "entity_id": self.__entity_id,
-                "item_name": self.__item_name,
-                "old_position": deepcopy(self.__old_position),
-                "dropped_item_name": dropped_item_name,
+                "item_id": self.__item_id,
+                "old_position": self.__old_position,
                 "executed": self.__executed,
             },
         )
 
     # Restore
     # Restores the command based on its memento
-    # Params: memento - Command Memento
+    # Params: memento - Command.Memento
     #         game_state - GameState
     # Returns: None
     def restore(
         self, memento, game_state, game_state_manager=None, command_manager=None
     ):
+
         if memento.command_type != "DropItemCommand":
             raise ValueError("Invalid DropItemCommand memento!")
 
         self.__game_state = game_state
         self.__entity_id = memento.data["entity_id"]
-        self.__item_name = memento.data["item_name"]
-        self.__old_position = deepcopy(memento.data["old_position"])
-        self.__dropped_item = None
-        self.__name = "Drop"
+        self.__item_id = memento.data["item_id"]
         self.__executed = memento.data["executed"]
+        self.__name = "Drop"
+
+        old_position = memento.data["old_position"]
+
+        self.__old_position = tuple(old_position) if old_position is not None else None
 
 
 # Swap Item Command extends from Command
 class SwapItemCommand(Command):
 
     # Initialize Swap Item Command
-    def __init__(self, game_state, entity_id, item_slot, item_name):
+    def __init__(self, game_state, entity_id, item_slot, item_id):
         self.__game_state = game_state
         self.__entity_id = int(entity_id)
         self.__item_slot = item_slot
-        self.__item_name = item_name
+        self.__item_id = int(item_id)
+        self.__old_item_id = None
+        self.__old_health = None
+        self.__old_mana = None
         self.__name = "Swap"
-        self.__old_item = None
         self.__executed = False
 
     # Execute
-    # Swaps the equipped item with an item in the backpack
+    # Swaps equipped equipment with equipment in the backpack
     # Params: None
     # Returns: None
     def execute(self):
-        # Get entity info
-        entity_info = self.__game_state.get_entity_info_from_list(self.__entity_id)
+        if self.__executed:
+            raise ValueError("Item has already been swapped!")
 
-        # Find item in backpack
-        item = None
+        # Get entity
+        entity = self.__game_state.get_entity_from_list(self.__entity_id)
 
-        for temp_item in entity_info.backpack:
-            if temp_item.name.lower() == self.__item_name.lower():
-                item = temp_item
-                break
+        if entity is None:
+            raise ValueError("Entity does not exist!")
 
-        # Ensure item is in backpack
+        # Get selected equipment
+        item = self.__game_state.get_item_from_backpack(
+            self.__entity_id,
+            self.__item_id,
+        )
+
         if item is None:
             raise ValueError("Item not found in backpack!")
 
-        # Get currently equipped item
-        if not self.__executed:
-            self.__old_item = self.__game_state.get_equipped_item_info(
-                self.__entity_id, self.__item_slot
-            )
+        # Prevent consumables from being equipped
+        if isinstance(item, equipment.Consumable):
+            raise ValueError("Cannot equip a consumable!")
 
-        # Equip the selected item
-        self.__game_state.equip_item_based_on_info(
-            self.__entity_id, item.name, self.__item_slot
+        # Validate equipment slot
+        if item.slot.lower() != self.__item_slot.lower():
+            raise ValueError("Equipment does not match slot!")
+
+        # Get previously equipped item
+        old_item = entity.get_equipped_item(self.__item_slot)
+
+        self.__old_item_id = old_item.item_id
+
+        # Preserve current health and mana
+        entity_info = entity.get_info()
+
+        self.__old_health = entity_info.health
+        self.__old_mana = getattr(entity_info, "mana", None)
+
+        # Remove selected equipment from backpack
+        item = self.__game_state.remove_item_from_backpack(
+            self.__entity_id,
+            self.__item_id,
         )
 
-        # Update entity stats
+        # Equip selected equipment
+        try:
+            old_item = self.__game_state.equip_item(
+                self.__entity_id,
+                item,
+                self.__item_slot,
+            )
+
+        except Exception:
+            self.__game_state.add_item_to_backpack(
+                self.__entity_id,
+                item,
+            )
+            raise
+
+        # Return previously equipped item to backpack
+        if old_item.item_id > 0:
+            try:
+                self.__game_state.add_item_to_backpack(
+                    self.__entity_id,
+                    old_item,
+                )
+
+            except Exception:
+                self.__game_state.equip_item(
+                    self.__entity_id,
+                    old_item,
+                    self.__item_slot,
+                )
+
+                self.__game_state.add_item_to_backpack(
+                    self.__entity_id,
+                    item,
+                )
+                raise
+
+        # Recalculate entity stats
         self.__game_state.update_entity(self.__entity_id)
 
-        # Mark command as executed
         self.__executed = True
 
     # Undo
-    # Restores the previously equipped item
+    # Restores the previously equipped equipment
     # Params: None
     # Returns: None
     def undo(self):
         if not self.__executed:
             raise ValueError("Item has not been swapped!")
 
-        # Restore previously equipped item
-        if self.__old_item is None:
-            self.__game_state.equip_item_based_on_info(
+        # Get entity
+        entity = self.__game_state.get_entity_from_list(self.__entity_id)
+
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Verify currently equipped item
+        current_item = entity.get_equipped_item(self.__item_slot)
+
+        if current_item.item_id != self.__item_id:
+            raise ValueError("Unexpected equipped item!")
+
+        # Retrieve previously equipped equipment
+        old_item = None
+
+        if self.__old_item_id > 0:
+
+            old_item = self.__game_state.remove_item_from_backpack(
                 self.__entity_id,
-                None,
-                self.__item_slot,
+                self.__old_item_id,
             )
-        else:
-            self.__game_state.equip_item_based_on_info(
+
+            if old_item is None:
+                raise ValueError("Previous item not found in backpack!")
+
+        # Validate capacity when restoring an empty slot
+        elif len(entity.get_info().backpack) >= entity.BACKPACK_SIZE:
+            raise ValueError("Backpack is full!")
+
+        # Restore previous equipment or empty slot
+        try:
+            removed_item = self.__game_state.equip_item(
                 self.__entity_id,
-                self.__old_item.name,
+                old_item,
                 self.__item_slot,
             )
 
-        # Update entity stats
+        except Exception:
+            if old_item is not None:
+                self.__game_state.add_item_to_backpack(
+                    self.__entity_id,
+                    old_item,
+                )
+            raise
+
+        # Return swapped equipment to backpack
+        try:
+            self.__game_state.add_item_to_backpack(
+                self.__entity_id,
+                removed_item,
+            )
+
+        except Exception:
+            self.__game_state.equip_item(
+                self.__entity_id,
+                removed_item,
+                self.__item_slot,
+            )
+
+            if old_item is not None:
+                self.__game_state.add_item_to_backpack(
+                    self.__entity_id,
+                    old_item,
+                )
+            raise
+
+        # Recalculate entity stats
         self.__game_state.update_entity(self.__entity_id)
 
-        # Mark command as no longer executed
+        # Restore original health
+        entity.update_single_stat(
+            "Health",
+            self.__old_health,
+        )
+
+        # Restore original mana
+        if self.__old_mana is not None:
+            entity.update_single_stat(
+                "Mana",
+                self.__old_mana,
+            )
+
+        self.__game_state.mark_as_unsaved()
         self.__executed = False
 
     # Redo
-    # Swaps the item again
+    # Swaps the original equipment again
     # Params: None
     # Returns: None
     def redo(self):
-        if self.__executed:
-            raise ValueError("Item has already been swapped!")
-
-        # Execute command again
         self.execute()
 
     # Get Name
     # Gets name of command
     # Params: None
-    # Returns: name - String - command name
+    # Returns: str
     def get_name(self):
         return self.__name
 
     # Create Memento
     # Creates a memento of the command
     # Params: None
-    # Returns: Command Memento
+    # Returns: Command.Memento
     def create_memento(self):
-        old_item_name = None
-
-        if self.__old_item is not None:
-            old_item_name = self.__old_item.name
-
         return Command.Memento(
             command_type="SwapItemCommand",
             data={
                 "entity_id": self.__entity_id,
                 "item_slot": self.__item_slot,
-                "item_name": self.__item_name,
-                "old_item_name": old_item_name,
+                "item_id": self.__item_id,
+                "old_item_id": self.__old_item_id,
+                "old_health": self.__old_health,
+                "old_mana": self.__old_mana,
                 "executed": self.__executed,
             },
         )
 
     # Restore
     # Restores the command based on its memento
-    # Params: memento - Command Memento
+    # Params: memento - Command.Memento
     #         game_state - GameState
     # Returns: None
     def restore(
         self, memento, game_state, game_state_manager=None, command_manager=None
     ):
+
         if memento.command_type != "SwapItemCommand":
             raise ValueError("Invalid SwapItemCommand memento!")
 
         self.__game_state = game_state
         self.__entity_id = memento.data["entity_id"]
         self.__item_slot = memento.data["item_slot"]
-        self.__item_name = memento.data["item_name"]
-        self.__name = "Swap"
+        self.__item_id = memento.data["item_id"]
+        self.__old_item_id = memento.data["old_item_id"]
+        self.__old_health = memento.data["old_health"]
+        self.__old_mana = memento.data["old_mana"]
         self.__executed = memento.data["executed"]
-
-        # Reconstruct previously equipped item
-        old_item_name = memento.data["old_item_name"]
-
-        print("DEBUG old_item_name:", repr(old_item_name))
-
-        if old_item_name is None or old_item_name == "None":
-            self.__old_item = None
-        else:
-            self.__old_item = equipment.create_equipment(old_item_name)
-
-            if self.__old_item is None:
-                raise ValueError("Previously equipped item could not be restored!")
+        self.__name = "Swap"
 
 
 # Use Item Command extends from Command
 class UseItemCommand(Command):
+
     # Initialize Use Item Command
-    # Params:   game_state - GameState - Current game state
-    #           entity_id - int - ID of entity using the item
-    #           item_name - string - Name of consumable to use
-    # Returns: None
     def __init__(
-        self, game_state, entity_id, item_name, command_manager, game_state_manager
+        self, game_state, entity_id, item_id, command_manager, game_state_manager
     ):
         self.__game_state = game_state
         self.__entity_id = int(entity_id)
-        self.__item_name = item_name
+        self.__item_id = int(item_id)
         self.__name = "Use"
         self.__old_state = None
         self.__executed = False
@@ -1258,60 +1451,88 @@ class UseItemCommand(Command):
     # Params: None
     # Returns: None
     def execute(self):
-        # Save original state before using the consumable
-        if not self.__executed:
-            self.__old_state = self.__game_state.create_memento(self.__command_manager)
+        if self.__executed:
+            raise ValueError("Item has already been used!")
 
-        # Use consumable
-        self.__game_state.use_consumable(self.__entity_id, self.__item_name)
+        # Retrieve actual consumable
+        item = self.__game_state.get_item_from_backpack(
+            self.__entity_id,
+            self.__item_id,
+        )
+
+        if item is None:
+            raise ValueError("Item not found in backpack!")
+
+        if not isinstance(item, equipment.Consumable):
+            raise ValueError("Item is not a consumable!")
+
+        # Save original game state without command history
+        self.__old_state = self.__game_state.create_memento(
+            self.__command_manager,
+            include_command_history=False,
+        )
+
+        # Use actual consumable
+        try:
+            self.__game_state.use_consumable(
+                self.__entity_id,
+                self.__item_id,
+            )
+
+        # Restore original state if consumption fails
+        except Exception:
+            self.__game_state.restore(
+                self.__old_state,
+                self.__command_manager,
+                self.__game_state_manager,
+                restore_command_history=False,
+            )
+            raise
 
         self.__executed = True
 
     # Undo
-    # Restores the game state before the consumable was used
+    # Restores the game state before consuming the item
     # Params: None
     # Returns: None
     def undo(self):
-        # Ensure command was executed
         if not self.__executed:
             raise ValueError("Item has not been used!")
 
-        # Restore original state
+        # Restore original state without replacing command history
         self.__game_state.restore(
-            self.__old_state, self.__command_manager, self.__game_state_manager
+            self.__old_state,
+            self.__command_manager,
+            self.__game_state_manager,
+            restore_command_history=False,
         )
 
         self.__executed = False
 
     # Redo
-    # Uses the consumable again after undoing
+    # Uses the original consumable again
     # Params: None
     # Returns: None
     def redo(self):
-        # Ensure command was undone
-        if self.__executed:
-            raise ValueError("Item has already been used!")
-
-        # Execute Command
         self.execute()
 
     # Get Name
-    # Gets the command name
+    # Gets name of command
     # Params: None
-    # Returns: string - Name of command
+    # Returns: str
     def get_name(self):
         return self.__name
 
     # Create Memento
     # Creates a memento of the command
     # Params: None
-    # Returns: Command Memento
+    # Returns: Command.Memento
     def create_memento(self):
         return Command.Memento(
             command_type="UseItemCommand",
             data={
                 "entity_id": self.__entity_id,
-                "item_name": self.__item_name,
+                "item_id": self.__item_id,
                 "old_state": deepcopy(self.__old_state),
                 "executed": self.__executed,
             },
@@ -1319,21 +1540,30 @@ class UseItemCommand(Command):
 
     # Restore
     # Restores the command based on its memento
-    # Params: memento - Command Memento
+    # Params: memento - Command.Memento
     #         game_state - GameState
     # Returns: None
     def restore(
         self, memento, game_state, game_state_manager=None, command_manager=None
     ):
+
         if memento.command_type != "UseItemCommand":
             raise ValueError("Invalid UseItemCommand memento!")
 
         self.__game_state = game_state
         self.__entity_id = memento.data["entity_id"]
-        self.__item_name = memento.data["item_name"]
+        self.__item_id = memento.data["item_id"]
         self.__old_state = deepcopy(memento.data["old_state"])
-        self.__name = "Use"
         self.__executed = memento.data["executed"]
+        self.__name = "Use"
+
+        # Restore manager references
+        self.__command_manager = command_manager
+        self.__game_state_manager = game_state_manager
+
+        # Convert serialized game state back into a memento
+        if isinstance(self.__old_state, dict):
+            self.__old_state = game_state_manager.data_to_memento(self.__old_state)
 
 
 # Tick Command extends from Command
@@ -1356,7 +1586,10 @@ class TickCommand(Command):
     def execute(self):
         # Save original state before ticking
         if not self.__executed:
-            self.__old_state = self.__game_state.create_memento(self.__command_manager)
+            self.__old_state = self.__game_state.create_memento(
+                self.__command_manager,
+                include_command_history=False,
+            )
 
         # Update entity turn timers
         if self.__game_state.entities_exists():
@@ -1389,7 +1622,10 @@ class TickCommand(Command):
 
         # Restore original state
         self.__game_state.restore(
-            self.__old_state, self.__command_manager, self.__game_state_manager
+            self.__old_state,
+            self.__command_manager,
+            self.__game_state_manager,
+            restore_command_history=False,
         )
 
         # Mark command as undone
@@ -1445,6 +1681,10 @@ class TickCommand(Command):
         self.__game_state_manager = game_state_manager
         self.__command_manager = command_manager
 
+        # Convert serialized game state back into a memento
+        if isinstance(self.__old_state, dict):
+            self.__old_state = game_state_manager.data_to_memento(self.__old_state)
+
 
 # Init Map Command extends Command
 class InitCommand(Command):
@@ -1465,7 +1705,9 @@ class InitCommand(Command):
     def execute(self):
         # Save current state before initializing map
         if not self.__executed:
-            self.__old_state = self.__game_state.create_memento(self.__command_manager)
+            self.__old_state = self.__game_state.create_memento(
+                self.__command_manager, include_command_history=False
+            )
 
         # Reset map if one already exists
         if self.__game_state.is_map_created():
@@ -1488,7 +1730,10 @@ class InitCommand(Command):
 
         # Restore previous game state
         self.__game_state.restore(
-            self.__old_state, self.__command_manager, self.__game_state_manager
+            self.__old_state,
+            self.__command_manager,
+            self.__game_state_manager,
+            restore_command_history=False,
         )
 
         # Mark command as not executed
@@ -1544,6 +1789,12 @@ class InitCommand(Command):
         self.__old_state = deepcopy(memento.data["old_state"])
         self.__name = "Init Map"
         self.__executed = memento.data["executed"]
+        self.__game_state_manager = game_state_manager
+        self.__command_manager = command_manager
+
+        # Convert serialized game state back into a memento
+        if isinstance(self.__old_state, dict):
+            self.__old_state = game_state_manager.data_to_memento(self.__old_state)
 
 
 # Save Command extends Commad
@@ -1704,6 +1955,13 @@ class LoadCommand(Command):
     def get_name(self):
         return self.__name
 
+    """# Is Undoable
+    # Determines whether this command can be undone
+    # Params: None
+    # Returns: bool - Whether command is undoable
+    def is_undoable(self):
+        return False"""
+
     # Create Memento
     # Creates a memento of the command
     # Params: None
@@ -1754,7 +2012,7 @@ class InspectCommand(Command):
         self.__name = "Inspect"
 
     # Execute
-    # Displays information about the specified entity
+    # Displays information about the specified entity - Expanded to inspect all aspects of entity
     # Params: None
     # Returns: None
     def execute(self):
@@ -1763,6 +2021,7 @@ class InspectCommand(Command):
         if entity_info is None:
             raise ValueError("Entity does not exist!")
 
+        # Display basic entity information
         print(f"Id: {entity_info.id}")
         print(f"Type: {entity_info.e_type}")
         print(f"Position: {entity_info.position}")
@@ -1771,6 +2030,28 @@ class InspectCommand(Command):
         print(f"Defence: {entity_info.defence}")
         print(f"Speed: {entity_info.speed}")
         print(f"Active Modifiers: {entity_info.active_modifiers}")
+
+        # Display Mage-specific information
+        if entity_info.e_type.lower() == "mage":
+            print(f"Mana: {entity_info.mana}/{entity_info.max_mana}")
+            print(f"Spell Power: {entity_info.spell_power}")
+
+        # Display equipped items
+        slots = ("Weapon", "Armor", "Accessory")
+
+        for index, slot in enumerate(slots):
+            item = entity_info.inventory[index]
+
+            # Check for empty equipment slot
+            if item is None or item.item_id == 0:
+                print(f"{slot}: None")
+
+            else:
+                # Display equipment information
+                print(f"{slot}: [{item.item_id}] " f"{item.rarity} {item.name}")
+
+        # Display backpack capacity
+        print(f"Backpack: {len(entity_info.backpack)}" f"/{Entity.BACKPACK_SIZE}")
 
     # Undo
     # No action required because this command does not modify game state
@@ -1824,34 +2105,76 @@ class InventoryCommand(Command):
         # Check if entity exists
         if entity_info is None:
             raise ValueError("Player entity does not exist!")
+
         # Check if entity is alive
         elif not entity.is_alive():
             raise ValueError("Player entity is dead!")
 
         # Display equipped items
-        print(f"Weapon: {entity_info.inventory[0]}")
-        print(f"Armor: {entity_info.inventory[1]}")
-        print(f"Accessory: {entity_info.inventory[2]}")
+        slots = ("Weapon", "Armor", "Accessory")
+
+        for index, slot in enumerate(slots):
+            item = entity_info.inventory[index]
+
+            # Check for empty equipment slot
+            if item is None or item.item_id == 0:
+                print(f"{slot}: None")
+
+            else:
+                # Display equipment information
+                print(f"{slot}: [{item.item_id}] " f"{item.rarity} {item.name}")
+
+                # Display equipment effects
+                for stat, value in item.effects:
+                    print(f"    {stat}: {value}")
 
         # Display backpack slots
         print("Backpack Slots:")
 
         # Iterate through all backpack slots
         for index in range(Entity.BACKPACK_SIZE):
+
             # Check if slot contains an item
             if index < len(entity_info.backpack):
                 item = entity_info.backpack[index]
 
+                # Check for empty slot
                 if item is None:
-                    item_name = "Empty"
+                    print(f"{index + 1}. Empty")
+                    continue
+
+                # Display item information
+                print(f"{index + 1}. [{item.item_id}] " f"{item.rarity} {item.name}")
+
+                # Display consumable effects
+                if isinstance(item, equipment.ConsumableInfo):
+
+                    # Display instant effects
+                    for effect_type, effects in item.instant_effects:
+                        for stat, value in effects:
+                            suffix = "%" if effect_type == "Percent_modifiers" else ""
+
+                            print(f"    Instant {stat}: {value}{suffix}")
+
+                    # Display over time effects
+                    for effect_type, effects in item.over_time_effects:
+                        for stat, value in effects:
+                            suffix = "%" if effect_type == "Percent_modifiers" else ""
+
+                            print(f"    Over Time {stat}: {value}{suffix}")
+
+                    # Display duration if applicable
+                    if item.duration > 0:
+                        print(f"    Duration: {item.duration} turns")
+
+                # Display regular equipment effects
                 else:
-                    item_name = item
+                    for stat, value in item.effects:
+                        print(f"    {stat}: {value}")
+
             else:
                 # Slot is empty
-                item_name = "Empty"
-
-            # Display slot number and item
-            print(f"{index + 1}. {item_name}")
+                print(f"{index + 1}. Empty")
 
     # Undo
     # No action required because this command does not modify game state
@@ -1893,7 +2216,7 @@ class TileCommand(Command):
         self.__name = "Tile"
 
     # Execute
-    # Displays information about the tile at the specified grid position
+    # Displays information about the tile at the specified grid position - included items present as well
     # Params: None
     # Returns: None
     def execute(self):
@@ -1935,6 +2258,61 @@ class TileCommand(Command):
             print("Occupants: None")
         else:
             print(f"Occupants: {current_tile_info.occupants[0]}")
+
+        # Display tile modifiers
+        print(f"Modifiers: {current_tile_info.modifiers}")
+
+        # Display loot on tile
+        if len(current_tile_info.item_list) == 0:
+            print("Items: None")
+
+        else:
+            print("Items:")
+
+            # Iterate through all items on tile
+            for item in current_tile_info.item_list:
+
+                # Display item information
+                print(f"    [{item.item_id}] " f"{item.rarity} {item.name}")
+
+                # Display consumable effects
+                if isinstance(item, equipment.ConsumableInfo):
+
+                    # Display instant effects
+                    for effect_type, effects in item.instant_effects:
+                        for stat, value in effects:
+                            suffix = "%" if effect_type == "Percent_modifiers" else ""
+
+                            print(f"        Instant {stat}: {value}{suffix}")
+
+                    # Display over time effects
+                    for effect_type, effects in item.over_time_effects:
+                        for stat, value in effects:
+                            suffix = "%" if effect_type == "Percent_modifiers" else ""
+
+                            print(f"        Over Time {stat}: {value}{suffix}")
+
+                    # Display duration
+                    if item.duration > 0:
+                        print(f"        Duration: {item.duration} turns")
+
+                else:
+                    # Display equipment effects
+                    for stat, value in item.effects:
+                        print(f"        {stat}: {value}")
+
+        # Get current dungeon floor information
+        floor_info = self.__game_state.get_current_floor_info()
+
+        # Check whether tile is an entrance or exit
+        if floor_info is not None:
+            position = (int(self.__x), int(self.__y))
+
+            if position == floor_info.entrance:
+                print("Dungeon Entrance: True")
+
+            elif position == floor_info.exit:
+                print("Dungeon Exit: True")
 
     # Undo
     # No action required because this command does not modify game state
@@ -1987,9 +2365,22 @@ class StateInfoCommand(Command):
             try:
                 game_state_info = self.__game_state.get_game_state_info()
 
+                # Display general game state information
                 print(
-                    f"ok: turn {game_state_info[0]}, entities: {game_state_info[1]}, saved: {str(game_state_info[2]).lower()}"
+                    f"ok: turn {game_state_info[0]}, "
+                    f"entities: {game_state_info[1]}, "
+                    f"saved: {str(game_state_info[2]).lower()}"
                 )
+
+                # Get current dungeon floor information
+                floor_info = self.__game_state.get_current_floor_info()
+
+                # Display dungeon floor information
+                if floor_info is not None:
+                    print(f"Floor: {floor_info.floor_number}")
+                    print(f"Dimensions: " f"{floor_info.width} x {floor_info.height}")
+                    print(f"Entrance: {floor_info.entrance}")
+                    print(f"Exit: {floor_info.exit}")
 
             # Extensive error checking
             except (AttributeError, TypeError, ValueError) as error:
@@ -2398,14 +2789,19 @@ class SimulateCommand(Command):
 
         # Save game state for undo
         if not self.__executed:
-            self.__old_state = self.__game_state.create_memento(self.__command_manager)
+            self.__old_state = self.__game_state.create_memento(
+                self.__command_manager, include_command_history=False
+            )
 
         # Evaluate AI and execute current behavior
         try:
             result = entity.update_entity_state()
         except Exception:
             self.__game_state.restore(
-                self.__old_state, self.__command_manager, self.__game_state_manager
+                self.__old_state,
+                self.__command_manager,
+                self.__game_state_manager,
+                restore_command_history=False,
             )
             raise
 
@@ -2426,6 +2822,7 @@ class SimulateCommand(Command):
             self.__old_state,
             self.__command_manager,
             self.__game_state_manager,
+            restore_command_history=False,
         )
 
         self.__game_state.mark_as_unsaved()
@@ -2471,3 +2868,7 @@ class SimulateCommand(Command):
         self.__game_state_manager = game_state_manager
         self.__command_manager = command_manager
         self.__name = "Simulate"
+
+        # Convert serialized game state back into a memento
+        if isinstance(self.__old_state, dict):
+            self.__old_state = game_state_manager.data_to_memento(self.__old_state)

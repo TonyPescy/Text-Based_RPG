@@ -13,7 +13,7 @@ Purpose: Houses all functions necessary for proper entity handling and logic in 
 # imports
 from copy import deepcopy
 import domain_library as dl
-from equipment import Equipment, create_equipment
+from equipment import Equipment
 from dataclasses import dataclass
 from entity_state_manager import EntityStateManager
 from entity_state import DefendingState, AttackingState, FleeingState, RagingState
@@ -72,9 +72,14 @@ class Entity:
         self.__attack = attack
         self.__defence = defence
         self.__speed = speed
-        self.__inventory = deepcopy(inventory)
+        self.__inventory = list(inventory)
         self.__active_modifiers = deepcopy(active_modifiers)
-        self.__backpack = deepcopy(backpack)
+        self.__backpack = []
+
+        # Add existing equipment
+        for item in backpack:
+            self.add_item_to_backpack(item)
+
         self.__attack_type = attack_type
         self.__temp_buffs = []  # temp buffs list of dictionarys
         self.__state_manager = None
@@ -186,54 +191,60 @@ class Entity:
     # Params: game_state - game state instance - Current active game objects/features
     # Return: None
     def update_stats(self, game_state):
-        # starting health - used to set health after reset
-        starting_health = self.__health
-        if hasattr(self, "Mana"):
-            starting_mana = self.__mana
-        # Clear active modifiers to avoid double counting of modifiers
+
+        # Preserve current health
+        starting_health = self.get_stat("Health")
+
+        # Preserve current mana if entity is a Mage
+        is_mage = self.__e_type.lower() == "mage"
+        starting_mana = None
+
+        if is_mage:
+            starting_mana = self.get_stat("Mana")
+
+        # Clear active modifiers to prevent double counting
         self.__active_modifiers["Flat_modifiers"] = {}
         self.__active_modifiers["Percent_modifiers"] = {}
-        # Stats to be checked
-        # stats = ("Health", "Attack", "Defence", "Speed")
-        # Check all inventory slots for modifiers to add to active_modifiers of entity
-        for slot in self.__inventory:
-            slot_info = slot.get_info()
-            # Iterate through all stats modified within current slot
-            for stat, modifier in slot_info.effects:
-                # Ignore stats that only affect Mage class
-                if (
-                    stat == "Mana" or stat == "Spell_power"
-                ) and self.__e_type.lower() != "mage":
+
+        # Handle equipped inventory modifiers
+        for item in self.__inventory:
+
+            for stat, modifier in item.effects.items():
+
+                # Ignore Mage-exclusive stats for other entities
+                if stat in ("Mana", "Spell_power") and not is_mage:
                     continue
-                # Handle modifiers split between flat and percent
+
                 self.handle_modifiers(stat, modifier)
 
-        # Tile modifiers
-        # Get entity grid position
+        # Get current tile
         x = self.__position[0]
         y = self.__position[1]
 
-        # Get current tile copy
         tile = game_state.get_game_tile_info(x, y)
 
-        # Handle modifiers for tile - split due to way tile modifiers are setup - could be cleaned up later
+        # Handle tile modifiers
         for stat, modifier in tile.modifiers:
-            # Ignore stats that onlt affect Mage class
-            if stat == "Mana" or stat == "Spell_power":
+
+            # Ignore Mage-exclusive stats for other entities
+            if stat in ("Mana", "Spell_power") and not is_mage:
                 continue
 
             self.handle_modifiers(stat, modifier)
 
-        # Handle temp buffs
+        # Handle temporary buffs
         for buff in self.__temp_buffs:
+
             for modifier_type, modifiers in buff["Effects"].items():
+
                 for stat, amount in modifiers.items():
 
-                    # Ignore stats that onlt affect Mage class
-                    if stat == "Mana" or stat == "Spell_power":
+                    # Ignore Mage-exclusive stats for other entities
+                    if stat in ("Mana", "Spell_power") and not is_mage:
                         continue
-                    # Convert modifier into handle_modifiers format
-                    elif modifier_type == "Flat_modifiers":
+
+                    # Convert modifier to expected format
+                    if modifier_type == "Flat_modifiers":
                         modifier = str(amount)
 
                     elif modifier_type == "Percent_modifiers":
@@ -244,16 +255,30 @@ class Entity:
 
                     self.handle_modifiers(stat, modifier)
 
-        # Since stats will be changed and overwritten, we need the entity stats set to their bases
+        # Reset stats to their base values
         self.reset_stats()
-        # Set health and mana if applicable back to normal
-        self.__health = starting_health
-        if hasattr(self, "mana"):
-            self.__mana = starting_mana
-        # Calculate the entities final stats
+
+        # Calculate final combat stats
         self.calculate_final_stats()
-        # Update max stats
+
+        # Calculate maximum health and mana
         self.calculate_max_stats()
+
+        # Get updated maximum values
+        entity_info = self.get_info()
+
+        # Restore current health within its new maximum
+        self.update_single_stat(
+            "Health",
+            max(0, min(starting_health, entity_info.max_health)),
+        )
+
+        # Restore current mana within its new maximum
+        if is_mage:
+            self.update_single_stat(
+                "Mana",
+                max(0, min(starting_mana, entity_info.max_mana)),
+            )
 
     # Update Stats End
 
@@ -315,8 +340,8 @@ class Entity:
     # Params: None
     # Return: None
     def calculate_final_stats(self):
-        # Stats to be checked
-        stats = ("Health", "Attack", "Defence", "Speed")
+        # Stats to be checked - Health removed to repeated healing of entity
+        stats = ("Attack", "Defence", "Speed")
         # Iterate through all stats and add flat modifiers first, then calculate multiplicative modifiers
         for stat in stats:
             temp_value = self.get_stat(stat)
@@ -332,7 +357,7 @@ class Entity:
 
     # Calculate Final Stats End
 
-    # Update Inventory
+    """# Update Inventory
     # Updates inventory after backpack changes - ensures no phantom items exist
     # if dupes of an item exist, the dupe will remain equipped
     # Params: None
@@ -352,35 +377,72 @@ class Entity:
                         self.__inventory[1] = create_equipment("none_armor")
                     case "accessory":
                         self.__inventory[2] = create_equipment("none_acc")
-                continue
+                continue"""
 
-    # Equip Item Start
-    # Equips given item at given slot
-    # Params: item - Equipment object - equipment to be equipped
-    #           slot - string - slot to equip weapon to
-    # Return: None
+    # Equip Item
+    # Equips an existing equipment instance to the specified slot
+    # Params:   item - Equipment or None - Item to equip
+    #           slot - str - Equipment slot
+    # Returns:  item - Equipment - Previously equipped item
     def equip_item(self, item, slot):
-        if not isinstance(item, Equipment):
-            return
-        # Get info
-        item_info = item.get_info()
-        """# Redundant code btw
-        if slot != item_info.slot.lower():
-            return"""
-        # match statement for slot
-        match item_info.slot.lower():
-            # weapon case
-            case "weapon":
-                self.__inventory[0] = item
-            # armor case
-            case "armor":
-                self.__inventory[1] = item
-            # accessory case
-            case "accessory":
-                self.__inventory[2] = item
 
-        # add to backpack
-        # self.add_item_to_backpack(item)
+        # Inventory slot indexes
+        slots = {
+            "weapon": 0,
+            "armor": 1,
+            "accessory": 2,
+        }
+
+        # Empty equipment classes
+        empty_slots = {
+            "weapon": equipment.NoneWeapon,
+            "armor": equipment.NoneArmor,
+            "accessory": equipment.NoneAccessory,
+        }
+
+        # Validate slot
+        slot = slot.lower()
+
+        if slot not in slots:
+            raise ValueError("Invalid equipment slot!")
+
+        # Create empty equipment placeholder when unequipping
+        if item is None:
+            item = empty_slots[slot]()
+
+        # Validate equipment instance
+        if not isinstance(item, Equipment):
+            raise TypeError("Invalid equipment instance!")
+
+        # Prevent consumables from being equipped
+        if isinstance(item, equipment.Consumable):
+            raise ValueError("Cannot equip a consumable!")
+
+        # Ensure equipment matches the specified slot
+        if item.slot.lower() != slot:
+            raise ValueError("Equipment does not match slot!")
+
+        # Prevent invalid item IDs
+        if item.item_id < 0:
+            raise ValueError("Invalid item ID!")
+
+        # Validate empty equipment placeholders
+        if item.item_id == 0:
+            if not isinstance(item, empty_slots[slot]):
+                raise ValueError("Invalid empty equipment!")
+
+        # Prevent items from existing in both storage locations
+        if self.get_item_from_backpack(item.item_id) is not None:
+            raise ValueError("Remove item from backpack before equipping!")
+
+        # Store previously equipped item
+        previous_item = self.__inventory[slots[slot]]
+
+        # Equip provided item
+        self.__inventory[slots[slot]] = item
+
+        # Return previously equipped item
+        return previous_item
 
     # Update Temp Buffs
     # Updates temp buffs with their duration due to CLI tick process
@@ -443,24 +505,81 @@ class Entity:
         return False
 
     # Add Item To Backpack
-    # Adds provided item to backpack
-    # Size Handling responses TBD
-    # Params: item - Equipment Object - item to be added to the backpack
+    # Adds an existing equipment instance to the backpack
+    # Params: item - Equipment - Item to add
     # Returns: None
     def add_item_to_backpack(self, item):
+
+        # Validate equipment instance
+        if not isinstance(item, Equipment):
+            raise TypeError("Invalid equipment instance!")
+
+        # Prevent empty equipment placeholders
+        if item.item_id <= 0:
+            raise ValueError("Invalid item ID!")
+
+        # Prevent duplicate item IDs
+        if self.get_item_from_backpack(item.item_id) is not None:
+            raise ValueError("Item already exists in backpack!")
+
+        # Prevent equipped items from also existing in backpack
+        if any(
+            equipped_item.item_id == item.item_id for equipped_item in self.__inventory
+        ):
+            raise ValueError("Item is currently equipped!")
+
+        # Check backpack capacity
+        if len(self.__backpack) >= self.BACKPACK_SIZE:
+            raise ValueError("Backpack is full!")
+
+        # Add existing equipment instance
         self.__backpack.append(item)
 
     # Remove Item From Backpack
     # Removes provided item from the backpack
-    # Size Handling responses TBD - CLI?
-    # Params: item_name - str - name of the item to be removed from the backpack
-    # Returns: None
-    def remove_item_from_backpack(self, item_name):
+    # Params: item_id - id - ID of the item to be removed from the backpack
+    # Returns: equipment removed or none
+    def remove_item_from_backpack(self, item_id):
+        # Search for matching item ID
+        for index, item in enumerate(self.__backpack):
+            if item.item_id == item_id:
+                return self.__backpack.pop(index)
+
+        return None
+
+    # Get Item From Backpack
+    # Retrieves a specific equipment instance from the backpack
+    # Params: item_id - int - ID of item to retrieve
+    # Returns: Matching equipment or None
+    def get_item_from_backpack(self, item_id):
+
+        # Search for matching item ID
         for item in self.__backpack:
-            item_info = item.get_info()
-            if item_info.name == item_name:
-                self.__backpack.remove(item)
-                break
+            if item.item_id == item_id:
+                return item
+
+        return None
+
+    # Get Equipped Item
+    # Retrieves the equipment occupying a given inventory slot
+    # Params: slot - str - Equipment slot
+    # Returns: Equipment - Currently equipped item
+    def get_equipped_item(self, slot):
+
+        # Inventory slot indexes
+        slots = {
+            "weapon": 0,
+            "armor": 1,
+            "accessory": 2,
+        }
+
+        # Validate slot
+        slot = slot.lower()
+
+        if slot not in slots:
+            raise ValueError("Invalid equipment slot!")
+
+        return self.__inventory[slots[slot]]
 
     # Handle Death
     # Handles death of entity in combat
@@ -669,17 +788,15 @@ class Entity:
     # Params: None
     # Returns: InventoryMemento
     def create_inventory_memento(self):
-        inventory_mementos = []
 
+        inventory_mementos = []
+        # Create equipment mementos
         for item in self.__inventory:
-            if item is None:
-                inventory_mementos.append(None)
-            else:
-                inventory_mementos.append(item.create_memento())
+            inventory_mementos.append(item.create_memento())
 
         return Entity.InventoryMemento(data=tuple(inventory_mementos))
 
-    # Restore Equipment From Memento
+    """# Restore Equipment From Memento
     # Reconstructs an equipment or consumable object from its memento
     # Params: item_memento - EquipmentMemento or ConsumableMemento
     # Returns: Equipment, Consumable, or None
@@ -717,19 +834,57 @@ class Entity:
 
         item.restore(item_memento)
 
-        return item
+        return item"""
 
     # Restore Inventory
     # Restores the entity's inventory based on its memento
     # Params: memento - InventoryMemento - saved inventory data
     # Returns: None
     def restore_inventory(self, memento):
+
+        # Validate memento
         if not isinstance(memento, Entity.InventoryMemento):
             raise TypeError("Invalid Inventory memento")
 
-        self.__inventory = [
-            self.restore_equipment_from_memento(item) for item in memento.data
-        ]
+        # Expected inventory slots
+        slots = ("Weapon", "Armor", "Accessory")
+
+        # Validate inventory size
+        if len(memento.data) != len(slots):
+            raise ValueError("Invalid inventory size!")
+
+        # Restore equipment instances
+        restored_inventory = []
+        restored_ids = set()
+
+        for slot, item_memento in zip(slots, memento.data):
+
+            # Reconstruct equipment
+            item = equipment.restore_equipment_from_memento(item_memento)
+
+            # Validate equipment slot
+            if item.slot.lower() != slot.lower():
+                raise ValueError("Invalid restored equipment slot!")
+
+            # Prevent consumables from being equipped
+            if isinstance(item, equipment.Consumable):
+                raise ValueError("Invalid equipped consumable!")
+
+            # Validate item ID
+            if item.item_id < 0:
+                raise ValueError("Invalid restored item ID!")
+
+            # Check duplicate IDs, excluding empty placeholders
+            if item.item_id > 0:
+                if item.item_id in restored_ids:
+                    raise ValueError("Duplicate restored item ID!")
+
+                restored_ids.add(item.item_id)
+
+            restored_inventory.append(item)
+
+        # Replace equipped inventory
+        self.__inventory = restored_inventory
 
     # Create Position Memento
     # Creates a memento of the entity's position
@@ -787,13 +942,11 @@ class Entity:
     # Params: None
     # Returns: BackpackMemento
     def create_backpack_memento(self):
-        backpack_mementos = []
 
+        backpack_mementos = []
+        # Create equipment mementos
         for item in self.__backpack:
-            if item is None:
-                backpack_mementos.append(None)
-            else:
-                backpack_mementos.append(item.create_memento())
+            backpack_mementos.append(item.create_memento())
 
         return Entity.BackpackMemento(items=tuple(backpack_mementos))
 
@@ -802,12 +955,43 @@ class Entity:
     # Params: memento - BackpackMemento - saved backpack data
     # Returns: None
     def restore_backpack(self, memento):
+        # Validate memento
         if not isinstance(memento, Entity.BackpackMemento):
             raise TypeError("Invalid Backpack memento")
 
-        self.__backpack = [
-            self.restore_equipment_from_memento(item) for item in memento.items
-        ]
+        # Validate backpack capacity
+        if len(memento.items) > self.BACKPACK_SIZE:
+            raise ValueError("Invalid restored backpack size!")
+
+        # Store equipped item IDs
+        equipped_ids = {item.item_id for item in self.__inventory if item.item_id > 0}
+
+        # Restore equipment instances
+        restored_backpack = []
+        restored_ids = set()
+
+        for item_memento in memento.items:
+
+            # Reconstruct equipment
+            item = equipment.restore_equipment_from_memento(item_memento)
+
+            # Prevent empty equipment placeholders
+            if item.item_id <= 0:
+                raise ValueError("Invalid restored item ID!")
+
+            # Prevent duplicate item IDs
+            if item.item_id in restored_ids:
+                raise ValueError("Duplicate restored item ID!")
+
+            # Prevent equipped items from existing in backpack
+            if item.item_id in equipped_ids:
+                raise ValueError("Restored item is already equipped!")
+
+            restored_ids.add(item.item_id)
+            restored_backpack.append(item)
+
+        # Replace backpack
+        self.__backpack = restored_backpack
 
     # Memento DataClass
     @dataclass(frozen=True)
@@ -922,7 +1106,7 @@ class Warrior(Entity):
             self.BASE_STATS["Attack"],
             self.BASE_STATS["Defence"],
             self.BASE_STATS["Speed"],
-            dl.BASE_INVENTORY,
+            dl.create_base_inventory(),
             active_modifiers,
             backpack,
             dl.AttackTypes.MELEE,
@@ -960,7 +1144,7 @@ class Skeleton(Entity):
             self.BASE_STATS["Attack"],
             self.BASE_STATS["Defence"],
             self.BASE_STATS["Speed"],
-            dl.BASE_INVENTORY,
+            dl.create_base_inventory(),
             active_modifiers,
             backpack,
             dl.AttackTypes.RANGED,
@@ -999,7 +1183,7 @@ class Goblin(Entity):
             self.BASE_STATS["Attack"],
             self.BASE_STATS["Defence"],
             self.BASE_STATS["Speed"],
-            dl.BASE_INVENTORY,
+            dl.create_base_inventory(),
             active_modifiers,
             backpack,
             dl.AttackTypes.MELEE,
@@ -1039,7 +1223,7 @@ class Ogre(Entity):
             self.BASE_STATS["Attack"],
             self.BASE_STATS["Defence"],
             self.BASE_STATS["Speed"],
-            dl.BASE_INVENTORY,
+            dl.create_base_inventory(),
             active_modifiers,
             backpack,
             dl.AttackTypes.MELEE,
@@ -1099,7 +1283,7 @@ class Mage(Entity):
             self.BASE_STATS["Attack"],
             self.BASE_STATS["Defence"],
             self.BASE_STATS["Speed"],
-            dl.BASE_INVENTORY,
+            dl.create_base_inventory(),
             active_modifiers,
             backpack,
             dl.AttackTypes.MELEE,  # When not using spells using staff to attack physically
@@ -1178,11 +1362,10 @@ class Mage(Entity):
     # Params: None
     # Return: None
     def reset_stats(self):
-        self.__health = self.BASE_STATS["Health"]
-        self.__max_health = self.BASE_STATS["Health"]
-        self.__attack = self.BASE_STATS["Attack"]
-        self.__defence = self.BASE_STATS["Defence"]
-        self.__speed = self.BASE_STATS["Speed"]
+        # Reset inherited Entity stats
+        super().reset_stats()
+
+        # Reset Mage exclusive stats
         self.__mana = self.BASE_STATS["Mana"]
         self.__max_mana = self.BASE_STATS["Mana"]
         self.__spell_power = self.BASE_STATS["Spell_power"]
@@ -1194,8 +1377,8 @@ class Mage(Entity):
     # Params: None
     # Return: None
     def calculate_final_stats(self):
-        # Stats to be checked
-        stats = ("Health", "Attack", "Defence", "Speed", "Mana", "Spell_power")
+        # Stats to be checked - Health removed due to repeated healing of mage
+        stats = ("Attack", "Defence", "Speed", "Mana", "Spell_power")
         # Iterate through all stats and add flat modifiers first, then calculate multiplicative modifiers
         for stat in stats:
             temp_value = self.get_stat(stat)
@@ -1228,26 +1411,25 @@ class Mage(Entity):
     # Params: cli - cli instance - Current active game objects/features
     # Returns:  None
     def calculate_max_stats(self):
-        # Stats to be checked
-        stats = ["Health", "Mana"]
-        # Iterate through all stats and add flat modifiers first, then calculate multiplicative modifiers
-        for stat in stats:
-            temp_value = self.BASE_STATS.get(stat, 0)
-            # If flat values exist
-            if stat in self._Entity__active_modifiers["Flat_modifiers"]:
-                temp_value += self._Entity__active_modifiers["Flat_modifiers"][stat]
-            # If percent modifiers exist
-            if stat in self._Entity__active_modifiers["Percent_modifiers"]:
-                temp_percent_value = self._Entity__active_modifiers[
-                    "Percent_modifiers"
-                ][stat]
-                temp_value += temp_value * (temp_percent_value / 100)
-            # Update max stats
-            if stat == "Health":
-                self.__max_health = temp_value
+        # Calculate inherited maximum health
+        super().calculate_max_stats()
 
-            elif stat == "Mana":
-                self.__max_mana = temp_value
+        # Get base mana
+        temp_value = self.BASE_STATS["Mana"]
+
+        # Get active modifiers
+        modifiers = self._Entity__active_modifiers
+
+        # Apply flat mana modifiers
+        if "Mana" in modifiers["Flat_modifiers"]:
+            temp_value += modifiers["Flat_modifiers"]["Mana"]
+
+        # Apply percentage mana modifiers
+        if "Mana" in modifiers["Percent_modifiers"]:
+            temp_value += temp_value * (modifiers["Percent_modifiers"]["Mana"] / 100)
+
+        # Update maximum mana
+        self.__max_mana = temp_value
 
     # Update Single Stat
     # Updates a single stat of the entity with given value
@@ -1255,23 +1437,20 @@ class Mage(Entity):
     #           value - int - value to be set to the stat
     # Return:   None
     def update_single_stat(self, stat, value):
+        # Match given stat
         match stat.lower():
-            case "health":
-                self.__health = value
-            case "max_health":
-                self.__max_health = value
+
             case "mana":
                 self.__mana = value
+
             case "max_mana":
                 self.__max_mana = value
-            case "attack":
-                self.__attack = value
-            case "defence":
-                self.__defence = value
-            case "speed":
-                self.__speed = value
+
             case "spell_power":
                 self.__spell_power = value
+
+            case _:
+                super().update_single_stat(stat, value)
 
     # Get Stat
     # Gets given stat value of entity
@@ -1279,24 +1458,16 @@ class Mage(Entity):
     # Params:   stat - string - stat to get
     # Return:   value - int - stat value
     def get_stat(self, stat):
+        # Match given stat
         match stat:
-            case "Health":
-                return self.__health
-
-                """case "Max Health":
-                return self.__max_health"""
-
             case "Mana":
                 return self.__mana
+
             case "Spell_power":
                 return self.__spell_power
 
-            case "Attack":
-                return self.__attack
-            case "Defence":
-                return self.__defence
-            case "Speed":
-                return self.__speed
+            case _:
+                return super().get_stat(stat)
 
 
 # Entities Factory

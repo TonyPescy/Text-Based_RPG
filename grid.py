@@ -147,24 +147,37 @@ class Grid:
 
     # Set Tile Start
     # Sets tile at given grid position
-    # Params: x/y - ints - grid position
-    #       tile_type - string - Type of tile to set
-    # Return: None
+    # Params:   x/y - ints - grid position
+    #           tile_type - string - Type of tile to set
+    # Return:   None
     def set_tile(self, x, y, tile_type):
         # Create tile to be placed
         temp_tile = Tile.create_tile(tile_type)
+
         # Stop if the tile type was invalid
         if temp_tile is None:
             return
-        # cast to int
+
+        # Cast to int
         x = int(x)
         y = int(y)
-        # Get old tile info to preserve occupants
-        old_tile_info = self.__grid[x][y].get_info()
-        # update temp_tile to have correct occupants
+
+        # Get old tile info to preserve it
+        old_tile = self.__grid[x][y]
+        old_tile_info = old_tile.get_info()
+
+        # Update temp_tile to have correct occupants
         for occupant in old_tile_info.occupants:
             temp_tile.occupy_tile(occupant)
-        # set tile on grid
+        # Update temp_tile with old item instances
+        for item_info in old_tile_info.item_list:
+            item = old_tile.get_item_from_list(item_info.item_id)
+            temp_tile.add_item(item)
+
+        # Clear old tile
+        old_tile.clear_item_list()
+
+        # Set tile on grid
         self.__grid[x][y] = temp_tile
 
     # Spawn Entity start
@@ -191,21 +204,16 @@ class Grid:
     #         item - Item - Item to be added
     # Returns: None
     def add_item_to_tile_item_list(self, x, y, item):
-
-        # Return if item is invalid
-        if item is None:
-            return
-
-        # Add the equipment object to the tile
+        # Add the equipment object to the tile - Validation handled on tile method
         self.__grid[int(x)][int(y)].add_item(item)
 
     # Remove Item From Tile List Start
     # Removes the provided item from the current grids
     # Params: x,y - ints - grid position of tile
-    #         item_name - string - Name of item to be removed
+    #         item_id - int - ID of item to be removed
     # Returns: Item removed
-    def remove_item_from_tile_item_list(self, x, y, item_name):
-        return self.__grid[x][y].remove_item(item_name)
+    def remove_item_from_tile_item_list(self, x, y, item_id):
+        return self.__grid[x][y].remove_item(int(item_id))
 
     # Set Tile Item List Start
     # Adds the provided item list to the current grids
@@ -215,7 +223,7 @@ class Grid:
     # Returns: None
     def set_tile_item_list(self, x, y, item_list):
         for item in item_list:
-            self.__grid[x][y].add_item(item)
+            self.add_item_to_tile_item_list(x, y, item)
 
     # Clear Tile Item List Start
     # Clears the current grid positions item list
@@ -580,11 +588,13 @@ class Tile:
         if modifiers is None:
             modifiers = {}
 
-        if item_list is None:
-            item_list = []
+        self.__modifiers = dict(modifiers)
+        self.__item_list = []
 
-        self.__modifiers = modifiers
-        self.__item_list = item_list
+        # Add provided equipment instances
+        if item_list is not None:
+            for item in item_list:
+                self.add_item(item)
 
     # Get Info
     # Gets immutable info on tile
@@ -617,7 +627,6 @@ class Tile:
 
     # Create Tile Start
     # Creates an empty tile based on the tile type and returns it - Tiles occupied later
-    # WITH MORE TILES WILL LEAD TO CYCLOMATIC COMPLEXITY - split into different tile creators + factory?
     # Params: t_type - TileType - Type of tile to create
     # Returns: Tile - Tile based on tile type provided
     # Create Tile Start
@@ -669,25 +678,25 @@ class Tile:
 
     # Get Item From List
     # Gets the item from the tiles item list
-    # Params: item_name - string - item name
-    # Return: item - item instance - matchning item in list
-    def get_item_from_list(self, item_name):
+    # Params:   x/y - ints - grid position of tile
+    #           item_id - int - specific item id
+    # Return:   item - item instance - matchning item in list
+    def get_item_from_list(self, item_id):
+        # Search for matching equipment ID
         for item in self.__item_list:
-            if item.name.lower() == item_name.lower():
+            if item.item_id == item_id:
                 return item
-            else:
-                continue
+
         return None
 
     # Remove Item
-    # Removes and returns the matching item based on item_id
+    # Removes a specific item from the tile
     # Params: item_id - int - ID of item to remove
-    # Returns: item or none if not found
+    # Returns: Equipment or None
     def remove_item(self, item_id):
-        for item in self.__item_list:
+        for index, item in enumerate(self.__item_list):
             if item.item_id == item_id:
-                self.__item_list.remove(item)
-                return item
+                return self.__item_list.pop(index)
 
         return None
 
@@ -696,6 +705,19 @@ class Tile:
     # Params: item - Item - item instance to add
     # Returns: None
     def add_item(self, item):
+        # Validate equipment instance
+        if not isinstance(item, equipment.Equipment):
+            raise TypeError("Invalid equipment instance!")
+
+        # Prevent empty equipment slots from being added
+        if item.item_id <= 0:
+            raise ValueError("Invalid item ID!")
+
+        # Prevent duplicate item IDs on the same tile
+        if self.get_item_from_list(item.item_id) is not None:
+            raise ValueError("Item already exists on tile!")
+
+        # Add equipment instance
         self.__item_list.append(item)
 
     # Clear Item List
@@ -734,15 +756,13 @@ class Tile:
     # Params: None
     # Returns: memento - Memento - tile info from save
     def create_memento(self):
-        # Create item mementos
+        # Create equipment mementos
         item_mementos = []
 
         for item in self.__item_list:
-            if item is None:
-                item_mementos.append(None)
-            else:
-                item_mementos.append(item.create_memento())
+            item_mementos.append(item.create_memento())
 
+        # Return tile memento
         return Tile.Memento(
             t_type=self.__t_type,
             passable=self.__passable,
@@ -756,42 +776,35 @@ class Tile:
     # Params: memento - Memento - tile info from save
     # Returns: None
     def restore(self, memento):
+        # Validate memento
         if not isinstance(memento, Tile.Memento):
             raise TypeError("Invalid Tile Memento")
+
+        # Restore equipment instances
+        restored_items = []
+        restored_ids = set()
+
+        for item_memento in memento.item_list:
+
+            # Reconstruct equipment from saved state
+            item = equipment.restore_equipment_from_memento(item_memento)
+
+            # Validate restored item ID
+            if item.item_id <= 0:
+                raise ValueError("Invalid restored item ID!")
+
+            # Prevent duplicate IDs
+            if item.item_id in restored_ids:
+                raise ValueError("Duplicate restored item ID!")
+
+            restored_ids.add(item.item_id)
+            restored_items.append(item)
 
         # Restore tile properties
         self.__t_type = memento.t_type
         self.__passable = memento.passable
         self.__occupants = list(memento.occupants)
         self.__modifiers = deepcopy(memento.modifiers)
-
-        # Restore tile items
-        restored_items = []
-
-        for item_memento in memento.item_list:
-            if item_memento is None:
-                restored_items.append(None)
-                continue
-
-            # Get item name based on memento type
-            if isinstance(item_memento, equipment.ConsumableMemento):
-                item_name = item_memento.equipment_memento.name
-            elif isinstance(item_memento, equipment.EquipmentMemento):
-                item_name = item_memento.name
-            else:
-                raise TypeError("Invalid equipment memento")
-
-            # Create equipment object
-            item = equipment.create_equipment(item_name)
-
-            if item is None:
-                raise ValueError(f"Could not restore tile equipment: {item_name}")
-
-            # Restore item state
-            item.restore(item_memento)
-
-            restored_items.append(item)
-
         self.__item_list = restored_items
 
 

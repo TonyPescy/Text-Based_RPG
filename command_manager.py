@@ -95,15 +95,10 @@ class CommandManager:
     def execute_command(self, command):
 
         command.execute()
-        # print("DEBUG redo history cleared!")
-
-        # print("DEBUG history after execute:", self.get_history_info())
 
         if command.is_undoable():
             self.__undo_history.append(command)
             self.__redo_history.clear()
-
-        # print("DEBUG history after append:", self.get_history_info())
 
     # Undo Last Command
     # Reverses the most recently executed command
@@ -189,7 +184,14 @@ class CommandManager:
     # Params: memento - Memento - saved command history
     #         game_state - GameState - current game state
     # Returns: None
-    def restore(self, memento, game_state, game_state_manager, command_manager):
+    def restore(
+        self,
+        memento,
+        game_state,
+        game_state_manager,
+        command_manager,
+    ):
+        # Validate memento
         if not isinstance(memento, CommandManager.Memento):
             raise TypeError("Invalid Command Manager memento")
 
@@ -198,19 +200,28 @@ class CommandManager:
 
         # Restore undo history
         for command_memento in memento.undo_history:
+
             undo_history.append(
                 create_command_from_memento(
-                    command_memento, game_state, game_state_manager, command_manager
+                    command_memento,
+                    game_state,
+                    game_state_manager,
+                    self,
                 )
             )
 
         # Restore redo history
         for command_memento in memento.redo_history:
+
             redo_history.append(
                 create_command_from_memento(
-                    command_memento, game_state, game_state_manager, command_manager
+                    command_memento,
+                    game_state,
+                    game_state_manager,
+                    self,
                 )
             )
 
+        # Replace existing histories
         self.__undo_history = undo_history
         self.__redo_history = redo_history

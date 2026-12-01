@@ -98,6 +98,8 @@ class CLI:
             "state": self.process_state_command,
             "simulate": self.process_simulate_command,
             "force": self.process_force_state_command,
+            "new": self.process_new_game_command,
+            "next": self.process_next_floor_command,
         }
 
         # Match handler to command
@@ -134,10 +136,12 @@ class CLI:
                 "error: map_init_failed - Width and height exceed bound minimum and maximum!"
             )
             return
-        # Map already created
+
+        """# Map already created
         elif self.game_state.is_map_created():
             # Reset map and continue
-            self.game_state.reset_map()
+            self.game_state.reset_map()"""
+
         # Valid inputs
         # Create Command
         command = InitCommand(
@@ -192,8 +196,7 @@ class CLI:
             else:
                 print(f"ok: tile_set {x}, {y} type: {tile_type.capitalize()}!")
 
-    # Process Spawn Command Start
-    # Spawns an entity at designated position
+    # Spawns an entity or loot at designated position
     # Params: command_pieces - list - list of strings that make up the command
     # Return: None
     def process_spawn_command(self, command_pieces):
@@ -202,16 +205,24 @@ class CLI:
             x = command_pieces[2]
             y = command_pieces[3]
             entity_type = command_pieces[1]
+
             # Spawn entity
             self.spawn_entity_for_cli(x, y, entity_type)
 
-        elif len(command_pieces) == 5 and command_pieces[1] == "loot":
+        elif len(command_pieces) in (5, 6) and command_pieces[1] == "loot":
             # Set variables
             item_name = command_pieces[2]
             x = command_pieces[3]
             y = command_pieces[4]
+
+            # Get rarity if provided, otherwise default to Common
+            rarity = (
+                command_pieces[5].capitalize() if len(command_pieces) == 6 else "Common"
+            )
+
             # Spawn loot
-            self.spawn_loot_for_cli(item_name, x, y)
+            self.spawn_loot_for_cli(item_name, x, y, rarity)
+
         else:
             print("error: spawn_failed - Invalid arguments!")
             return
@@ -274,7 +285,7 @@ class CLI:
             return
 
         # update entity stats - in case changes occurred
-        self.game_state.update_entity(entity_info.id)
+        # self.game_state.update_entity(entity_info.id)
         command = InspectCommand(self.game_state, entity_info.id)
 
         self.command_manager.execute_command(command)
@@ -310,28 +321,39 @@ class CLI:
         if len(command_pieces) == 3:
             # assign commands
             entity_id = command_pieces[1]
-            item_name = command_pieces[2]
+            item_id = command_pieces[2]
         else:
             print("error: pickup_failed - Invalid command!")
             return
-
-        entity_info = self.game_state.get_entity_info_from_list(entity_id)
 
         # Ensure map exists
         if not self.game_state.is_map_created():
             print("error: pickup_failed - Map does not exist!")
             return
+
+        # Ensure entity ID is a valid integer
+        elif not dl.are_valid_ints(entity_id):
+            print("error: pickup_failed - Entity does not exist!")
+            return
+
+        # Get entity
+        entity_info = self.game_state.get_entity_info_from_list(int(entity_id))
+
         # ensure entity_id is valid and within list
-        elif not (
+        if not (
             (isinstance(entity_info, EntityInfo) or isinstance(entity_info, MageInfo))
             and entity_id == str(entity_info.id)
         ):
             print("error: pickup_failed - Entity does not exist!")
             return
-        # ensure item_name is valid
-        elif equipment.create_equipment(item_name) is None:
-            print("error: pickup_failed - Item name not found!")
+
+        # Ensure item ID is valid
+        elif not dl.are_valid_ints(item_id) or int(item_id) <= 0:
+            print("error: pickup_failed - Item ID is not valid!")
             return
+
+        # Convert item ID to integer
+        item_id = int(item_id)
 
         # Assign variables
         entity_x = entity_info.position[0]
@@ -358,27 +380,28 @@ class CLI:
         tile_item = None
 
         for item in ent_tile_info.item_list:
-            if item.name.lower() == item_name.lower():
-                tile_item = item  # Just the item name
+            if item.item_id == item_id:
+                tile_item = item
                 break
 
         # Ensure item is on the tile
         if tile_item is None:
             print("error: pickup_failed - Item not in tiles item list!")
             return
+
         else:  # item is present and there is backpack space - pickup
-            # Create  Command
+            # Create Command
             command = PickupCommand(
                 self.game_state,
                 entity_info.id,
-                tile_item,
+                item_id,
             )
 
             # Execute command
             self.command_manager.execute_command(command)
 
             # Success message
-            print(f"ok: picked_up {tile_item} into backpack!")
+            print(f"ok: picked_up {tile_item.name} into backpack!")
 
     # Process Give Item Command
     # Gives matching entity the provided item
@@ -386,35 +409,57 @@ class CLI:
     # Returns: None
     def process_give_item_command(self, command_pieces):
         # Test for valid amount of command pieces and correct commands/typing
-        if len(command_pieces) == 3:
+        if len(command_pieces) in (3, 4):
             # assign commands
             entity_id = command_pieces[1]
             item_name = command_pieces[2]
+
+            # Get rarity if provided
+            rarity = (
+                command_pieces[3].capitalize() if len(command_pieces) == 4 else "Common"
+            )
+
         else:
             print("error: give_failed - Invalid command!")
             return
-
-        # Get entity
-        entity_info = self.game_state.get_entity_info_from_list(entity_id)
 
         # Ensure map exists
         if not self.game_state.is_map_created():
             print("error: give_failed - Map does not exist!")
             return
+
+        # Ensure entity ID is a valid integer
+        elif not dl.are_valid_ints(entity_id):
+            print("error: give_failed - Entity does not exist!")
+            return
+
+        # Get entity
+        entity_info = self.game_state.get_entity_info_from_list(int(entity_id))
+
         # ensure entity_id is valid and within list
-        elif not (
+        if not (
             (isinstance(entity_info, EntityInfo) or isinstance(entity_info, MageInfo))
             and entity_id == str(entity_info.id)
         ):
             print("error: give_failed - Entity does not exist!")
             return
+
         # ensure item_name is valid
-        elif equipment.create_equipment(item_name) is None:
+        elif item_name.lower() not in (
+            name.lower() for name in equipment.get_equipment_names()
+        ):
             print("error: give_failed - Item name not found!")
             return
 
-        """# Create Item
-        item = dl.create_equipment(item_name.lower())"""
+        # Ensure empty equipment placeholders cannot be given
+        elif item_name.lower() in ("none_wep", "none_armor", "none_acc"):
+            print("error: give_failed - Item name not found!")
+            return
+
+        # Ensure rarity is valid
+        elif rarity not in equipment.RARITY_CONFIG:
+            print("error: give_failed - Invalid equipment rarity!")
+            return
 
         # Ensure entity is alive
         if not Entity.is_alive_from_info(entity_info):
@@ -425,12 +470,14 @@ class CLI:
         if len(entity_info.backpack) >= Entity.BACKPACK_SIZE:
             print("error: give_failed - Backpack if full!")
             return
+
         else:
-            #  Create Command
+            # Create Command
             command = GiveItemCommand(
                 self.game_state,
                 entity_info.id,
                 item_name,
+                rarity,
             )
 
             # Execute command
@@ -448,33 +495,39 @@ class CLI:
         if len(command_pieces) == 3:
             # assign commands
             entity_id = command_pieces[1]
-            item_name = command_pieces[2]
+            item_id = command_pieces[2]
         else:
             print("error: drop_failed - Invalid command!")
             return
-
-        # Get Entity
-        entity_info = self.game_state.get_entity_info_from_list(entity_id)
 
         # Ensure map exists
         if not self.game_state.is_map_created():
             print("error: drop_failed - Map does not exist!")
             return
+
+        # Ensure entity ID is a valid integer
+        elif not dl.are_valid_ints(entity_id):
+            print("error: drop_failed - Entity does not exist!")
+            return
+
+        # Get Entity
+        entity_info = self.game_state.get_entity_info_from_list(int(entity_id))
+
         # ensure entity_id is valid and within list
-        elif not (
+        if not (
             (isinstance(entity_info, EntityInfo) or isinstance(entity_info, MageInfo))
             and entity_id == str(entity_info.id)
         ):
             print("error: drop_failed - Entity does not exist!")
             return
-        # ensure item_name is valid
-        elif equipment.create_equipment(item_name) is None:
-            print("error: drop_failed - Item name not found!")
+
+        # Ensure item ID is valid
+        elif not dl.are_valid_ints(item_id) or int(item_id) <= 0:
+            print("error: drop_failed - Item ID is not valid!")
             return
 
-        # Always valid as this is checked during spawning/moving of said entity
-        entity_x = entity_info.position[0]
-        entity_y = entity_info.position[1]
+        # Convert item ID to integer
+        item_id = int(item_id)
 
         # Ensure entity is alive
         if not Entity.is_alive_from_info(entity_info):
@@ -483,30 +536,33 @@ class CLI:
 
         # Find item in backpack
         item = None
-        for temp_item in entity_info.backpack:  # Immutable copy of item
-            if item_name.lower() == temp_item.name.lower():
-                item = temp_item.name
+
+        for temp_item in entity_info.backpack:
+            if item_id == temp_item.item_id:
+                item = temp_item
                 break
 
         # Ensure item is in backpack
-        if item == None:
+        if item is None:
             print("error: drop_failed - Item not in backpack!")
+            return
+
         else:  # Success case
             # Create Command
             command = DropItemCommand(
                 self.game_state,
                 entity_info.id,
-                item,
+                item_id,
             )
 
             # Execute command
             self.command_manager.execute_command(command)
 
             # Success message
-            print(f"ok: dropped {item} onto tile!")
+            print(f"ok: dropped {item.name} onto tile!")
 
     # Process Swap Item Command
-    # Swop matching entitys provided item with item in slot
+    # Swap matching entitys provided item with item in slot
     # Params: command_pieces - list - list of strings that make up the command
     # Returns: None
     def process_swap_item_command(self, command_pieces):
@@ -515,30 +571,41 @@ class CLI:
             # assign commands
             entity_id = command_pieces[1]
             item_slot = command_pieces[2]
-            item_name = command_pieces[3]
+            item_id = command_pieces[3]
         else:
             print("error: swap_failed - Invalid command!")
             return
-
-        # Get Entity
-        entity_info = self.game_state.get_entity_info_from_list(entity_id)
 
         # Ensure map exists
         if not self.game_state.is_map_created():
             print("error: swap_failed - Map does not exist!")
             return
+
+        # Ensure entity ID is a valid integer
+        elif not dl.are_valid_ints(entity_id):
+            print("error: swap_failed - Entity does not exist!")
+            return
+
+        # Get Entity
+        entity_info = self.game_state.get_entity_info_from_list(int(entity_id))
+
         # ensure entity_id is valid and within list
-        elif not (
+        if not (
             (isinstance(entity_info, EntityInfo) or isinstance(entity_info, MageInfo))
             and entity_id == str(entity_info.id)
         ):
             print("error: swap_failed - Entity does not exist!")
             return
-        # ensure item_name is valid
-        elif equipment.create_equipment(item_name) is None:
-            print("error: swap_failed - Item name not found!")
+
+        # Ensure item ID is valid
+        elif not dl.are_valid_ints(item_id) or int(item_id) <= 0:
+            print("error: swap_failed - Item ID is not valid!")
             return
-        # Ensure slot is valid - blocks consumables from equipping also
+
+        # Convert item ID to integer
+        item_id = int(item_id)
+
+        # Ensure slot is valid
         slot = None
 
         for valid_slot in dl.EquipmentSlot:
@@ -552,35 +619,45 @@ class CLI:
 
         # Find item in backpack
         item = None
-        for temp_item in entity_info.backpack:  # Immutable copy of item
-            if item_name.lower() == temp_item.name.lower():
+
+        for temp_item in entity_info.backpack:
+            if item_id == temp_item.item_id:
                 item = temp_item
                 break
 
+        # Ensure item is in backpack
         if item is None:
             print("error: swap_failed - Item not in backpack!")
             return
+
         # Ensure entity is alive
         if not Entity.is_alive_from_info(entity_info):
             print("error: swap_failed - Entity is dead!")
             return
+
+        # Ensure item is not a consumable
+        elif isinstance(item, equipment.ConsumableInfo):
+            print("error: swap_failed - Slot incorrect for item type!")
+            return
+
         # Check for correct slot for item assignment
         elif item.slot.lower() != slot.value.lower():
             print("error: swap_failed - Slot incorrect for item type!")
             return
+
         else:  # Success - assign item
             # Create Command
             command = SwapItemCommand(
                 self.game_state,
                 entity_info.id,
-                slot,
-                item.name,
+                slot.value,
+                item_id,
             )
 
             # Execute Command
             self.command_manager.execute_command(command)
 
-        # Success message and stat update
+        # Success message
         print("Valid items:", ", ".join(equipment.get_equipment_names()))
         print(
             "Valid slots:",
@@ -588,7 +665,6 @@ class CLI:
         )
         print(f"ok: swapped {item.slot} with backpack item!")
 
-    # Uses the current consumable - Inputs cleaned in CLI - MAKE SURE ITEM IN BACKPACK
     # Process Use Item Command
     # Use matching entitys provided item
     # Params: command_pieces - list - list of strings that make up the command
@@ -598,13 +674,18 @@ class CLI:
         if len(command_pieces) == 3:
             # assign commands
             entity_id = command_pieces[1]
-            item_name = command_pieces[2]
+            item_id = command_pieces[2]
         else:
             print("error: use_failed - Invalid command!")
             return
 
+        # Ensure entity ID is a valid integer
+        if not dl.are_valid_ints(entity_id):
+            print("error: use_failed - Entity does not exist!")
+            return
+
         # Get Entity
-        entity_info = self.game_state.get_entity_info_from_list(entity_id)
+        entity_info = self.game_state.get_entity_info_from_list(int(entity_id))
 
         # ensure entity_id is valid and within list
         if not (
@@ -613,35 +694,44 @@ class CLI:
         ):
             print("error: use_failed - Entity does not exist!")
             return
-        # ensure item_name is valid
-        elif equipment.create_equipment(item_name) is None:
-            print("error: use_failed - Item name not found!")
+
+        # Ensure item ID is valid
+        elif not dl.are_valid_ints(item_id) or int(item_id) <= 0:
+            print("error: use_failed - Item ID is not valid!")
             return
+
+        # Convert item ID to integer
+        item_id = int(item_id)
 
         # Ensure entity is alive
         if not Entity.is_alive_from_info(entity_info):
             print("error: use_failed - Entity is dead!")
             return
+
         # Find item in backpack
         item = None
-        for temp_item in entity_info.backpack:  # Backpack is collection of item names
-            if item_name.lower() == temp_item.name.lower():
+
+        for temp_item in entity_info.backpack:
+            if item_id == temp_item.item_id:
                 item = temp_item
                 break
+
         # Ensure item is in backpack
-        if item == None:
+        if item is None:
             print("error: use_failed - Item not in backpack!")
+            return
+
         # Ensure that item is a consumable
         elif not isinstance(item, equipment.ConsumableInfo):
             print("error: use_failed - Item is not a consumable!")
             return
+
         else:  # Success case
-            # Use consumable
             # Create Use Item Command
             command = UseItemCommand(
                 self.game_state,
                 entity_info.id,
-                item.name,
+                item_id,
                 self.command_manager,
                 self.game_state_manager,
             )
@@ -1026,6 +1116,14 @@ class CLI:
         elif not dl.is_valid_entity(entity_type):
             print("error: spawn_failed - Invalid entity type!")
             return
+        # Ensure only one player exists during a dungeon run
+        elif (
+            self.game_state.get_current_floor_info() is not None
+            and entity_type.lower() in ("warrior", "mage")
+            and self.game_state.get_entity_info_from_list(1) is not None
+        ):
+            print("error: spawn_failed - Only one player entity is allowed!")
+            return
         # All valid inputs
         else:
             # Creates and executes the command
@@ -1040,31 +1138,57 @@ class CLI:
 
     # Spawn Loot For CLI
     # Contains logic for all loot spawning in the CLI
-    # Params:   item_name - string - String used to create the correct entity type
-    #           x,y - ints - Grid coordinates to spawn loot at
+    # Params: item_name - string - Name of equipment to spawn
+    #         x,y - ints - Grid coordinates to spawn loot at
+    #         rarity - string - Rarity of equipment
     # Return: None
-    def spawn_loot_for_cli(self, item_name, x, y):
+    def spawn_loot_for_cli(self, item_name, x, y, rarity="Common"):
         # checks if map was created
         if not self.game_state.is_map_created():
             print("error: spawn_failed - Map does not exist!")
             return
+
         # x and y are not valid ints
         elif not dl.are_valid_ints(x, y):
             print("error: spawn_failed - x and y are not valid integers!")
             return
+
         # x and y exceeds current grid bounds
         elif not self.game_state.is_valid_grid_position(x, y):
             print("error: spawn_failed - x and y exceed current grid bounds!")
             return
+
         # ensure item_name is valid
-        elif equipment.create_equipment(item_name) is None:
+        elif item_name.lower() not in (
+            name.lower() for name in equipment.get_equipment_names()
+        ):
             print("error: spawn_failed - Item name not found!")
             return
+
+        # Ensure empty equipment placeholders cannot be spawned
+        elif item_name.lower() in ("none_wep", "none_armor", "none_acc"):
+            print("error: spawn_failed - Item name not found!")
+            return
+
+        # Ensure rarity is valid
+        elif rarity.capitalize() not in equipment.RARITY_CONFIG:
+            print("error: spawn_failed - Invalid equipment rarity!")
+            return
+
         else:  # Success
             # Create command
-            command = SpawnLootCommand(self.game_state, item_name, x, y)
+            command = SpawnLootCommand(
+                self.game_state,
+                item_name,
+                int(x),
+                int(y),
+                rarity.capitalize(),
+            )
+
             # Spawn loot
             self.command_manager.execute_command(command)
+
+            # Success message
             print(f"ok: spawn_loot {item_name} at {x}, {y}!")
             return
 
@@ -1241,3 +1365,102 @@ class CLI:
 
         except (ValueError, TypeError) as error:
             print(f"error: force_state_failed - {error}!")
+
+    # Process New Game Command
+    # Creates a new procedurally generated dungeon run
+    # Params: command_pieces - list - list of strings that make up the command
+    # Returns: None
+    def process_new_game_command(self, command_pieces):
+        # Test for valid amount of command pieces and correct commands/typing
+        if len(command_pieces) == 5 and command_pieces[1] == "game":
+            width = command_pieces[2]
+            height = command_pieces[3]
+            player_type = command_pieces[4]
+        else:
+            print("error: new_game_failed - Invalid arguments!")
+            return
+
+        # Ensure width and height are valid integers
+        if not dl.are_valid_ints(width, height):
+            print("error: new_game_failed - Width and height are not valid integers!")
+            return
+
+        # Ensure width and height are within bounds
+        elif not Grid.within_bounds(width, height):
+            print(
+                "error: new_game_failed - Width and height exceed bound minimum and maximum!"
+            )
+            return
+
+        # Ensure player type is valid
+        elif player_type.lower() not in ("warrior", "mage"):
+            print("error: new_game_failed - Invalid player type!")
+            return
+
+        else:
+            try:
+                # Create new game
+                self.game_state.create_new_game(
+                    int(width),
+                    int(height),
+                    player_type,
+                )
+
+                # Clear history from previous game
+                self.command_manager.clear_history()
+
+                # Success message
+                print(
+                    f"ok: new_game width: {width} height: {height} "
+                    f"player: {player_type.capitalize()}!"
+                )
+
+            except (ValueError, TypeError) as error:
+                print(f"error: new_game_failed - {error}")
+
+    # Process Next Floor Command
+    # Advances the player to the next dungeon floor
+    # Params: command_pieces - list - list of strings that make up the command
+    # Returns: None
+    def process_next_floor_command(self, command_pieces):
+        # Test for valid amount of command pieces and correct commands/typing
+        if len(command_pieces) != 2 or command_pieces[1] != "floor":
+            print("error: next_floor_failed - Invalid arguments!")
+            return
+
+        # Ensure map exists
+        if not self.game_state.is_map_created():
+            print("error: next_floor_failed - Map does not exist!")
+            return
+
+        # Get player entity
+        entity_info = self.game_state.get_entity_info_from_list(1)
+
+        # Ensure player exists
+        if entity_info is None:
+            print("error: next_floor_failed - Player does not exist!")
+            return
+
+        # Ensure entity is a player
+        elif entity_info.e_type.lower() not in ("warrior", "mage"):
+            print("error: next_floor_failed - Player does not exist!")
+            return
+
+        # Ensure player is alive
+        elif not Entity.is_alive_from_info(entity_info):
+            print("error: next_floor_failed - Player is dead!")
+            return
+
+        else:
+            try:
+                # Advance to next dungeon floor
+                self.game_state.advance_floor()
+
+                # Clear command history from previous floor
+                self.command_manager.clear_history()
+
+                # Success message
+                print("ok: advanced to next dungeon floor!")
+
+            except (ValueError, TypeError) as error:
+                print(f"error: next_floor_failed - {error}")

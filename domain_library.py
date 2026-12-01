@@ -54,12 +54,24 @@ class SpellEffects(Enum):
     FROSTBOLT = "Frostbolt"
 
 
-# Base Invetory for all Entities
+# Create Base Inventory
+# Creates empty equipment slots for a new entity
+# Params: None
+# Returns: list - Empty equipment placeholders
+def create_base_inventory():
+    return [
+        equipment.NoneWeapon(),
+        equipment.NoneArmor(),
+        equipment.NoneAccessory(),
+    ]
+
+
+"""# Base Invetory for all Entities
 BASE_INVENTORY = [
     equipment.create_equipment("none_wep"),
     equipment.create_equipment("none_armor"),
     equipment.create_equipment("none_acc"),
-]
+]"""
 
 # Dead Status for corpses of entities - used in Temp Buffs on entity
 # Will need to be removed with revivals

@@ -7,7 +7,7 @@ Course: CPSC 520
 Professor: Dr. Schwesinger
 Assignment: Text Based RPG
 Filename: game_state.py
-Purpose: Record game state stats.
+Purpose: Record game state stats and house all functions and methods used by the game state.
 """
 
 # Imports
@@ -39,6 +39,7 @@ class GameState:
         self.__is_saved = True
         self.__player_id = PLAYER_ID
         self.__dungeon_generator = DungeonGenerator()
+        self.__item_ids_issued = 0
 
     # Memento class stores a snapshot of the GameState
     @dataclass(frozen=True)
@@ -46,6 +47,7 @@ class GameState:
         grid_memento: object
         entity_mementos: tuple
         entity_ids_issued: int
+        item_ids_issued: int
         map_created: bool
         turn_number: int
         is_saved: bool
@@ -146,6 +148,7 @@ class GameState:
         self.__entity_list = []
         self.__turn_number = 1
         self.__entity_ids_issued = 1
+        self.__item_ids_issued = 0
 
         # Spawn in the player at the generated entrance (entity_id = 1)
         entrance_x, entrance_y = self.__current_floor.get_info().entrance
@@ -167,7 +170,7 @@ class GameState:
         if self.__current_floor is None:
             raise ValueError("Cannot advance without an active dungeon floor")
 
-        # Get current floor dimensions
+        # Get current floor dimensions and information
         current_info = self.__current_floor.get_info()
 
         # Keep dimensions the same unless specified
@@ -176,12 +179,34 @@ class GameState:
 
         # Ensure the player exists
         player = self.get_entity_from_list(self.__player_id)
+
         if player is None:
             raise ValueError("No player entity exists!")
 
+        # Get player information
+        player_info = player.get_info()
+
+        # Ensure entity is a player
+        if player_info.e_type.lower() not in ("warrior", "mage"):
+            raise ValueError("No player entity exists!")
+
+        # Ensure player is alive
+        if not player.is_alive():
+            raise ValueError("Player is dead!")
+
+        # Ensure dungeon floor has an exit
+        if current_info.exit is None:
+            raise ValueError("Dungeon floor does not have an exit!")
+
+        # Ensure player is standing on the exit
+        if tuple(player_info.position) != current_info.exit:
+            raise ValueError("Player is not standing on the exit!")
+
         # Generate the next floor
         new_floor = self.__dungeon_generator.generate(
-            current_info.floor_number + 1, width, height
+            current_info.floor_number + 1,
+            width,
+            height,
         )
 
         # Get the new floor's grid and entrance
@@ -192,7 +217,11 @@ class GameState:
         player.move_to(entrance_x, entrance_y)
 
         # Mark the entrance tile as occupied
-        grid.occupy(entrance_x, entrance_y, player.get_info().id)
+        grid.occupy(
+            entrance_x,
+            entrance_y,
+            player_info.id,
+        )
 
         # Update the active floor and grid
         self.__current_floor = new_floor
@@ -209,6 +238,7 @@ class GameState:
 
         # Mark the game as unsaved
         self.mark_as_unsaved()
+
         # Return the new floor
         return new_floor
 
@@ -243,62 +273,6 @@ class GameState:
         if self.__current_floor is None:
             return None
         return self.__current_floor.get_info()
-
-    # Advance Floor
-    # Moves to the next floor by discarding the old floor and its enemies, but preserves player entities
-    # Params:   width/height - ints - dimensions;
-    #           entrance - Spawn position for player
-    # Returns: next_floor - DungeonFloor - new active floor
-    def advance_floor(self, width=None, height=None, entrance=(0, 0)):
-        # Player can only advance from an existing floor
-        if self.__current_floor is None:
-            raise ValueError("Cannot advance without an active dungeon floor")
-
-        # Get currnet floors info
-        current_info = self.__current_floor.get_info()
-
-        # Get width/height for next floor
-        width = current_info.width if width is None else width
-        height = current_info.height if height is None else height
-
-        # Setup next floor
-        next_floor = DungeonFloor(current_info.floor_number + 1, width, height)
-        next_floor.set_entrance(*entrance)
-
-        # Get the player entity
-        player = self.get_entity_from_list(self.__player_id)
-
-        # Check if the player exists
-        if player is None:
-            raise ValueError("No player entity exists!")
-
-        # Get the new floor's grid and entrance
-        grid = next_floor.get_grid()
-        entrance_x, entrance_y = next_floor.get_info().entrance
-
-        # Move the player to the new floor
-        player.move_to(entrance_x, entrance_y)
-
-        # Mark the entrance tile as occupied
-        grid.occupy(entrance_x, entrance_y, player.get_info().id)
-
-        # Update the active floor and grid
-        self.__current_floor = next_floor
-        self.__grid = grid
-
-        # Keep only the player entity
-        self.__entity_list = [player]
-
-        # Reconnect the player's state manager
-        player.reconnect_state_manager(self)
-
-        # Update player stats
-        player.update_stats(self)
-
-        # Mark the game as unsaved
-        self.mark_as_unsaved()
-
-        return next_floor
 
     # Set Game Grid Tile
     # Sets tile in active game grid
@@ -449,6 +423,18 @@ class GameState:
     #         entity_type - String - type of entity to spawn
     # Returns: id - int - entity id
     def spawn_entity(self, x, y, entity_type):
+        # Ensure only one player exists during a dungeon run
+        if self.__current_floor is not None and entity_type.lower() in (
+            "warrior",
+            "mage",
+        ):
+            # Check if a player already exists
+            for existing_entity in self.__entity_list:
+                existing_info = existing_entity.get_info()
+
+                if existing_info.e_type.lower() in ("warrior", "mage"):
+                    raise ValueError("Only one player entity is allowed!")
+
         # Spawn entity on grid
         spawned_entity = self.__grid.spawn_entity(
             int(x), int(y), entity_type, self.__entity_ids_issued
@@ -482,9 +468,16 @@ class GameState:
     # Spawns loot on game grid
     # Params:   x/y - ints - grid position
     #           Item_name - string - name of item to spawn
+    #           Rarity - string - item rarity > default = common
     # Returns: None
-    def spawn_loot(self, x, y, item_name):
-        self.__grid.add_item_to_tile_item_list(int(x), int(y), item_name)
+    def spawn_loot(self, x, y, item_name, rarity="Common"):
+        # Create new equipment instance
+        item = self.create_item(item_name, rarity)
+
+        # Add equipment to tile
+        self.add_item_to_tile(x, y, item)
+
+        # Mark game as  unsaved
         self.mark_as_unsaved()
 
     # Entities Exist
@@ -500,19 +493,43 @@ class GameState:
     # Remove Item From Tile
     # Removes item from tiles item list
     # Params:   x/y - ints - tile position
-    #           item_name - Item - name of item to remove
-    # Returns: item removed from tile
-    def remove_item_from_tile(self, x, y, item_name):
-        self.mark_as_unsaved()
-        return self.__grid.remove_item_from_tile_item_list(int(x), int(y), item_name)
+    #           item_id - int - ID of item to remove
+    # Returns: item - Equipment - item removed from tile
+    def remove_item_from_tile(self, x, y, item_id):
+        # Remove the specified item
+        item = self.__grid.remove_item_from_tile_item_list(
+            int(x),
+            int(y),
+            int(item_id),
+        )
+        # Mark game as unsaved if item was removed
+        if item is not None:
+            self.mark_as_unsaved()
+
+        return item
 
     # Add Item From Tile
     # Adds item from tiles item list
     # Params:   x/y - ints - tile position
     #           item_name - Item - Item to add
-    # Returns: None
+    # Returns:  None
     def add_item_to_tile(self, x, y, item):
-        self.__grid.add_item_to_tile_item_list(int(x), int(y), item)
+        # Ensure a valid equipment instance was provided
+        if not isinstance(item, equipment.Equipment):
+            raise TypeError("Invalid equipment instance!")
+
+        # Prevent empty equipment slots from being added
+        if item.item_id <= 0:
+            raise ValueError("Invalid item ID!")
+
+        # Add existing item to tile
+        self.__grid.add_item_to_tile_item_list(
+            int(x),
+            int(y),
+            item,
+        )
+
+        # Mark game as unsaved
         self.mark_as_unsaved()
 
     # Add Item From Backpack From Info
@@ -580,18 +597,46 @@ class GameState:
         entity.equip_item(item, slot)
 
     # Use Consumable
-    # Uses provided consumable based on entity info
-    # Params: entity_id - int - id of entity whose inventory to update
-    #           item_name - str - name of item to use
-    # Returns: None
-    def use_consumable(self, entity_id, item_name):
+    # Uses a specific consumable from an entity's backpack
+    # Params:   entity_id - int - ID of entity
+    #           item_id - int - ID of consumable to use
+    # Returns:  item - Consumable - Consumed equipment instance
+    def use_consumable(self, entity_id, item_id):
+
+        # Get entity
         entity = self.get_entity_from_list(entity_id)
-        # get Item from item name
-        item = equipment.create_equipment(item_name.lower())
+
+        # Validate entity
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Get existing item from backpack
+        item = self.get_item_from_backpack(
+            entity_id,
+            item_id,
+        )
+
+        # Ensure item exists
+        if item is None:
+            raise ValueError("Item not found in backpack!")
+
+        # Ensure item is a consumable
+        if not isinstance(item, Consumable):
+            raise ValueError("Item is not a consumable!")
+
+        # Apply actual consumable effects
         Consumable.use_consumable(item, entity, self)
-        # Remove item from backpack
-        entity.remove_item_from_backpack(item_name)
+
+        # Remove consumed item from backpack
+        self.remove_item_from_backpack(
+            entity_id,
+            item_id,
+        )
+
+        # Mark game as unsaved
         self.mark_as_unsaved()
+
+        return item
 
     # Move Entity
     # Moves entity to x, y
@@ -685,9 +730,10 @@ class GameState:
 
     # Create Memento
     # Creates memento of the game state
-    # Params: None
+    # Params:   Command Manager Instance
+    #           include_command_history - bool - determines if command history is saved as memento as well --> default true
     # Returns: Memento of the game state
-    def create_memento(self, command_manager):
+    def create_memento(self, command_manager, include_command_history=True):
         # Save the Grid's state if a Grid exists
         grid_memento = None
 
@@ -700,32 +746,48 @@ class GameState:
         for entity in self.__entity_list:
             entity_mementos.append(entity.create_memento())
 
-        # Save the Command Manager's history
-        command_manager_memento = command_manager.create_memento()
+        # Create command history memento if requested
+        command_manager_memento = None
 
-        # Mark as saved
-        self.__is_saved = True
+        if include_command_history:
+            command_manager_memento = command_manager.create_memento()
+
+        # Save current dungeon floor
+        floor_memento = (
+            self.__current_floor.create_memento()
+            if self.__current_floor is not None
+            else None
+        )
+
+        # Mark as saved - NOT YET --> REMOVE?
+        # self.__is_saved = True
 
         return GameState.Memento(
             grid_memento=grid_memento,
             entity_mementos=tuple(entity_mementos),
             entity_ids_issued=self.__entity_ids_issued,
+            item_ids_issued=self.__item_ids_issued,
             map_created=self.__map_created,
             turn_number=self.__turn_number,
             is_saved=self.__is_saved,
             command_manager_memento=command_manager_memento,
-            floor_memento=(
-                self.__current_floor.create_memento()
-                if self.__current_floor is not None
-                else None
-            ),
+            floor_memento=floor_memento,
         )
 
     # Restore Memento
     # Restores memento of the game state
-    # Params: memento - Memento - Contains all info for the game state to be restored
+    # Params:   memento - Memento - Contains all info for the game state to be restored
+    #           command_manager - command manager instance
+    #           game_state_manager - game state manager instance
+    #           restore_command_history - bool - determines if command history should be restored --> default true
     # Returns: None
-    def restore(self, memento, command_manager, game_state_manager):
+    def restore(
+        self,
+        memento,
+        command_manager,
+        game_state_manager,
+        restore_command_history=True,
+    ):
         # Ensure the provided Memento is valid
         if not isinstance(memento, GameState.Memento):
             raise TypeError("Invalid GameState Memento")
@@ -765,39 +827,55 @@ class GameState:
             # Add the restored Entity to the new list
             restored_entities.append(entity)
 
-        # Restore the Grid separately
+        # Restore grid and dungeon floor
         restored_grid = None
+        restored_floor = None
 
-        if memento.grid_memento is not None:
+        # Restore dungeon floor if one exists
+        if memento.floor_memento is not None:
+
+            floor_memento = memento.floor_memento
+
+            # Create dungeon floor
+            restored_floor = DungeonFloor(
+                floor_memento.floor_number,
+                width=floor_memento.grid_memento.width,
+                height=floor_memento.grid_memento.height,
+            )
+
+            # Restore dungeon floor and its grid
+            restored_floor.restore(floor_memento)
+
+            # Retrieve restored grid
+            restored_grid = restored_floor.get_grid()
+
+        # Restore standalone grid if no dungeon floor exists
+        elif memento.grid_memento is not None:
+
             restored_grid = Grid(
                 memento.grid_memento.width,
                 memento.grid_memento.height,
             )
 
-            # Grid.restore() rebuilds mutable Grid and Tile collections
             restored_grid.restore(memento.grid_memento)
-
-        # Rebuild the floor, supporting older Mementos containing only a grid
-        restored_floor = None
-
-        floor_memento = getattr(memento, "floor_memento", None)
-        # Restore floor if it exists
-        if floor_memento is not None:
-            restored_floor = DungeonFloor(
-                floor_memento.floor_number,
-                grid=restored_grid,
-            )
-
-            restored_floor.restore(floor_memento)
-        # Create grid if it does not exist
-        elif restored_grid is not None:
-            restored_floor = DungeonFloor(1, grid=restored_grid)
 
         # Replace the current GameState after restoration succeeds
         self.__current_floor = restored_floor
-        self.__grid = restored_floor.get_grid() if restored_floor else None
+        self.__grid = restored_grid
         self.__entity_list = list(restored_entities)
         self.__entity_ids_issued = memento.entity_ids_issued
+
+        # Restore item ID counter
+        if restore_command_history:
+            self.__item_ids_issued = memento.item_ids_issued
+
+        # Prevent reuse of previously issued IDs during undo
+        else:
+            self.__item_ids_issued = max(
+                self.__item_ids_issued,
+                memento.item_ids_issued,
+            )
+
         self.__map_created = memento.map_created
         self.__turn_number = memento.turn_number
         self.__player_id = PLAYER_ID
@@ -806,16 +884,18 @@ class GameState:
         for entity in self.__entity_list:
             entity.reconnect_state_manager(self)
 
-        # Restore the Command Manager's history if one exists.
-        if memento.command_manager_memento is not None:
-            command_manager.restore(
-                memento.command_manager_memento,
-                self,
-                game_state_manager,
-                command_manager,
-            )
-        else:
-            command_manager.clear_history()
+        # Restore command history only when requested
+        if restore_command_history:
+            # Restore the Command Manager's history if one exists.
+            if memento.command_manager_memento is not None:
+                command_manager.restore(
+                    memento.command_manager_memento,
+                    self,
+                    game_state_manager,
+                    command_manager,
+                )
+            else:
+                command_manager.clear_history()
 
         # Resets save status after restoration
         self.__is_saved = False
@@ -1034,3 +1114,139 @@ class GameState:
 
             # Update AI and execute behavior
             entity.update_entity_state()
+
+    # Generate Item ID
+    # Generates a unique ID for a new equipment instance
+    # Params: None
+    # Returns: int - New item ID
+    def generate_item_id(self):
+        # First ID will start at 1 - consistent with entity IDs
+        self.__item_ids_issued += 1
+
+        # Mark game as unsaved
+        self.mark_as_unsaved()
+
+        return self.__item_ids_issued
+
+    # Create Item
+    # Creates a new equipment instance
+    # Params: item_name - str - Type of equipment to create
+    #         rarity - str - Rarity of equipment
+    # Returns: Equipment - Newly created equipment
+    def create_item(self, item_name, rarity="Common"):
+
+        # Generate unique item ID - MARKS GAME AS UNSAVED
+        item_id = self.generate_item_id()
+
+        # Create equipment
+        item = equipment.create_equipment(
+            item_name,
+            item_id,
+            rarity,
+        )
+
+        # Validate equipment
+        if item is None:
+            raise ValueError("Invalid equipment name!")
+
+        return item
+
+    # Add Item To Backpack
+    # Adds an existing equipment instance to an entity's backpack
+    # Params: entity_id - int - ID of receiving entity
+    #         item - Equipment - Item to add
+    # Returns: None
+    def add_item_to_backpack(self, entity_id, item):
+
+        # Get entity
+        entity = self.get_entity_from_list(entity_id)
+
+        # Validate entity
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Validate equipment
+        if not isinstance(item, equipment.Equipment):
+            raise TypeError("Invalid equipment instance!")
+
+        # Prevent empty equipment slots from being added
+        if item.item_id <= 0:
+            raise ValueError("Invalid item ID!")
+
+        # Add existing equipment instance
+        entity.add_item_to_backpack(item)
+
+        # Mark game as unsaved
+        self.mark_as_unsaved()
+
+    # Remove Item From Backpack
+    # Removes a specific item from an entity's backpack
+    # Params: entity_id - int - ID of entity
+    #         item_id - int - ID of item to remove
+    # Returns: Equipment or None - Removed item
+    def remove_item_from_backpack(self, entity_id, item_id):
+
+        # Get entity
+        entity = self.get_entity_from_list(entity_id)
+
+        # Validate entity
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Remove the specified equipment instance
+        item = entity.remove_item_from_backpack(int(item_id))
+
+        # Mark game as unsaved if item was removed
+        if item is not None:
+            self.mark_as_unsaved()
+
+        return item
+
+    # Get Item From Backpack
+    # Retrieves a specific equipment instance from a backpack
+    # Params: entity_id - int - ID of entity
+    #         item_id - int - ID of item to retrieve
+    # Returns: Equipment or None
+    def get_item_from_backpack(self, entity_id, item_id):
+
+        # Get entity
+        entity = self.get_entity_from_list(entity_id)
+
+        # Validate entity
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Return matching equipment instance
+        return entity.get_item_from_backpack(int(item_id))
+
+    # Equip Item
+    # Equips an existing equipment instance to an entity
+    # Params: entity_id - int - ID of entity
+    #         item - Equipment or None - Item to equip
+    #         slot - str - Equipment slot
+    # Returns: Equipment or None - Previously equipped item
+    def equip_item(self, entity_id, item, slot):
+
+        # Get entity
+        entity = self.get_entity_from_list(entity_id)
+
+        # Validate entity
+        if entity is None:
+            raise ValueError("Entity does not exist!")
+
+        # Validate equipment
+        if item is not None:
+            if not isinstance(item, equipment.Equipment):
+                raise TypeError("Invalid equipment instance!")
+
+            # Consumables cannot be equipped
+            if isinstance(item, Consumable):
+                raise ValueError("Cannot equip a consumable!")
+
+        # Equip existing equipment instance
+        previous_item = entity.equip_item(item, slot)
+
+        # Mark game as unsaved
+        self.mark_as_unsaved()
+
+        return previous_item

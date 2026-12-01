@@ -38,8 +38,8 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### Player Entities
 - **Warrior**
 
-| Stat         | Base Value |
-| ------------- |:-------------:|
+| Stat | Base Value |
+| :-------------: |:-------------:|
 | Health         | 120 |
 | Attack      |  15    |
 | Defence      | 10 |
@@ -48,8 +48,8 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 - **Mage**
 
-| Stat         | Base Value |
-| ------------- |:-------------:|
+| Stat | Base Value |
+| :-------------: |:-------------:|
 | Health         | 70 |
 |  Mana  |  100  |
 |  Spell Power  |  25  |
@@ -62,8 +62,8 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### Non-player Entities
 - **Goblin**
 
-| Stat         | Base Value |
-| ------------- |:-------------:|
+| Stat | Base Value |
+| :-------------: |:-------------:|
 | Health         | 45 |
 | Attack      |  12    |
 | Defence      | 3 |
@@ -72,8 +72,8 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 - **Skeleton**
 
-| Stat         | Base Value |
-| ------------- |:-------------:|
+| Stat | Base Value |
+| :-------------: |:-------------:|
 | Health         | 60 |
 | Attack      |  10    |
 | Defence      | 8 |
@@ -82,8 +82,8 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 - **Ogre**
 
-| Stat         | Base Value |
-| ------------- |:-------------:|
+| Stat | Base Value |
+| :-------------: |:-------------:|
 | Health         | 150 |
 | Attack      |  20    |
 | Defence      | 1 |
@@ -112,11 +112,24 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - ManaPotion
 - TurtleMasterPotion
 
+### Equipment Rarity
+
+| Rarity | Additional Effects | Bonuses Per Effect |
+| :-------------: | :-------------: |:-------------:|
+| Common | 0 | 0 |
+| Uncommon | 0 | 1-5 |
+| Rare | 0 | 4-10 |
+| Epic | 1 | 4-10 |
+| Ancient | 1 | 10-15 |
+| Unique | 2 | 9-13 |
+| Legendary | 3 | 9-13 |
+| Exotic | 4 | 14-20 |
+
 ## Tiles
 [Table of Contents](#table-of-contents)
 
-| Tiles         | Desciption |
-| ------------- |:-------------:|
+| Tiles | Description |
+| :-------------: |:-------------:|
 | Floor         | Standard tile |
 | Wall      |  An impassable tile     |
 | ShallowWater      | Tile that imposes a speed debuff of -2 on the player |
@@ -125,8 +138,8 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ## Spells
 [Table of Contents](#table-of-contents)
 
-| Spells         | Desciption |
-| ------------- |:-------------:|
+| Spells | Description |
+| :-------------: |:-------------:|
 | Fireball         | Deals high damage |
 | Heal      |  Heals the targets health    |
 | Frostbolt      | Deals lower damage and applies -2 speed debuff |
@@ -409,6 +422,9 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - The equipment class represents items that will be held within an entity's inventory. There are only 3 types, weapon, armor, and accessory, all of which can only have 1 equipped in a single slot at a time. These items will have modifiers that will be to calculate the final stat values for the entity that they are equipped to. 
 - The items themselves will inherit the Equipment class then add their own stats to it so make getting the stats from each item simpler.
 - New items consumables will inherit the Equipment class but expand on it with two types of effects: over time effects and instant effects. This allows for them to be consumed (consumables), while other item cannot be consumed, and for their effects to effect the entity stats. Over time effects duration are reduced by 1 per tick of the in game ticker. They will be removed when the duration reaches 0.
+- Equipment will be serialized with item ids to allow for accurate saving and loading of game states when items have random stats attributed to their rarities.
+- There are 8 rarities that will change what additional effects each item has, and how much the effects (additional and base) are increased by.
+- To keep potions from becoming overpowered with additional healing, damage, defence, etc they will not be given any additional effects, as their own effects are strong enough. However they will be given the bonus stat increase from the rarity tier, so there is a difference between a common health potion and an exotic health potion.
 
 ### Test Suite 
 - The test suite tests the public facing methods as they will call and use the other private facing methods. This means that these private facing methods will also be tested in tandem. It incldues verbose tests includings tests on the boundary values, the validity of inputs, and ensures that all public facing methods and private methods are working as intended. 

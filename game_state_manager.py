@@ -23,7 +23,7 @@ import equipment
 from enum import Enum
 from command import Command
 from command_manager import CommandManager
-import equipment
+from dungeon_floor import DungeonFloor
 
 
 # Game State Manager Class
@@ -47,26 +47,24 @@ class GameStateManager:
         return os.path.join(self.__save_directory, filename)
 
     # Save Game
-    # Save the current game state to a file
-    # Params:   game state - Game State - Current game state to save
-    #           filename - string - file name to save to
-    #           command_manager
-    # Returns:  None
+    # Saves the current game state to a file
+    # Params: game_state - GameState - Current game state
+    #         filename - str - Name of save file
+    #         command_manager - CommandManager - Command manager
+    # Returns: None
     def save_game(self, game_state, filename, command_manager):
-        # Create a snapshot of the current game
-        memento = game_state.create_memento(command_manager)
 
-        for entity_memento in memento.entity_mementos:
-            if hasattr(entity_memento, "entity_memento"):
-                entity_memento = entity_memento.entity_memento
+        # Create a snapshot including command history
+        memento = game_state.create_memento(
+            command_manager,
+            include_command_history=True,
+        )
 
-            print(
-                f"Saving entity {entity_memento.entity_id}: "
-                f"health={entity_memento.health}"
-            )
-
-        # Convert the Memento into JSON-compatible data
+        # Convert the memento into JSON-compatible data
         save_data = self.memento_to_data(memento)
+
+        # Mark the serialized game state as saved
+        save_data["game_state"]["is_saved"] = True
 
         # Validate the data before saving
         self.validate_save_data(save_data)
@@ -77,14 +75,18 @@ class GameStateManager:
         # Write the save data to the file
         self.write_save_file(save_data, file_path)
 
+        # Mark game as saved after successful write
+        game_state.mark_as_saved()
+
     # Load Game
-    # Load the current game state from a file and restore
-    # Params:   game state - Game State - Current game state to load into
-    #           filename - string - file name to load from
-    #           command_manager
-    # Returns:  None
+    # Loads a saved game state from a file and restores it
+    # Params: game_state - GameState - Current game state
+    #         filename - str - Name of save file
+    #         command_manager - CommandManager - Command manager
+    # Returns: None
     def load_game(self, game_state, filename, command_manager):
-        # Get file path to given file name
+
+        # Get file path
         file_path = self.create_filepath(filename)
 
         # Read the save file
@@ -93,20 +95,129 @@ class GameStateManager:
         # Validate the saved data
         self.validate_save_data(save_data)
 
-        # Reconstruct a Memento from the saved data
+        # Reconstruct the GameState Memento
         memento = self.data_to_memento(save_data)
 
-        # Restore the game from the reconstructed Memento
-        game_state.restore(memento, command_manager, self)
+        # Restore game state and command history
+        game_state.restore(
+            memento,
+            command_manager,
+            self,
+            restore_command_history=True,
+        )
+
+        # Mark game as saved
+        game_state.mark_as_saved()
 
     # Validate Save Data
-    # Validate the saved from the file
-    # Params:   save_data - dict - Current saved data
-    # Returns:  None
+    # Validates the structure of saved game data
+    # Params: save_data - dict - Saved game data
+    # Returns: None
     def validate_save_data(self, save_data):
-        # More validation will be added here
+
+        # Validate save data type
         if not isinstance(save_data, dict):
-            raise ValueError("Save data must be a dictionary.")
+            raise ValueError("Save data must be a dictionary!")
+
+        # Required top-level fields
+        required_fields = (
+            "game_state",
+            "command_manager",
+            "dungeon_floor",
+            "grid",
+            "entities",
+        )
+
+        # Verify required fields exist
+        for field in required_fields:
+            if field not in save_data:
+                raise ValueError(f"Missing save data field: {field}")
+
+        # Get general game state data
+        game_data = save_data["game_state"]
+
+        if not isinstance(game_data, dict):
+            raise ValueError("Invalid game state data!")
+
+        # Required game state fields
+        required_game_fields = (
+            "turn_number",
+            "entity_ids_issued",
+            "item_ids_issued",
+            "map_created",
+            "is_saved",
+        )
+
+        for field in required_game_fields:
+            if field not in game_data:
+                raise ValueError(f"Missing game state field: {field}")
+
+        # Validate numeric game state fields
+        for field in (
+            "turn_number",
+            "entity_ids_issued",
+            "item_ids_issued",
+        ):
+            if type(game_data[field]) is not int:
+                raise ValueError(f"Invalid value for {field}!")
+
+        if game_data["turn_number"] < 1:
+            raise ValueError("Invalid turn number!")
+
+        if game_data["entity_ids_issued"] < 1:
+            raise ValueError("Invalid entity ID counter!")
+
+        if game_data["item_ids_issued"] < 0:
+            raise ValueError("Invalid item ID counter!")
+
+        # Validate boolean fields
+        for field in ("map_created", "is_saved"):
+            if not isinstance(game_data[field], bool):
+                raise ValueError(f"Invalid value for {field}!")
+
+        # Validate entity data
+        if not isinstance(save_data["entities"], list):
+            raise ValueError("Invalid entity data!")
+
+        # Validate grid data
+        grid_data = save_data["grid"]
+
+        if grid_data is not None:
+            if not isinstance(grid_data, dict):
+                raise ValueError("Invalid grid data!")
+
+        # Validate dungeon floor data
+        floor_data = save_data["dungeon_floor"]
+
+        if floor_data is not None:
+
+            if not isinstance(floor_data, dict):
+                raise ValueError("Invalid dungeon floor data!")
+
+            if grid_data is None:
+                raise ValueError("Dungeon floor is missing its grid!")
+
+            for field in ("floor_number", "entrance", "exit"):
+                if field not in floor_data:
+                    raise ValueError(f"Missing dungeon floor field: {field}")
+
+            if (
+                type(floor_data["floor_number"]) is not int
+                or floor_data["floor_number"] < 1
+            ):
+                raise ValueError("Invalid dungeon floor number!")
+
+        # Validate command manager data
+        command_data = save_data["command_manager"]
+
+        if command_data is not None:
+
+            if not isinstance(command_data, dict):
+                raise ValueError("Invalid command manager data!")
+
+            for field in ("undo_history", "redo_history"):
+                if not isinstance(command_data.get(field), list):
+                    raise ValueError(f"Invalid command history: {field}")
 
     # Write Save File
     # Writes save data to a JSON file
@@ -258,11 +369,14 @@ class GameStateManager:
             "game_state": {
                 "turn_number": memento.turn_number,
                 "entity_ids_issued": memento.entity_ids_issued,
+                "item_ids_issued": memento.item_ids_issued,
                 "map_created": memento.map_created,
+                "is_saved": memento.is_saved,
             },
             "command_manager": self.command_manager_memento_to_data(
                 memento.command_manager_memento
             ),
+            "dungeon_floor": self.floor_memento_to_data(memento.floor_memento),
             "grid": grid_data,
             "entities": entities_data,
         }
@@ -323,7 +437,7 @@ class GameStateManager:
             inventory_items = []
 
             for slot in ["Weapon", "Armor", "Accessory"]:
-                item_data = entity_data["inventory"].get(slot)
+                item_data = entity_data["inventory"][slot]
 
                 # Reconstruct item memento
                 item_memento = self.data_to_equipment_memento(item_data)
@@ -382,19 +496,28 @@ class GameStateManager:
 
             entity_mementos.append(entity_memento)
 
-        # Command manager memento
+        # Reconstruct command manager memento
         command_manager_memento = self.data_to_command_manager_memento(
             command_manager_data
         )
 
+        # Reconstruct dungeon floor memento
+        floor_memento = self.data_to_floor_memento(
+            save_data.get("dungeon_floor"),
+            grid_memento,
+        )
+
+        # Reconstruct complete GameState Memento
         return GameState.Memento(
             grid_memento=grid_memento,
             entity_mementos=tuple(entity_mementos),
             entity_ids_issued=game_data["entity_ids_issued"],
+            item_ids_issued=game_data["item_ids_issued"],
             map_created=game_data["map_created"],
             turn_number=game_data["turn_number"],
-            is_saved=True,
+            is_saved=game_data.get("is_saved", True),
             command_manager_memento=command_manager_memento,
+            floor_memento=floor_memento,
         )
 
     # Delete Save
@@ -459,6 +582,13 @@ class GameStateManager:
         elif hasattr(data, "command_type") and hasattr(data, "data"):
             return self.command_memento_to_data(data)
 
+        # Convert nested Equipment/Consumable mementos
+        elif isinstance(
+            data,
+            (equipment.EquipmentMemento, equipment.ConsumableMemento),
+        ):
+            return self.equipment_memento_to_data(data)
+
         # Convert dictionaries
         elif isinstance(data, dict):
             converted_data = {}
@@ -515,15 +645,16 @@ class GameStateManager:
             redo_history=tuple(redo_history),
         )
 
-    # Data to Command Memento
-    # Converts JSON-compatible data into a Command Memento
-    # Params: command_data - dict
+    # Data To Command Memento
+    # Reconstructs a Command Memento from saved JSON data
+    # Params: command_data - dict - Saved command data
     # Returns: Command.Memento
     def data_to_command_memento(self, command_data):
 
+        # Reconstruct command memento
         return Command.Memento(
             command_type=command_data["command_type"],
-            data=self.command_data_to_data(command_data["data"]),
+            data=copy.deepcopy(command_data["data"]),
         )
 
     # Create Command Memento
@@ -540,80 +671,142 @@ class GameStateManager:
             },
         )
 
-    # Equipment Memento to Data
+    # Equipment Memento To Data
     # Converts equipment and consumable mementos into JSON-compatible data
     # Params: item_memento - EquipmentMemento or ConsumableMemento
-    # Returns: dict or None
+    # Returns: dict - Equipment memento data
     def equipment_memento_to_data(self, item_memento):
-        if item_memento is None:
-            return None
 
-        # Convert consumable memento
+        # Handle consumable mementos
         if isinstance(item_memento, equipment.ConsumableMemento):
+
+            # Get inherited equipment memento
             base_memento = item_memento.equipment_memento
 
             return {
                 "item_type": "Consumable",
+                "item_id": base_memento.item_id,
                 "name": base_memento.name,
                 "slot": base_memento.slot,
                 "rarity": base_memento.rarity,
-                "rolled_effects": dict(base_memento.rolled_effects),
-                "instant_effects": {
-                    effect_type: dict(effects)
-                    for effect_type, effects in item_memento.instant_effects
-                },
-                "over_time_effects": {
-                    effect_type: dict(effects)
-                    for effect_type, effects in item_memento.over_time_effects
-                },
+                "rolled_effects": base_memento.rolled_effects,
+                "instant_effects": item_memento.instant_effects,
+                "over_time_effects": item_memento.over_time_effects,
                 "duration": item_memento.duration,
             }
 
-        # Convert regular equipment memento
-        if isinstance(item_memento, equipment.EquipmentMemento):
+        # Handle equipment mementos
+        elif isinstance(item_memento, equipment.EquipmentMemento):
+
             return {
                 "item_type": "Equipment",
+                "item_id": item_memento.item_id,
                 "name": item_memento.name,
                 "slot": item_memento.slot,
                 "rarity": item_memento.rarity,
-                "rolled_effects": dict(item_memento.rolled_effects),
+                "rolled_effects": item_memento.rolled_effects,
             }
 
-        raise TypeError(f"Invalid equipment memento: {type(item_memento).__name__}")
+        # Invalid memento
+        raise TypeError("Invalid Equipment Memento!")
 
-    # Data to Equipment Memento
-    # Reconstructs equipment or consumable mementos from saved data
-    # Params: item_data - dict or None
-    # Returns: EquipmentMemento, ConsumableMemento, or None
+    # Data To Equipment Memento
+    # Converts JSON equipment data into an equipment or consumable memento
+    # Params: item_data - dict - Equipment data from save file
+    # Returns: EquipmentMemento or ConsumableMemento
     def data_to_equipment_memento(self, item_data):
-        if item_data is None:
-            return None
 
-        # Reconstruct regular equipment memento
+        # Validate item type
+        item_type = item_data["item_type"]
+
+        if item_type not in ("Equipment", "Consumable"):
+            raise ValueError("Invalid Equipment Type!")
+
+        # Reconstruct base equipment memento
         base_memento = equipment.EquipmentMemento(
+            item_id=item_data["item_id"],
             name=item_data["name"],
             slot=item_data["slot"],
             rarity=item_data["rarity"],
-            rolled_effects=tuple(item_data["rolled_effects"].items()),
+            rolled_effects=tuple(
+                (stat, value) for stat, value in item_data["rolled_effects"]
+            ),
         )
 
-        # Reconstruct consumable memento
-        if item_data["item_type"] == "Consumable":
-            return equipment.ConsumableMemento(
-                equipment_memento=base_memento,
-                instant_effects=tuple(
-                    (effect_type, tuple(effects.items()))
-                    for effect_type, effects in item_data["instant_effects"].items()
-                ),
-                over_time_effects=tuple(
-                    (effect_type, tuple(effects.items()))
-                    for effect_type, effects in item_data["over_time_effects"].items()
-                ),
-                duration=item_data["duration"],
-            )
-
         # Return regular equipment memento
-        if item_data["item_type"] == "Equipment":
+        if item_type == "Equipment":
             return base_memento
 
-        raise ValueError(f"Unknown item type: {item_data['item_type']}")
+        # Reconstruct consumable memento
+        return equipment.ConsumableMemento(
+            equipment_memento=base_memento,
+            instant_effects=tuple(
+                (
+                    effect_type,
+                    tuple((stat, value) for stat, value in effects),
+                )
+                for effect_type, effects in item_data["instant_effects"]
+            ),
+            over_time_effects=tuple(
+                (
+                    effect_type,
+                    tuple((stat, value) for stat, value in effects),
+                )
+                for effect_type, effects in item_data["over_time_effects"]
+            ),
+            duration=item_data["duration"],
+        )
+
+    # Floor Memento To Data
+    # Converts a DungeonFloor Memento into JSON-compatible data
+    # Params: floor_memento - DungeonFloor.Memento - Saved floor
+    # Returns: dict or None - Dungeon floor data
+    def floor_memento_to_data(self, floor_memento):
+
+        # Handle game states without a dungeon floor
+        if floor_memento is None:
+            return None
+
+        # Validate floor memento
+        if not isinstance(floor_memento, DungeonFloor.Memento):
+            raise TypeError("Invalid DungeonFloor Memento!")
+
+        # Convert dungeon floor metadata
+        return {
+            "floor_number": floor_memento.floor_number,
+            "entrance": (
+                list(floor_memento.entrance)
+                if floor_memento.entrance is not None
+                else None
+            ),
+            "exit": (
+                list(floor_memento.exit) if floor_memento.exit is not None else None
+            ),
+        }
+
+    # Data To Floor Memento
+    # Reconstructs a DungeonFloor Memento from saved data
+    # Params: floor_data - dict - Saved dungeon floor metadata
+    #         grid_memento - Grid.Memento - Saved dungeon grid
+    # Returns: DungeonFloor.Memento or None
+    def data_to_floor_memento(self, floor_data, grid_memento):
+
+        # Handle game states without a dungeon floor
+        if floor_data is None:
+            return None
+
+        # Validate grid memento
+        if not isinstance(grid_memento, Grid.Memento):
+            raise TypeError("Invalid DungeonFloor Grid Memento!")
+
+        # Get saved entrance and exit
+        entrance = floor_data["entrance"]
+        exit_position = floor_data["exit"]
+
+        # Reconstruct dungeon floor memento
+        return DungeonFloor.Memento(
+            floor_number=floor_data["floor_number"],
+            grid_memento=grid_memento,
+            entrance=(tuple(entrance) if entrance is not None else None),
+            exit=(tuple(exit_position) if exit_position is not None else None),
+        )
