@@ -161,7 +161,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
-**Allowed during standard run:** False - Used to start a new run
+**Allowed during standard run:** True? - Used to start a new run
 
 **Allowed after Game Over:** True - MIGHT BE OVERHAULED LATER
 

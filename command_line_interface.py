@@ -45,6 +45,7 @@ from command import (
     ForceStateCommand,
     MapCommand,
     PlayerTurnCommand,
+    DisplayUICommand,
 )
 
 # from spell import get_spell
@@ -55,6 +56,13 @@ from game_state import GameState
 class CLI:
 
     # CLI Constants
+    DUNGEON_MASTER_COMMANDS = (  # Commands unavailable during standard dungeon runs
+        "spawn",
+        "give",
+        "set",
+        "force",
+        "simulate",
+    )
     GAME_OVER_BLOCKED_COMMANDS = (  # Commands that cannot be executed after a game over
         "move",
         "attack",
@@ -70,6 +78,20 @@ class CLI:
         "set",
         "force",
         "simulate",
+    )
+    # Commands that will trigger automatic map + UI reload
+    AUTO_UI_COMMANDS = (
+        "move",
+        "attack",
+        "cast",
+        "pickup",
+        "drop",
+        "swap",
+        "use",
+        "tick",
+        "next",
+        "undo",
+        "redo",
     )
 
     # Initialize CLI
@@ -121,6 +143,7 @@ class CLI:
             "new": self.process_new_game_command,
             "next": self.process_next_floor_command,
             "map": self.process_map_command,
+            "ui": self.process_ui_command,
         }
 
         # Match handler to command
@@ -138,12 +161,59 @@ class CLI:
         ):
             print("error: Game is over!")
             return
+        # Prevent Dungeon Master commands during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None
+            and command_pieces[0] in self.DUNGEON_MASTER_COMMANDS
+        ):
+            print(f"error: {command_pieces[0]} is not available during dungeon runs!")
+            return
 
         # Store game-over status before processing command
         was_game_over = self.game_state.is_game_over()
 
+        # Store dungeon floor information before processing command
+        previous_floor_info = self.game_state.get_current_floor_info()
+
+        # Store previous turn number
+        previous_turn = None
+
+        if previous_floor_info is not None:
+            previous_turn = self.game_state.get_game_state_info()[0]
+
         # Process Command
         handler(command_pieces)
+
+        # Get updated dungeon floor information
+        current_floor_info = self.game_state.get_current_floor_info()
+
+        # Check if currently playing a dungeon run
+        if current_floor_info is not None:
+
+            # Check if command may require automatic UI display
+            if command_pieces[0] in self.AUTO_UI_COMMANDS:
+
+                # Get current turn number
+                current_turn = self.game_state.get_game_state_info()[0]
+
+                # Determine if dungeon floor changed
+                floor_changed = (
+                    previous_floor_info is None
+                    or previous_floor_info.floor_number
+                    != current_floor_info.floor_number
+                )
+
+                # Determine if turn changed
+                turn_changed = previous_turn != current_turn
+
+                # Display updated UI if game progressed
+                if floor_changed or turn_changed:
+
+                    # Create Display UI Command
+                    ui_command = DisplayUICommand(self.game_state)
+
+                    # Execute Display UI Command
+                    self.command_manager.execute_command(ui_command)
 
         # Check if the player's run has ended
         if self.game_state.is_game_over() and not was_game_over:
@@ -1217,6 +1287,16 @@ class CLI:
             self.command_manager.execute_command(command)
             # Success Message
             print(f"ok: game loaded from {filename}!")
+
+            # Display loaded dungeon UI if playing a dungeon run
+            if self.game_state.get_current_floor_info() is not None:
+
+                # Create Display UI Command
+                ui_command = DisplayUICommand(self.game_state)
+
+                # Execute Display UI Command
+                self.command_manager.execute_command(ui_command)
+
         # Extensive error catching
         except (OSError, ValueError, TypeError, KeyError) as error:
             print(f"error: load_failed - {error}!")
@@ -1560,6 +1640,12 @@ class CLI:
                     f"player: {player_type.capitalize()}!"
                 )
 
+                # Create Display UI Command
+                ui_command = DisplayUICommand(self.game_state)
+
+                # Display newly generated dungeon UI
+                self.command_manager.execute_command(ui_command)
+
             except (ValueError, TypeError) as error:
                 print(f"error: new_game_failed - {error}")
 
@@ -1673,3 +1759,30 @@ class CLI:
         print("new <width> <height> <class> - Start a new run")
         print("=" * 40)
         print()
+
+    # Process UI Command
+    # Displays the complete dungeon gameplay interface
+    # Params: command_pieces - list - list of strings that make up the command
+    # Returns: None
+    def process_ui_command(self, command_pieces):
+
+        # Test for valid amount of command pieces
+        if len(command_pieces) != 1:
+            print("error: ui_failed - Invalid command!")
+            return
+
+        # Ensure map exists
+        elif not self.game_state.is_map_created():
+            print("error: ui_failed - Map does not exist!")
+            return
+
+        # Ensure dungeon run exists
+        elif self.game_state.get_current_floor_info() is None:
+            print("error: ui_failed - Dungeon run does not exist!")
+            return
+
+        # Create Display UI Command
+        command = DisplayUICommand(self.game_state)
+
+        # Execute Command
+        self.command_manager.execute_command(command)

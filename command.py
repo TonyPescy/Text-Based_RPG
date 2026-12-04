@@ -20,6 +20,7 @@ from types import SimpleNamespace
 import equipment
 from entity_state import AttackingState, DefendingState, FleeingState, RagingState
 from dungeon_map_renderer import DungeonMapRenderer
+from dungeon_ui import DungeonUI
 
 
 # Command
@@ -3100,3 +3101,53 @@ class PlayerTurnCommand(Command):
 
         # Original action is not needed for undo or redo
         self.__action_command = None
+
+
+# Display UI Command extends Command
+class DisplayUICommand(Command):
+
+    # Init
+    # Initializes the Display UI Command
+    # Params: game_state - GameState
+    # Returns: None
+    def __init__(self, game_state):
+
+        self.__game_state = game_state
+        self.__dungeon_ui = DungeonUI()
+        self.__name = "Display UI"
+
+    # Execute
+    # Displays the complete dungeon gameplay interface
+    # Params: None
+    # Returns: None
+    def execute(self):
+
+        print(self.__dungeon_ui.render_ui(self.__game_state))
+
+    # Undo
+    # Display UI Command is not undoable
+    # Params: None
+    # Returns: None
+    def undo(self):
+        pass
+
+    # Redo
+    # Displays the complete dungeon gameplay interface
+    # Params: None
+    # Returns: None
+    def redo(self):
+        self.execute()
+
+    # Get Name
+    # Gets the command name
+    # Params: None
+    # Returns: str - Command name
+    def get_name(self):
+        return self.__name
+
+    # Is Undoable
+    # Determines whether the command is undoable
+    # Params: None
+    # Returns: Bool - False
+    def is_undoable(self):
+        return False

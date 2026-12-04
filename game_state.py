@@ -1458,3 +1458,113 @@ class GameState:
 
         # Check player health and death status
         return player_info.health <= 0 or not player.is_alive()
+
+    # Get Player Info
+    # Gets information about the current player
+    # Params: None
+    # Returns: EntityInfo, MageInfo or None - Player information
+    def get_player_info(self):
+
+        # Ensure dungeon run exists
+        if self.__current_floor is None:
+            return None
+
+        # Return player information
+        return self.get_entity_info_from_list(self.__player_id)
+
+    # Get All Entities Info
+    # Gets information about all entities currently in the game
+    # Params: None
+    # Returns: Tuple - Information objects for all entities
+    def get_all_entities_info(self):
+
+        # Return immutable entity information
+        return tuple(entity.get_info() for entity in self.__entity_list)
+
+    # Get Available Movement Positions
+    # Gets all positions that an entity can currently move to
+    # Params: entity_id - int - ID of entity
+    # Returns: List - List of valid (x, y) movement positions
+    def get_available_movement_positions(self, entity_id):
+
+        # Store available movement positions
+        available_positions = []
+
+        # Ensure map exists
+        if not self.__map_created:
+            return available_positions
+
+        # Ensure dungeon run is not over
+        elif self.is_game_over():
+            return available_positions
+
+        # Get entity
+        entity = self.get_entity_from_list(entity_id)
+
+        # Ensure entity exists and is alive
+        if entity is None or not entity.is_alive():
+            return available_positions
+
+        # Get entity information
+        entity_info = entity.get_info()
+
+        # Get current entity position
+        start_x, start_y = entity_info.position
+
+        # Get entity movement range
+        movement_range = int(entity_info.speed)
+
+        # Ensure entity can move
+        if movement_range <= 0:
+            return available_positions
+
+        # Get grid information
+        grid_info = self.__grid.get_info()
+
+        # Determine potential movement bounds
+        min_x = max(0, start_x - movement_range)
+        max_x = min(
+            grid_info.width - 1,
+            start_x + movement_range,
+        )
+
+        min_y = max(0, start_y - movement_range)
+        max_y = min(
+            grid_info.height - 1,
+            start_y + movement_range,
+        )
+
+        # Iterate through potential movement positions
+        for y in range(min_y, max_y + 1):
+            for x in range(min_x, max_x + 1):
+
+                # Skip current entity position
+                if (x, y) == (start_x, start_y):
+                    continue
+
+                # Skip positions outside maximum possible range
+                elif abs(x - start_x) + abs(y - start_y) > movement_range:
+                    continue
+
+                # Skip occupied tiles
+                elif self.is_grid_tile_occupied(x, y):
+                    continue
+
+                # Skip impassable tiles
+                elif not self.is_tile_passable(x, y):
+                    continue
+
+                # Ensure position is within movement range
+                elif not self.is_within_range(
+                    start_x,
+                    start_y,
+                    x,
+                    y,
+                    entity_info.speed,
+                ):
+                    continue
+
+                # Add valid movement position
+                available_positions.append((x, y))
+
+        return available_positions
