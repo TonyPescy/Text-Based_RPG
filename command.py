@@ -1593,11 +1593,12 @@ class TickCommand(Command):
 
         # Update entity turn timers
         if self.__game_state.entities_exists():
+
             entities_to_remove = self.__game_state.process_tick_for_all_entities()
 
-            # Remove entities that should leave the game
+            # Remove defeated entities and potentially generate loot
             for entity_id in entities_to_remove:
-                self.__game_state.remove_entity_from_game(entity_id)
+                self.__game_state.remove_defeated_entity(entity_id)
 
             # Process autonomous AI behavior
             self.__game_state.process_ai_for_all_entities()

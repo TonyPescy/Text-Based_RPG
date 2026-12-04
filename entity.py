@@ -449,19 +449,30 @@ class Entity:
     # Params: None
     # Returns: buffs_to_be_removed - list - list of buff names to be removed
     def update_temp_buffs(self):
-        # init to be removed list
+
+        # Init to be removed list
         buffs_to_be_removed = []
-        # check for empty temp_buffs
+
+        # Check for empty temp_buffs
         if self.__temp_buffs == []:
             return buffs_to_be_removed
 
+        # Iterate through temporary buffs
         for buff in self.__temp_buffs:
+
+            # Skip permanent buffs
+            if buff["Turns"] == -1:
+                continue
+
             # Process turn passing
             buff["Turns"] -= 1
+
             # Check for "Turns" = 0
             if buff["Turns"] == 0:
+
                 # Mark for removal
                 buffs_to_be_removed.append(buff["Name"])
+
         # Return list of buffs
         return buffs_to_be_removed
 

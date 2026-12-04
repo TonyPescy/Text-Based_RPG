@@ -69,6 +69,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 | Defence      | 3 |
 | Speed        | 6 |
 | Attack Type | Melee |
+| Item Drop Chance| 20 |
 
 - **Skeleton**
 
@@ -79,6 +80,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 | Defence      | 8 |
 | Speed        | 4 |
 | Attack Type | Ranged |
+| Item Drop Chance| 35 |
 
 - **Ogre**
 
@@ -89,6 +91,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 | Defence      | 1 |
 | Speed        | 2 |
 | Attack Type | Melee |
+| Item Drop Chance| 70 |
 
 ## Equipment
 [Table of Contents](#table-of-contents)

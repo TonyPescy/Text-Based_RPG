@@ -20,6 +20,7 @@ import domain_library as dl
 import equipment
 from dungeon_floor import DungeonFloor
 from dungeon_generator import DungeonGenerator
+from dungeon_population_manager import DungeonPopulationManager
 
 # CONSTANTS
 PLAYER_ID = 1  # Always 1 as it is created first before anything else is created
@@ -40,6 +41,7 @@ class GameState:
         self.__player_id = PLAYER_ID
         self.__dungeon_generator = DungeonGenerator()
         self.__item_ids_issued = 0
+        self.__dungeon_population_manager = DungeonPopulationManager()
 
     # Memento class stores a snapshot of the GameState
     @dataclass(frozen=True)
@@ -139,7 +141,11 @@ class GameState:
             raise ValueError("Player type must be Warrior or Mage")
 
         # Generate the first dungeon floor
-        self.__current_floor = self.__dungeon_generator.generate(1, width, height)
+        self.__current_floor = self.__dungeon_generator.generate(
+            1,
+            width,
+            height,
+        )
 
         # Get the generated floor's grid
         self.__grid = self.__current_floor.get_grid()
@@ -152,13 +158,24 @@ class GameState:
 
         # Spawn in the player at the generated entrance (entity_id = 1)
         entrance_x, entrance_y = self.__current_floor.get_info().entrance
-        player_id = self.spawn_entity(entrance_x, entrance_y, player_type.lower())
+
+        player_id = self.spawn_entity(
+            entrance_x,
+            entrance_y,
+            player_type.lower(),
+        )
+
         # Check that player was spawned correctly
         if player_id != PLAYER_ID:
             raise RuntimeError("Failed to create the starting player")
 
-        # Mark the map as created and unsaved
+        # Mark the map as created
         self.mark_map_created()
+
+        # Populate dungeon floor with enemies and randomized loot
+        self.__dungeon_population_manager.populate_floor(self)
+
+        # Mark the game as unsaved
         self.mark_as_unsaved()
 
     # Advance Floor
@@ -235,6 +252,9 @@ class GameState:
 
         # Update player stats for the new terrain
         player.update_stats(self)
+
+        # Populate new dungeon floor with enemies and randomized loot
+        self.__dungeon_population_manager.populate_floor(self)
 
         # Mark the game as unsaved
         self.mark_as_unsaved()
@@ -396,6 +416,69 @@ class GameState:
                 self.__entity_list.remove(entity)
                 break
 
+    # Remove Defeated Entity
+    # Removes a defeated entity and potentially generates loot
+    # Params: entity_id - int - ID of defeated entity
+    # Returns: None
+    def remove_defeated_entity(self, entity_id):
+
+        # Get entity
+        entity = self.get_entity_from_list(entity_id)
+
+        # Ensure entity exists
+        if entity is None:
+            return
+
+        # Get entity information
+        entity_info = entity.get_info()
+
+        # Get entity type and position
+        entity_type = entity_info.e_type.lower()
+        x, y = entity_info.position
+
+        # Get current dungeon floor information
+        floor_info = self.get_current_floor_info()
+
+        # Remove defeated entity from the game
+        self.remove_entity_from_game(entity_id)
+
+        # Mark game as unsaved
+        self.mark_as_unsaved()
+
+        # Only generate randomized drops during dungeon runs
+        if floor_info is None:
+            return
+
+        # Prevent player entities from dropping loot
+        elif entity_type in ("warrior", "mage"):
+            return
+
+        # Roll for enemy loot
+        loot = self.__dungeon_population_manager.roll_enemy_loot(
+            entity_type,
+            floor_info.floor_number,
+        )
+
+        # Check if loot was generated
+        if loot is not None:
+
+            # Get item name and rarity
+            item_name, rarity = loot
+
+            # Spawn randomized equipment at defeated enemy's position
+            self.spawn_loot(
+                x,
+                y,
+                item_name,
+                rarity,
+            )
+
+            # Display generated loot
+            print(
+                f"ok: {entity_info.e_type} dropped "
+                f"{rarity} {item_name} at {x}, {y}!"
+            )
+
     # Update Entity
     # Updates the matching entity
     # Params: id - int - entity ID
@@ -423,11 +506,13 @@ class GameState:
     #         entity_type - String - type of entity to spawn
     # Returns: id - int - entity id
     def spawn_entity(self, x, y, entity_type):
+
         # Ensure only one player exists during a dungeon run
         if self.__current_floor is not None and entity_type.lower() in (
             "warrior",
             "mage",
         ):
+
             # Check if a player already exists
             for existing_entity in self.__entity_list:
                 existing_info = existing_entity.get_info()
@@ -437,7 +522,10 @@ class GameState:
 
         # Spawn entity on grid
         spawned_entity = self.__grid.spawn_entity(
-            int(x), int(y), entity_type, self.__entity_ids_issued
+            int(x),
+            int(y),
+            entity_type,
+            self.__entity_ids_issued,
         )
 
         # Check if entity was created successfully
@@ -456,8 +544,41 @@ class GameState:
         # Initialize state manager for enemy entities
         spawned_entity.initialize_state_manager(self)
 
+        # Apply dungeon scaling to enemies
+        if self.__current_floor is not None and entity_type.lower() not in (
+            "warrior",
+            "mage",
+        ):
+
+            # Get current floor number
+            floor_number = self.__current_floor.get_info().floor_number
+
+            # Generate enemy scaling buff
+            scaling_buff = self.__dungeon_population_manager.get_enemy_scaling_buff(
+                floor_number
+            )
+
+            # Apply scaling buff if one was generated
+            if scaling_buff is not None:
+                spawned_entity.add_temp_buff(scaling_buff)
+
         # Update entity stats
         self.update_entity(entity_id)
+
+        # Ensure newly spawned enemies start with full health
+        if self.__current_floor is not None and entity_type.lower() not in (
+            "warrior",
+            "mage",
+        ):
+
+            # Get updated entity information
+            entity_info = spawned_entity.get_info()
+
+            # Set current health to scaled maximum health
+            spawned_entity.update_single_stat(
+                "Health",
+                entity_info.max_health,
+            )
 
         # Mark game as unsaved
         self.mark_as_unsaved()
@@ -532,7 +653,7 @@ class GameState:
         # Mark game as unsaved
         self.mark_as_unsaved()
 
-    # Add Item From Backpack From Info
+    """# Add Item From Backpack From Info
     # Adds provided item to the backpack based on entity info
     # Params: entity_id - int - id of entity whose backpack to add item to
     #           item_name - str - name of item to add to backpack
@@ -542,9 +663,9 @@ class GameState:
         # get Item from item name
         item = equipment.create_equipment(item_name.lower())
         entity.add_item_to_backpack(item)
-        self.mark_as_unsaved()
+        self.mark_as_unsaved()"""
 
-    # Add Existing Item To Backpack
+    """# Add Existing Item To Backpack
     # Adds an existing equipment object to an entity's backpack
     # Params: entity_id - int - Entity receiving the item
     #         item - Item - Existing item to add
@@ -561,9 +682,9 @@ class GameState:
         entity.add_item_to_backpack(item)
 
         # Mark game as unsaved
-        self.mark_as_unsaved()
+        self.mark_as_unsaved()"""
 
-    # Remove Item From Backpack From Info
+    """# Remove Item From Backpack From Info
     # Removes provided item from the backpack based on entity info
     # Params: entity_id - int - id of entity whose backpack to remove item from
     #           item - Item - item to remove from backpack
@@ -578,9 +699,9 @@ class GameState:
     # Returns: None
     def update_inventory_based_on_info(self, entity_id):
         entity = self.get_entity_from_list(entity_id)
-        entity.update_inventory()
+        entity.update_inventory()"""
 
-    # Equip Item Based on Info
+    """# Equip Item Based on Info
     # Equips provided item based on entity info
     # Params: entity_id - int - id of entity whose inventory to update
     #           item_name - str - name of item to equip
@@ -594,7 +715,7 @@ class GameState:
         else:
             item = equipment.create_equipment(item_name.lower())
 
-        entity.equip_item(item, slot)
+        entity.equip_item(item, slot)"""
 
     # Use Consumable
     # Uses a specific consumable from an entity's backpack
