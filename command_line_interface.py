@@ -43,6 +43,7 @@ from command import (
     StateCommand,
     SimulateCommand,
     ForceStateCommand,
+    MapCommand,
 )
 
 # from spell import get_spell
@@ -100,6 +101,7 @@ class CLI:
             "force": self.process_force_state_command,
             "new": self.process_new_game_command,
             "next": self.process_next_floor_command,
+            "map": self.process_map_command,
         }
 
         # Match handler to command
@@ -1464,3 +1466,25 @@ class CLI:
 
             except (ValueError, TypeError) as error:
                 print(f"error: next_floor_failed - {error}")
+
+    # Process Map Command
+    # Displays the current game map
+    # Params: command_pieces - list - list of strings that make up the command
+    # Returns: None
+    def process_map_command(self, command_pieces):
+
+        # Ensure valid number of command pieces
+        if len(command_pieces) != 1:
+            print("error: map_failed - Invalid command!")
+            return
+
+        # Ensure map exists
+        elif not self.game_state.is_map_created():
+            print("error: map_failed - Map does not exist!")
+            return
+
+        # Create map command
+        command = MapCommand(self.game_state)
+
+        # Execute map command
+        self.command_manager.execute_command(command)

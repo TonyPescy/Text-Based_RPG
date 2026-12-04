@@ -1371,3 +1371,19 @@ class GameState:
         self.mark_as_unsaved()
 
         return previous_item
+
+    # Get Grid Dimensions
+    # Gets the dimensions of the currently active grid
+    # Params: None
+    # Returns: tuple or None - Width and height of current grid
+    def get_grid_dimensions(self):
+
+        # Ensure grid exists
+        if self.__grid is None:
+            return None
+
+        # Get grid information
+        grid_info = self.__grid.get_info()
+
+        # Return grid dimensions
+        return (grid_info.width, grid_info.height)

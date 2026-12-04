@@ -19,6 +19,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 import equipment
 from entity_state import AttackingState, DefendingState, FleeingState, RagingState
+from dungeon_map_renderer import DungeonMapRenderer
 
 
 # Command
@@ -2873,3 +2874,53 @@ class SimulateCommand(Command):
         # Convert serialized game state back into a memento
         if isinstance(self.__old_state, dict):
             self.__old_state = game_state_manager.data_to_memento(self.__old_state)
+
+
+# Map Command extends Command
+class MapCommand(Command):
+
+    # Initialize Map Command
+    def __init__(self, game_state):
+        self.__game_state = game_state
+        self.__renderer = DungeonMapRenderer()
+        self.__name = "Map"
+
+    # Execute
+    # Displays the current dungeon map
+    # Params: None
+    # Returns: None
+    def execute(self):
+
+        # Generate current map
+        rendered_map = self.__renderer.render_map(self.__game_state)
+
+        # Display rendered map
+        print(rendered_map)
+
+    # Undo
+    # No action required because this command does not modify game state
+    # Params: None
+    # Returns: None
+    def undo(self):
+        pass
+
+    # Redo
+    # Re-executes the map command
+    # Params: None
+    # Returns: None
+    def redo(self):
+        self.execute()
+
+    # Get Name
+    # Gets the name of the command
+    # Params: None
+    # Returns: name - String - command name
+    def get_name(self):
+        return self.__name
+
+    # Is Undoable
+    # Determines whether the command should be added to undo history
+    # Params: None
+    # Returns: bool - False because this command does not modify game state
+    def is_undoable(self):
+        return False
