@@ -44,6 +44,7 @@ from command import (
     SimulateCommand,
     ForceStateCommand,
     MapCommand,
+    PlayerTurnCommand,
 )
 
 # from spell import get_spell
@@ -52,6 +53,24 @@ from game_state import GameState
 
 # Handles all Command Line Interface commands for the game
 class CLI:
+
+    # CLI Constants
+    GAME_OVER_BLOCKED_COMMANDS = (  # Commands that cannot be executed after a game over
+        "move",
+        "attack",
+        "cast",
+        "pickup",
+        "drop",
+        "swap",
+        "use",
+        "tick",
+        "next",
+        "spawn",
+        "give",
+        "set",
+        "force",
+        "simulate",
+    )
 
     # Initialize CLI
     def __init__(self):
@@ -112,8 +131,23 @@ class CLI:
             print("error: Unknown command!")
             return
 
+        # Prevent gameplay commands after the player dies
+        elif (
+            self.game_state.is_game_over()
+            and command_pieces[0] in self.GAME_OVER_BLOCKED_COMMANDS
+        ):
+            print("error: Game is over!")
+            return
+
+        # Store game-over status before processing command
+        was_game_over = self.game_state.is_game_over()
+
         # Process Command
         handler(command_pieces)
+
+        # Check if the player's run has ended
+        if self.game_state.is_game_over() and not was_game_over:
+            self.display_game_over()
 
     # Process Init Command Start
     # Creates a map if one does not already exist
@@ -399,8 +433,20 @@ class CLI:
                 item_id,
             )
 
-            # Execute command
-            self.command_manager.execute_command(command)
+            # Execute complete player turn during dungeon runs
+            if self.game_state.get_current_floor_info() is not None:
+                turn_command = PlayerTurnCommand(
+                    self.game_state,
+                    self.command_manager,
+                    self.game_state_manager,
+                    command,
+                )
+
+                self.command_manager.execute_command(turn_command)
+
+            # Execute regular command for standalone maps
+            else:
+                self.command_manager.execute_command(command)
 
             # Success message
             print(f"ok: picked_up {tile_item.name} into backpack!")
@@ -557,11 +603,20 @@ class CLI:
                 item_id,
             )
 
-            # Execute command
-            self.command_manager.execute_command(command)
+            # Execute complete player turn during dungeon runs
+            if self.game_state.get_current_floor_info() is not None:
+                turn_command = PlayerTurnCommand(
+                    self.game_state,
+                    self.command_manager,
+                    self.game_state_manager,
+                    command,
+                )
 
-            # Success message
-            print(f"ok: dropped {item.name} onto tile!")
+                self.command_manager.execute_command(turn_command)
+
+            # Execute regular command for standalone maps
+            else:
+                self.command_manager.execute_command(command)
 
     # Process Swap Item Command
     # Swap matching entitys provided item with item in slot
@@ -656,8 +711,20 @@ class CLI:
                 item_id,
             )
 
-            # Execute Command
-            self.command_manager.execute_command(command)
+            # Execute complete player turn during dungeon runs
+            if self.game_state.get_current_floor_info() is not None:
+                turn_command = PlayerTurnCommand(
+                    self.game_state,
+                    self.command_manager,
+                    self.game_state_manager,
+                    command,
+                )
+
+                self.command_manager.execute_command(turn_command)
+
+            # Execute regular command for standalone maps
+            else:
+                self.command_manager.execute_command(command)
 
         # Success message
         print("Valid items:", ", ".join(equipment.get_equipment_names()))
@@ -738,9 +805,22 @@ class CLI:
                 self.game_state_manager,
             )
 
-            # Execute Command
-            self.command_manager.execute_command(command)
+            # Execute complete player turn during dungeon runs
+            if self.game_state.get_current_floor_info() is not None:
+                turn_command = PlayerTurnCommand(
+                    self.game_state,
+                    self.command_manager,
+                    self.game_state_manager,
+                    command,
+                )
 
+                self.command_manager.execute_command(turn_command)
+
+            # Execute regular command for standalone maps
+            else:
+                self.command_manager.execute_command(command)
+
+            # Success message
             print(f"ok: used {item.name}!")
 
     # Process Move Command
@@ -796,6 +876,11 @@ class CLI:
             print("error: move_failed - Entity does not exist!")
             return
 
+        # Prevent controlling enemy entities during dungeon runs
+        if self.game_state.get_current_floor_info() is not None and entity_info.id != 1:
+            print("error: move_failed - Cannot control enemy entities!")
+            return
+
         # Ensure entity is alive
         if not Entity.is_alive_from_info(entity_info):
             print("error: move_failed - Entity is dead!")
@@ -813,9 +898,28 @@ class CLI:
         # Success Case
         else:
             # Create command
-            command = MoveCommand(self.game_state, entity_info.id, x, y)
-            # Execute command
-            self.command_manager.execute_command(command)
+            command = MoveCommand(
+                self.game_state,
+                entity_info.id,
+                x,
+                y,
+            )
+
+            # Execute complete player turn during dungeon runs
+            if self.game_state.get_current_floor_info() is not None:
+
+                turn_command = PlayerTurnCommand(
+                    self.game_state,
+                    self.command_manager,
+                    self.game_state_manager,
+                    command,
+                )
+
+                self.command_manager.execute_command(turn_command)
+
+            # Execute regular command for standalone maps
+            else:
+                self.command_manager.execute_command(command)
 
             # self.game_state.move_entity(entity_info.id, x, y)
             print(f"ok: moved {entity_id} to {x}, {y}!")
@@ -879,9 +983,28 @@ class CLI:
             attacker_x, attacker_y, defender_x, defender_y, attack_range
         ):
             # Create command
-            command = AttackCommand(self.game_state, attacker_info.id, defender_info.id)
-            # Execute command
-            self.command_manager.execute_command(command)
+            command = AttackCommand(
+                self.game_state,
+                attacker_info.id,
+                defender_info.id,
+            )
+
+            # Execute complete player turn during dungeon runs
+            if self.game_state.get_current_floor_info() is not None:
+
+                turn_command = PlayerTurnCommand(
+                    self.game_state,
+                    self.command_manager,
+                    self.game_state_manager,
+                    command,
+                )
+
+                self.command_manager.execute_command(turn_command)
+
+            # Execute regular command for standalone maps / Testing
+            else:
+                self.command_manager.execute_command(command)
+
             # Get damage
             damage = command.get_damage()
             # Print success message
@@ -970,14 +1093,30 @@ class CLI:
                 target_info.id,
                 spell_info.name,
             )
-            # Execute the command
-            self.command_manager.execute_command(command)
-            # Get spell effect
+
+            # Execute complete player turn during dungeon runs
+            if self.game_state.get_current_floor_info() is not None:
+                turn_command = PlayerTurnCommand(
+                    self.game_state,
+                    self.command_manager,
+                    self.game_state_manager,
+                    command,
+                )
+
+                self.command_manager.execute_command(turn_command)
+
+            # Execute regular command for standalone maps
+            else:
+                self.command_manager.execute_command(command)
+
+            # Get spell effect from original command
             effect = command.get_spell_result()
+
             # Print success message
             print(
                 f"ok: cast {spell_info.name} from {caster_info.id} to {target_info.id} effect: {effect}"
             )
+
         else:
             print(
                 f"error: cast_failed - Target outside of range! {spell_info.name} Range: {spell_info.spell_range}"
@@ -989,29 +1128,33 @@ class CLI:
     # Params: command_pieces - list - list of strings that make up the command
     # Returns: None
     def process_tick_command(self, command_pieces):
-        # init entities to remove from list/grid
-        entities_to_remove = []
+
         # Test for valid amount of command pieces
         if not len(command_pieces) == 1:
             print("error: tick_failed due to invalid arguments!")
             return
+
         elif not self.game_state.is_map_created():
             print("error: tick_failed - Map does not exist!")
             return
 
-        """# Check to see if there are entities to update
-        if self.game_state.entities_exists():
-            entities_to_remove = self.game_state.process_tick_for_all_entities()
+        # Wait one turn during dungeon runs
+        if self.game_state.get_current_floor_info() is not None:
 
-        # If there are entities to be removed from the game
-        if len(entities_to_remove) > 0:
-            for entity_id in entities_to_remove:
-                self.game_state.remove_entity_from_game(entity_id)"""
+            command = PlayerTurnCommand(
+                self.game_state,
+                self.command_manager,
+                self.game_state_manager,
+            )
 
-        # Create Tick Command
-        command = TickCommand(
-            self.game_state, self.command_manager, self.game_state_manager
-        )
+        # Create regular Tick Command for standalone maps
+        else:
+
+            command = TickCommand(
+                self.game_state,
+                self.command_manager,
+                self.game_state_manager,
+            )
 
         # Execute Command
         self.command_manager.execute_command(command)
@@ -1488,3 +1631,45 @@ class CLI:
 
         # Execute map command
         self.command_manager.execute_command(command)
+
+    # Display Game Over - PLACEHOLDER
+    # Displays stats about the player's completed dungeon run
+    # Params: None
+    # Returns: None
+    def display_game_over(self):
+
+        # Get dungeon floor information
+        floor_info = self.game_state.get_current_floor_info()
+
+        # Ensure dungeon floor exists
+        if floor_info is None:
+            return
+
+        # Get player information
+        player_info = self.game_state.get_entity_info_from_list(1)
+
+        # Get current turn number
+        turn_number = self.game_state.get_game_state_info()[0]
+
+        # Display game over information
+        print()
+        print("=" * 40)
+        print("               GAME OVER")
+        print("=" * 40)
+
+        # Display player information if player exists
+        if player_info is not None:
+            print(f"Player Class: {player_info.e_type}")
+            print(f"Health: {player_info.health}/{player_info.max_health}")
+
+        # Display run information
+        print(f"Floor Reached: {floor_info.floor_number}")
+        print(f"Final Turn: {turn_number}")
+
+        print("-" * 40)
+        print("Available options:")
+        print("undo - Undo the previous turn")
+        print("load <filename> - Load a saved game")
+        print("new <width> <height> <class> - Start a new run")
+        print("=" * 40)
+        print()

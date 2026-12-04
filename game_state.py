@@ -377,11 +377,25 @@ class GameState:
 
     # Process Tick For All Entities
     # Processes turn ticks for all entities
+    # Params: None
     # Returns: List - entity IDs that should be removed from the grid
     def process_tick_for_all_entities(self):
+
         entities_to_remove = []
 
         for entity in self.__entity_list:
+
+            # Get entity information
+            entity_info = entity.get_info()
+
+            # Prevent processing a dead player during dungeon runs
+            if (
+                self.__current_floor is not None
+                and entity_info.id == self.__player_id
+                and not entity.is_alive()
+            ):
+                continue
+
             # Process the entity's turn
             should_remove = entity.process_tick_on_entity()
 
@@ -427,6 +441,10 @@ class GameState:
 
         # Ensure entity exists
         if entity is None:
+            return
+
+        # Prevent removing the player during dungeon runs
+        elif self.__current_floor is not None and entity_id == self.__player_id:
             return
 
         # Get entity information
@@ -1211,6 +1229,11 @@ class GameState:
 
         # Process each entity
         for entity_id in entity_ids:
+
+            # Stop processing AI if the player has died
+            if self.is_game_over():
+                break
+
             # Get entity
             entity = self.get_entity_from_list(entity_id)
 
@@ -1387,3 +1410,51 @@ class GameState:
 
         # Return grid dimensions
         return (grid_info.width, grid_info.height)
+
+    # Process Turn
+    # Processes entity timers, defeated entities, enemy AI, and advances the turn
+    # Params: None
+    # Returns: None
+    def process_turn(self):
+        # Process entity timers and AI only while player is alive
+        if not self.is_game_over():
+
+            # Check if entities exist
+            if self.entities_exists():
+
+                # Process entity turn timers
+                entities_to_remove = self.process_tick_for_all_entities()
+
+                # Remove defeated entities and potentially generate loot
+                for entity_id in entities_to_remove:
+                    self.remove_defeated_entity(entity_id)
+
+                # Process autonomous enemy AI
+                if not self.is_game_over():
+                    self.process_ai_for_all_entities()
+
+        # Advance the current turn
+        self.advance_turn()
+
+    # Is Game Over
+    # Determines whether the player has died during a dungeon run
+    # Params: None
+    # Returns: Bool - True if the dungeon run is over
+    def is_game_over(self):
+
+        # Game over only applies to procedural dungeon runs
+        if self.__current_floor is None:
+            return False
+
+        # Get player entity
+        player = self.get_entity_from_list(self.__player_id)
+
+        # Ensure player exists
+        if player is None:
+            return True
+
+        # Get player information
+        player_info = player.get_info()
+
+        # Check player health and death status
+        return player_info.health <= 0 or not player.is_alive()

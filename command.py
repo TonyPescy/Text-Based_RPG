@@ -1585,6 +1585,7 @@ class TickCommand(Command):
     # Params: None
     # Returns: None
     def execute(self):
+
         # Save original state before ticking
         if not self.__executed:
             self.__old_state = self.__game_state.create_memento(
@@ -1592,23 +1593,8 @@ class TickCommand(Command):
                 include_command_history=False,
             )
 
-        # Update entity turn timers
-        if self.__game_state.entities_exists():
-
-            entities_to_remove = self.__game_state.process_tick_for_all_entities()
-
-            # Remove defeated entities and potentially generate loot
-            for entity_id in entities_to_remove:
-                self.__game_state.remove_defeated_entity(entity_id)
-
-            # Process autonomous AI behavior
-            self.__game_state.process_ai_for_all_entities()
-
-        # Mark game state as unsaved
-        self.__game_state.mark_as_unsaved()
-
-        # Advance turn
-        self.__game_state.advance_turn()
+        # Process the current turn
+        self.__game_state.process_turn()
 
         # Mark command as executed
         self.__executed = True
@@ -2924,3 +2910,193 @@ class MapCommand(Command):
     # Returns: bool - False because this command does not modify game state
     def is_undoable(self):
         return False
+
+
+# Player Turn Command extends Command
+class PlayerTurnCommand(Command):
+
+    # Initialize Palyer Turn Command
+    def __init__(
+        self,
+        game_state,
+        command_manager,
+        game_state_manager,
+        action_command=None,
+    ):
+        self.__game_state = game_state
+        self.__command_manager = command_manager
+        self.__game_state_manager = game_state_manager
+        self.__action_command = action_command
+
+        # Set command name based on player action
+        self.__name = (
+            action_command.get_name() if action_command is not None else "Wait"
+        )
+
+        # Store game state before and after the turn
+        self.__old_state = None
+        self.__new_state = None
+
+        # Track execution status
+        self.__executed = False
+
+    # Execute
+    # Executes player action and processes the associated turn
+    # Params: None
+    # Returns: None
+    def execute(self):
+        # Ensure command has not already been executed
+        if self.__executed:
+            raise ValueError("Player turn has already been executed!")
+
+        # Ensure game is not over
+        elif self.__game_state.is_game_over():
+            raise ValueError("Game is over!")
+
+        # Capture game state before player action
+        self.__old_state = self.__game_state.create_memento(
+            self.__command_manager,
+            include_command_history=False,
+        )
+
+        try:
+
+            # Execute player action if one was provided
+            if self.__action_command is not None:
+                self.__action_command.execute()
+
+            # Process entity timers and enemy AI
+            self.__game_state.process_turn()
+
+            # Capture resulting game state
+            self.__new_state = self.__game_state.create_memento(
+                self.__command_manager,
+                include_command_history=False,
+            )
+
+        # Restore original state if turn execution fails
+        except Exception:
+
+            self.__game_state.restore(
+                self.__old_state,
+                self.__command_manager,
+                self.__game_state_manager,
+                restore_command_history=False,
+            )
+
+            raise
+
+        # Mark command as executed
+        self.__executed = True
+
+    # Undo
+    # Restores the game state before the player performed their action
+    # Params: None
+    # Returns: None
+    def undo(self):
+
+        # Ensure command has been executed
+        if not self.__executed:
+            raise ValueError("Player turn has not been executed!")
+
+        # Restore original game state
+        self.__game_state.restore(
+            self.__old_state,
+            self.__command_manager,
+            self.__game_state_manager,
+            restore_command_history=False,
+        )
+
+        # Mark command as undone
+        self.__executed = False
+
+    # Redo
+    # Restores the resulting game state without rerolling random events
+    # Params: None
+    # Returns: None
+    def redo(self):
+
+        # Ensure command has been undone
+        if self.__executed:
+            raise ValueError("Player turn has already been executed!")
+
+        # Ensure resulting state exists
+        elif self.__new_state is None:
+            raise ValueError("Player turn has not been executed!")
+
+        # Restore resulting game state
+        self.__game_state.restore(
+            self.__new_state,
+            self.__command_manager,
+            self.__game_state_manager,
+            restore_command_history=False,
+        )
+
+        # Mark command as executed
+        self.__executed = True
+
+    # Get Name
+    # Gets the command name
+    # Params: None
+    # Returns: str - Command name
+    def get_name(self):
+        return self.__name
+
+    # Create Memento
+    # Creates a snapshot of the player turn command
+    # Params: None
+    # Returns: Command Memento
+    def create_memento(self):
+
+        return Command.Memento(
+            command_type="PlayerTurnCommand",
+            data={
+                "name": self.__name,
+                "old_state": deepcopy(self.__old_state),
+                "new_state": deepcopy(self.__new_state),
+                "executed": self.__executed,
+            },
+        )
+
+    # Restore
+    # Restores a saved player turn command
+    # Params:   memento - Command Memento
+    #           game_state - GameState
+    #           game_state_manager - GameStateManager
+    #           command_manager - CommandManager
+    # Returns: None
+    def restore(
+        self,
+        memento,
+        game_state,
+        game_state_manager=None,
+        command_manager=None,
+    ):
+
+        # Ensure correct command memento
+        if memento.command_type != "PlayerTurnCommand":
+            raise ValueError("Invalid PlayerTurnCommand memento!")
+
+        # Restore manager references
+        self.__game_state = game_state
+        self.__game_state_manager = game_state_manager
+        self.__command_manager = command_manager
+
+        # Restore command information
+        self.__name = memento.data["name"]
+        self.__executed = memento.data["executed"]
+
+        # Restore original and resulting game states
+        self.__old_state = deepcopy(memento.data["old_state"])
+        self.__new_state = deepcopy(memento.data["new_state"])
+
+        # Convert serialized original state back into a memento
+        if isinstance(self.__old_state, dict):
+            self.__old_state = game_state_manager.data_to_memento(self.__old_state)
+
+        # Convert serialized resulting state back into a memento
+        if isinstance(self.__new_state, dict):
+            self.__new_state = game_state_manager.data_to_memento(self.__new_state)
+
+        # Original action is not needed for undo or redo
+        self.__action_command = None

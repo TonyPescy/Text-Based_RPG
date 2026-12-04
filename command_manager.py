@@ -30,6 +30,7 @@ from command import (
     LoadCommand,
     SimulateCommand,
     ForceStateCommand,
+    PlayerTurnCommand,
 )
 
 
@@ -62,6 +63,7 @@ def create_command_from_memento(
         "LoadCommand": LoadCommand,
         "ForceStateCommand": ForceStateCommand,
         "SimulateCommand": SimulateCommand,
+        "PlayerTurnCommand": PlayerTurnCommand,
     }
 
     # Get the command type

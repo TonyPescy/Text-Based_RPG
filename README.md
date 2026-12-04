@@ -147,7 +147,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 | Heal      |  Heals the targets health    |
 | Frostbolt      | Deals lower damage and applies -2 speed debuff |
 
-## Command Line Interface Guide
+## Command Line Interface Guide - OVERHAUL NEEDED
 [Table of Contents](#table-of-contents)
 
 **Description:** This is a guide to the Command Line Interface to be used to play the game. It will outline and define the commands that are currently supported within the game.
@@ -161,6 +161,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** False - Used to start a new run
+
+**Allowed after Game Over:** True - MIGHT BE OVERHAULED LATER
+
 ### Set Tile
 **Description:** Will set the tile at a given grid position to be the provided tile type.
 
@@ -169,6 +173,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** tile_type must be within list of valid tile types, (x,y) must be integers within the current grid bounds, and map must have been created.
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
 
 ### Spawn
 **Description:** Will spawn specified entity or item at given grid position
@@ -183,14 +191,22 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
+
 ### Swap
-**Description:** Will equip provided item in the given, or determined, inventory slot to a "player".
+**Description:** Will equip provided item in the given, or determined, inventory slot to a player.
 
 **Called as:** swap [id] [slot] [item_name]
 
 **Contraints:** item must be within the list of valid items. id must be an integer within the current entity list and slot must be within valid slots.
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
 
 ### Inventory
 **Description:** Will display the current inventory of provided entity.
@@ -201,6 +217,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** False
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Does not alter game state
+
 ### Inspect
 **Description:** Will display the stats of an entity given its id.
 
@@ -209,6 +229,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** The id must be an integer that corresponds to a valid entity within the entity list.
 
 **Undoable/Redoable:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Does not alter game state
 
 ### Tile
 **Description:** Will display a description of the tile at the given grid position.
@@ -219,6 +243,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** False
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Does not alter game state
+
 ### Pickup
 **Description:** Will pickup the item with the given name at the given entity's current location, if it is present.
 
@@ -227,6 +255,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** id must be an integer within the current entity list, the item with the same name must be located at the same tile as the entity, and the entity must have space in their backpack for the item.
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
 
 ### Drop
 **Description:** Will drop the item with the given name at the given entity's current location.
@@ -237,6 +269,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
 ### Give
 **Description:** Will give the item with the given name to the matching entity.
 
@@ -245,6 +281,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** id must be an integer within the current entity list and the item must be a valid item.
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
 
 ### Use
 **Description:** Will use the item with the given name on the matching entity.
@@ -255,6 +295,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
 ### Move
 **Description:** Will move the given entity to the grid position if they are within range and a valid.
 
@@ -263,6 +307,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** id must be an integer within the current entity list and the x,y must correspond to a valid grid position for the entity to occupy.
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
 
 ### Attack
 **Description:** First entity will attack the second entity with damage being calculated as attack vs defence. When an defender's health reaches zero they will die and receive the "Dead" status.
@@ -273,6 +321,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
 ### Cast
 **Description:** First entity will cast a spell on the other entity. This can do damage using the spell power and the spell damage modifier against the targets defence, it can heal them, and it can apply an effect on them. When a targets health reaches zero they will die and receive the "Dead" status.
 
@@ -281,6 +333,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** ids must be an integer within the current entity list and the defender must be within the spell range of the caster. The spell must also exist in the valid spell list
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** True - If player is a mage
+
+**Allowed after Game Over:** False
 
 ### Tick
 **Description:** Adavances to the next turn. Turns start at 1 and increase by 1 when tick is called.
@@ -291,6 +347,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** True - Used for player to wait, otherwise is done automatically
+
+**Allowed after Game Over:** False
+
 ### Save
 **Description:** Captures the snapshot of the game state via the memento pattern and converts it to JSON through GameStateManager. Then writes save data to given file name, and updates save status.
 
@@ -299,6 +359,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** Game state must be created and active.
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
 
 ### Load
 **Description:** Reads the specified file, parses the save data, restores the game state, and resets the sessions save status.
@@ -309,6 +373,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Useful for save-scumming!
+
 ### State-Info
 **Description:** Displays metadata about the current session (Turn Count, Active Entities, Save Status etc).
 
@@ -317,6 +385,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** Game state must be created and active.
 
 **Undoable/Redoable:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Does not alter game state
 
 ### Undo
 **Description:** Undos the most recent command if it is able to be undone.
@@ -327,6 +399,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** False
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Only way to fix it besides save-scumming
+
 ### Redo
 **Description:** Redos the most recently undone command if it is able to be redone.
 
@@ -335,6 +411,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** An redo-able command must be within the redo stack.
 
 **Undoable/Redoable:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
 
 ### History
 **Description:** Summarizes the list of recent commands in the undo and redo stacks.
@@ -345,6 +425,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** False
 
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
+
 ### State
 **Description:** Gets current state of specified entity.
 
@@ -353,6 +437,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** id must be a valid integer, entity id, and correspond to a non-player entity.
 
 **Undoable/Redoable:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Does not alter game state
 
 ### Simulate
 **Description:** Executes the specified entities current state.
@@ -363,6 +451,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Undoable/Redoable:** True
 
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
+
 ### Force
 **Description:** Forces an entity into a specific state for testing and debugging.
 
@@ -371,6 +463,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 **Contraints:** id must be a valid integer, entity id, and correspond to a non-player entity. state name must be a valid state for the corresponding entity id.
 
 **Undoable/Redoable:** True
+
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
 
 ## Design Decisions
 [Table of Contents](#table-of-contents)
@@ -494,7 +590,35 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### Dungeon Floor and Dungeon Generation
 - Floors will be generated one at a time, with the previous floor beiong forgotten and unable to be traveled back to by the player.
 - Dungeon gnereation will be done using Cellular Automata for a more natural cavernous look. It will need mutliple pass throughs as well as a flood-fill pruning for connectivity.
+- Floors are populated by the dungeon_population_manager.py.
+- Floors scale and become more difficult as the player progresses to give proper progression and also account for player's loot drops.
+    - Harder enemies are chosen for higher floor numbers (Ogres + Skeletons).
+    - 5% health, 3% attack, and 2% defence added per floor level to enemies (balance testing needed).
+    - Higher floors yield better weapons as well (Legendaries + Exotics), this scales up to the 25th floor.
+
+### HUD and UI
+- Has necessary information about the player.
+- Provides hints and aids player in navigating the map by providing the tiles available for the players movement as well as what entities they can attack.
 - 
+
+### Dungeon Map Rendering
+- Dungeon map is a 2D grid in an ASCII style.
+- Terrain Symbols:
+    - Wall: #
+    - Floor: .
+    - ShallowWater: ~
+    - Forest: T
+- Entity Symbols:
+    - Warrior/Mage/Player: @
+    - Goblin: G
+    - Skeleton: S
+    - Ogre: O
+- Map Symbols
+    - Entrance: <
+    - Exit: >
+    - Loot: $
+    - Dead: X
+    - Unknown/Error: ?
 
 ### Other
 - Values for entities, tiles, spells, equipment, grids, and game state are marked as private (__varname). To access this information x.getinfo() will return a immutable copy to prevent any of that private data from being public and able to be modified. When these do need to be changed, such as an entity losing health, it is handled within its own class.
