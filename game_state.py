@@ -208,7 +208,7 @@ class GameState:
             raise ValueError("No player entity exists!")
 
         # Ensure player is alive
-        if not player.is_alive():
+        if self.is_game_over():
             raise ValueError("Player is dead!")
 
         # Ensure dungeon floor has an exit
@@ -403,6 +403,10 @@ class GameState:
             if should_remove:
                 entity_id = entity.get_info().id
                 entities_to_remove.append(entity_id)
+
+            # Update living entities after processing temporary buffs
+            elif entity.is_alive():
+                entity.update_stats(self)
 
         return entities_to_remove
 
@@ -671,70 +675,6 @@ class GameState:
         # Mark game as unsaved
         self.mark_as_unsaved()
 
-    """# Add Item From Backpack From Info
-    # Adds provided item to the backpack based on entity info
-    # Params: entity_id - int - id of entity whose backpack to add item to
-    #           item_name - str - name of item to add to backpack
-    # Returns: None
-    def add_item_to_backpack_based_on_info(self, entity_id, item_name):
-        entity = self.get_entity_from_list(entity_id)
-        # get Item from item name
-        item = equipment.create_equipment(item_name.lower())
-        entity.add_item_to_backpack(item)
-        self.mark_as_unsaved()"""
-
-    """# Add Existing Item To Backpack
-    # Adds an existing equipment object to an entity's backpack
-    # Params: entity_id - int - Entity receiving the item
-    #         item - Item - Existing item to add
-    # Returns: None
-    def add_existing_item_to_backpack(self, entity_id, item):
-
-        # Get entity
-        entity = self.get_entity_from_list(entity_id)
-
-        if entity is None:
-            raise ValueError("Entity does not exist!")
-
-        # Add existing equipment object
-        entity.add_item_to_backpack(item)
-
-        # Mark game as unsaved
-        self.mark_as_unsaved()"""
-
-    """# Remove Item From Backpack From Info
-    # Removes provided item from the backpack based on entity info
-    # Params: entity_id - int - id of entity whose backpack to remove item from
-    #           item - Item - item to remove from backpack
-    # Returns: None
-    def remove_item_from_backpack_based_on_info(self, entity_id, item_name):
-        entity = self.get_entity_from_list(entity_id)
-        entity.remove_item_from_backpack(item_name)
-
-    # Update Inventory Based on Info
-    # Updates the inventory based on entity info
-    # Params: entity_id - int - id of entity whose inventory to update
-    # Returns: None
-    def update_inventory_based_on_info(self, entity_id):
-        entity = self.get_entity_from_list(entity_id)
-        entity.update_inventory()"""
-
-    """# Equip Item Based on Info
-    # Equips provided item based on entity info
-    # Params: entity_id - int - id of entity whose inventory to update
-    #           item_name - str - name of item to equip
-    #           slot - str - slot to equip item in
-    # Returns: None
-    def equip_item_based_on_info(self, entity_id, item_name, slot):
-        entity = self.get_entity_from_list(entity_id)
-        # Get Item from item name
-        if item_name is None:
-            item = None
-        else:
-            item = equipment.create_equipment(item_name.lower())
-
-        entity.equip_item(item, slot)"""
-
     # Use Consumable
     # Uses a specific consumable from an entity's backpack
     # Params:   entity_id - int - ID of entity
@@ -816,14 +756,44 @@ class GameState:
     #          spell_name - String - name of spell to cast
     # Returns: effect - string - String message about what the spell has done
     def cast_spell(self, caster_id, target_id, spell_name):
-        # Needs entity object
+        # Get entity objects
         caster = self.get_entity_from_list(caster_id)
         target = self.get_entity_from_list(target_id)
-        # Get Spell Object
+
+        # Ensure entities exist
+        if caster is None:
+            raise ValueError("Casting entity does not exist!")
+
+        elif target is None:
+            raise ValueError("Targeted entity does not exist!")
+
+        # Get caster information
+        caster_info = caster.get_info()
+
+        # Ensure caster is a Mage
+        if not isinstance(caster_info, ent.MageInfo):
+            raise ValueError("Entity is not a valid spellcaster!")
+
+        # Get spell object and information
         spell = get_spell(spell_name.lower())
-        # Cast Spell
+        spell_info = spell.get_info()
+
+        # Ensure caster has enough mana
+        if caster_info.mana < spell_info.mana_cost:
+            raise ValueError("Not enough mana!")
+
+        # Cast spell
         effect = spell.cast_spell(caster, target, self)
+
+        # Deduct mana from caster
+        caster.update_single_stat(
+            "mana",
+            caster_info.mana - spell_info.mana_cost,
+        )
+
+        # Mark game as unsaved
         self.mark_as_unsaved()
+
         return effect
 
     # Update Single Entity Stat
@@ -1273,13 +1243,32 @@ class GameState:
         return self.__item_ids_issued
 
     # Create Item
-    # Creates a new equipment instance
+    # Creates a new equipment instance - excludes none-equipments
     # Params: item_name - str - Type of equipment to create
     #         rarity - str - Rarity of equipment
     # Returns: Equipment - Newly created equipment
     def create_item(self, item_name, rarity="Common"):
 
-        # Generate unique item ID - MARKS GAME AS UNSAVED
+        # Ensure equipment name is valid
+        if not isinstance(item_name, str):
+            raise ValueError("Invalid equipment name!")
+
+        # Normalize equipment name
+        item_name = item_name.lower()
+
+        # Prevent creation of empty equipment placeholders
+        if item_name in (
+            "none_wep",
+            "none_armor",
+            "none_acc",
+        ):
+            raise ValueError("Invalid equipment name!")
+
+        # Ensure equipment name exists
+        elif item_name not in equipment.get_equipment_names():
+            raise ValueError("Invalid equipment name!")
+
+        # Generate unique item ID
         item_id = self.generate_item_id()
 
         # Create equipment
@@ -1293,6 +1282,7 @@ class GameState:
         if item is None:
             raise ValueError("Invalid equipment name!")
 
+        # Return newly created equipment
         return item
 
     # Add Item To Backpack
@@ -1416,11 +1406,14 @@ class GameState:
     # Params: None
     # Returns: None
     def process_turn(self):
-        # Process entity timers and AI only while player is alive
+        # Process turn only while player is alive
         if not self.is_game_over():
 
             # Check if entities exist
             if self.entities_exists():
+
+                # Process autonomous enemy AI
+                self.process_ai_for_all_entities()
 
                 # Process entity turn timers
                 entities_to_remove = self.process_tick_for_all_entities()
@@ -1428,10 +1421,6 @@ class GameState:
                 # Remove defeated entities and potentially generate loot
                 for entity_id in entities_to_remove:
                     self.remove_defeated_entity(entity_id)
-
-                # Process autonomous enemy AI
-                if not self.is_game_over():
-                    self.process_ai_for_all_entities()
 
         # Advance the current turn
         self.advance_turn()

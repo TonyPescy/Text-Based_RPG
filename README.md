@@ -358,7 +358,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Contraints:** Game state must be created and active.
 
-**Undoable/Redoable:** True
+**Undoable/Redoable:** False - Persistence action only
 
 **Allowed during standard run:** True
 
@@ -371,7 +371,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Contraints:** File must exist that matches given file name.
 
-**Undoable/Redoable:** True
+**Undoable/Redoable:** False - Persistence action only
 
 **Allowed during standard run:** True
 

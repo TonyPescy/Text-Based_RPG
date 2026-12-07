@@ -79,6 +79,7 @@ class Spell:
         # Get entity info
         caster_info = caster.get_info()
         target_info = target.get_info()
+
         # Calc damage/heals dealt by spell
         if self.__name.lower() == "heal":
             # only healing spell so it has special case
@@ -120,7 +121,10 @@ class Spell:
 
         # Target is alive for debuffs to be added and debuffs exist
         # If spell has an effect
-        if getattr(self, "has_over_time_effects", lambda: False)():
+        if (
+            target_info.health > 0
+            and getattr(self, "has_over_time_effects", lambda: False)()
+        ):
             buff = {
                 "Name": self.__name,
                 "Effects": self.over_time_effects,
@@ -128,6 +132,8 @@ class Spell:
             }
             # Store temp buff
             game_state.add_temp_buff_to_entity(target_info.id, buff)
+            # Recalculate target stats after applying spell effect
+            target.update_stats(game_state)
             # Check for target death message
             if target_info.health == 0:
                 effect = f"Dealt {damage} damage to {target_info.id}! Applied {self.__name} effect to {target_info.id}! {target_info.id} has died!"

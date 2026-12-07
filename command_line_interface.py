@@ -441,6 +441,12 @@ class CLI:
         elif not dl.are_valid_ints(entity_id):
             print("error: pickup_failed - Entity does not exist!")
             return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None and entity_info.id != 1
+        ):
+            print("error: pickup_failed - Cannot control enemy entities!")
+            return
 
         # Get entity
         entity_info = self.game_state.get_entity_info_from_list(int(entity_id))
@@ -638,6 +644,12 @@ class CLI:
         ):
             print("error: drop_failed - Entity does not exist!")
             return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None and entity_info.id != 1
+        ):
+            print("error: drop_failed - Cannot control enemy entities!")
+            return
 
         # Ensure item ID is valid
         elif not dl.are_valid_ints(item_id) or int(item_id) <= 0:
@@ -723,6 +735,12 @@ class CLI:
         ):
             print("error: swap_failed - Entity does not exist!")
             return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None and entity_info.id != 1
+        ):
+            print("error: swap_failed - Cannot control enemy entities!")
+            return
 
         # Ensure item ID is valid
         elif not dl.are_valid_ints(item_id) or int(item_id) <= 0:
@@ -797,11 +815,6 @@ class CLI:
                 self.command_manager.execute_command(command)
 
         # Success message
-        print("Valid items:", ", ".join(equipment.get_equipment_names()))
-        print(
-            "Valid slots:",
-            ", ".join(valid_slot.value for valid_slot in dl.EquipmentSlot),
-        )
         print(f"ok: swapped {item.slot} with backpack item!")
 
     # Process Use Item Command
@@ -832,6 +845,12 @@ class CLI:
             and entity_id == str(entity_info.id)
         ):
             print("error: use_failed - Entity does not exist!")
+            return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None and entity_info.id != 1
+        ):
+            print("error: use_failed - Cannot control enemy entities!")
             return
 
         # Ensure item ID is valid
@@ -1014,6 +1033,13 @@ class CLI:
         if not dl.are_valid_ints(attacker_id, defender_id):
             print("error: attack_failed - entity ids are not valid integers!")
             return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None
+            and attacker_info.id != 1
+        ):
+            print("error: attack_failed - Cannot control enemy entities!")
+            return
 
         # Get entities
         attacker_info = self.game_state.get_entity_info_from_list(int(attacker_id))
@@ -1105,6 +1131,12 @@ class CLI:
         if not dl.are_valid_ints(caster_id, target_id):
             print("error: cast_failed - entity ids are not valid integers!")
             return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None and caster_info.id != 1
+        ):
+            print("error: cast_failed - Cannot control enemy entities!")
+            return
 
         # Get entities
         caster_info = self.game_state.get_entity_info_from_list(int(caster_id))
@@ -1135,7 +1167,7 @@ class CLI:
         if not Entity.is_alive_from_info(caster_info):
             print("error: cast_failed - Caster is dead!")
             return
-        # CHANGE THIS LOGIC WHEN REVIVAL IS ADDED
+        # CHANGE THIS LOGIC WHEN/IF REVIVAL IS ADDED
         elif not Entity.is_alive_from_info(target_info):
             print("error: cast_failed - Target is dead!")
             return
@@ -1144,6 +1176,10 @@ class CLI:
             print(
                 f"error: cast_failed - Caster is {caster_info.e_type}, which is not a valid spellcaster!"
             )
+            return
+        # Ensure caster has enough mana
+        elif caster_info.mana < spell_info.mana_cost:
+            print("error: cast_failed - Not enough mana!")
             return
 
         # assign grid positions
@@ -1271,6 +1307,7 @@ class CLI:
     # Params: command_pieces - list - list of strings that make up the command
     # Returns: None
     def process_load_command(self, command_pieces):
+        # Validate command arguments
         if len(command_pieces) == 2:
             filename = command_pieces[1]
         else:
@@ -1279,27 +1316,33 @@ class CLI:
 
         # Attempt to load game
         try:
-            # Create Command
+
+            # Create Load Command
             command = LoadCommand(
-                self.game_state, self.game_state_manager, filename, self.command_manager
+                self.game_state,
+                self.game_state_manager,
+                filename,
+                self.command_manager,
             )
-            # Execute Command
+
+            # Execute Load Command
             self.command_manager.execute_command(command)
-            # Success Message
-            print(f"ok: game loaded from {filename}!")
 
-            # Display loaded dungeon UI if playing a dungeon run
-            if self.game_state.get_current_floor_info() is not None:
-
-                # Create Display UI Command
-                ui_command = DisplayUICommand(self.game_state)
-
-                # Execute Display UI Command
-                self.command_manager.execute_command(ui_command)
-
-        # Extensive error catching
         except (OSError, ValueError, TypeError, KeyError) as error:
             print(f"error: load_failed - {error}!")
+            return
+
+        # Success message
+        print(f"ok: game loaded from {filename}!")
+
+        # Display loaded dungeon UI
+        if self.game_state.get_current_floor_info() is not None:
+
+            # Create Display UI Command
+            ui_command = DisplayUICommand(self.game_state)
+
+            # Execute Display UI Command
+            self.command_manager.execute_command(ui_command)
 
     # Process State-Info Command
     # Displays the current game state info
@@ -1756,7 +1799,7 @@ class CLI:
         print("Available options:")
         print("undo - Undo the previous turn")
         print("load <filename> - Load a saved game")
-        print("new <width> <height> <class> - Start a new run")
+        print("new game <width> <height> <class> - Start a new run")
         print("=" * 40)
         print()
 

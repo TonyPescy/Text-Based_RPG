@@ -13,12 +13,11 @@ Purpose: Houses all the logic needed for the commands.
 # Imports
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from domain_library import SpellEffects, are_valid_ints
+from domain_library import are_valid_ints
 from entity import Entity
 from copy import deepcopy
 from types import SimpleNamespace
 import equipment
-from entity_state import AttackingState, DefendingState, FleeingState, RagingState
 from dungeon_map_renderer import DungeonMapRenderer
 from dungeon_ui import DungeonUI
 
@@ -396,39 +395,56 @@ class AttackCommand(Command):
         self.__target_id = int(target_id)
         self.__name = "Attack"
         self.__damage = None
+        self.__old_health = None
+        self.__old_temp_buffs = None
 
     # Execute
     # Attacks the target and stores the damage dealt
     # Params: None
     # Returns: None
     def execute(self):
-        # Perform the attack and store the damage dealt
+        # Get target entity
+        target = self.__game_state.get_entity_from_list(self.__target_id)
+
+        # Preserve original health
+        self.__old_health = target.get_info().health
+
+        # Preserve original temporary buffs
+        self.__old_temp_buffs = target.create_temp_buffs_memento()
+
+        # Perform attack
         self.__damage = self.__game_state.attack_entity(
-            self.__attacker_id, self.__target_id
+            self.__attacker_id,
+            self.__target_id,
         )
 
     # Undo
-    # Restores the damage dealt to the target
+    # Restores the damage dealt and temp buffs to the target
     # Params: None
     # Returns: None
     def undo(self):
+
+        # Ensure attack was executed
         if self.__damage is None:
             raise ValueError("Attack has not been executed!")
-        # Get entity and check for dead status
-        entity = self.__game_state.get_entity_from_list(self.__target_id)
-        entity_info = entity.get_info()
-        # Check if entity has the Dead status
-        is_dead = any(
-            dict(temp_buff).get("Name") == "Dead"
-            for temp_buff in entity_info.temp_buffs
+
+        # Get target entity
+        target = self.__game_state.get_entity_from_list(self.__target_id)
+
+        # Restore original temporary buffs
+        target.restore_temp_buffs(self.__old_temp_buffs)
+
+        # Recalculate target statistics
+        target.update_stats(self.__game_state)
+
+        # Restore original health
+        target.update_single_stat(
+            "Health",
+            self.__old_health,
         )
 
-        # If entity had Dead status
-        if is_dead:
-            # Remove it
-            entity.remove_temp_buffs(["Dead"])
-
-        self.__game_state.restore_entity_health(self.__target_id, self.__damage)
+        # Mark game as unsaved
+        self.__game_state.mark_as_unsaved()
 
     # Redo
     # Applies the previously recorded damage to the target
@@ -465,6 +481,12 @@ class AttackCommand(Command):
                 "attacker_id": self.__attacker_id,
                 "target_id": self.__target_id,
                 "damage": self.__damage,
+                "old_health": self.__old_health,
+                "old_temp_buffs": (
+                    deepcopy(self.__old_temp_buffs.data)
+                    if self.__old_temp_buffs is not None
+                    else None
+                ),
             },
         )
 
@@ -484,6 +506,17 @@ class AttackCommand(Command):
         self.__target_id = memento.data["target_id"]
         self.__damage = memento.data["damage"]
         self.__name = "Attack"
+        # Restore original health
+        self.__old_health = memento.data["old_health"]
+
+        # Restore original temporary buffs
+        old_temp_buffs = memento.data["old_temp_buffs"]
+
+        self.__old_temp_buffs = (
+            Entity.TempBuffsMemento(data=deepcopy(old_temp_buffs))
+            if old_temp_buffs is not None
+            else None
+        )
 
 
 # Cast Spell Command extends from Command
@@ -499,6 +532,7 @@ class CastSpellCommand(Command):
         self.__spell_result = None
         self.__old_health = None
         self.__old_mana = None
+        self.__old_temp_buffs = None
 
     # Execute
     # Casts a spell at the specified target
@@ -517,6 +551,13 @@ class CastSpellCommand(Command):
         self.__old_mana = caster_info.mana
         self.__old_health = target_info.health
 
+        # Preserve original target temporary buffs
+        self.__old_temp_buffs = deepcopy(
+            self.__game_state.get_entity_from_list(
+                self.__target_id
+            ).create_temp_buffs_memento()
+        )
+
         # Cast the spell
         self.__spell_result = self.__game_state.cast_spell(
             self.__caster_id,
@@ -529,45 +570,23 @@ class CastSpellCommand(Command):
     # Params: None
     # Returns: None
     def undo(self):
+        # Ensure spell has been cast
         if self.__spell_result is None:
             raise ValueError("Spell has not been cast!")
 
-        # Get target and check for dead status
+        # Get target entity
         target = self.__game_state.get_entity_from_list(self.__target_id)
-        target_info = target.get_info()
 
-        # Check if entity has the Dead status
-        is_dead = any(
-            dict(temp_buff).get("Name") == "Dead"
-            for temp_buff in target_info.temp_buffs
-        )
+        # Restore original temporary buffs
+        target.restore_temp_buffs(self.__old_temp_buffs)
 
-        # If entity had Dead status
-        if is_dead:
-            # Remove it
-            target.remove_temp_buffs(["Dead"])
+        # Recalculate target stats
+        target.update_stats(self.__game_state)
 
-        # Remove any spell effects
-        # Get temporary buff names
-        temp_buff_names = [
-            dict(temp_buff).get("Name") for temp_buff in target_info.temp_buffs
-        ]
-        # Get spell effect names from enums
-        spell_effect_names = {effect.value for effect in SpellEffects}
-
-        # Find active spell effects
-        spell_effects = [name for name in temp_buff_names if name in spell_effect_names]
-
-        # Remove active spell effects matching current spell
-        for name in spell_effects:
-            if name.lower() == self.__spell_name.lower():
-                target.remove_temp_buffs([name])
-
-        # Restore the original stats and spell effects
+        # Restore original mana and health
         self.__game_state.undo_cast(
             self.__caster_id,
             self.__target_id,
-            # self.__spell_name,
             self.__old_mana,
             self.__old_health,
         )
@@ -610,6 +629,11 @@ class CastSpellCommand(Command):
                 "spell_result": deepcopy(self.__spell_result),
                 "old_health": self.__old_health,
                 "old_mana": self.__old_mana,
+                "old_temp_buffs": (
+                    deepcopy(self.__old_temp_buffs.data)
+                    if self.__old_temp_buffs is not None
+                    else None
+                ),
             },
         )
 
@@ -632,6 +656,14 @@ class CastSpellCommand(Command):
         self.__old_health = memento.data["old_health"]
         self.__old_mana = memento.data["old_mana"]
         self.__name = "Cast"
+        # Restore original temporary buff memento
+        old_temp_buffs = memento.data["old_temp_buffs"]
+
+        self.__old_temp_buffs = (
+            Entity.TempBuffsMemento(data=deepcopy(old_temp_buffs))
+            if old_temp_buffs is not None
+            else None
+        )
 
 
 # Set Tile Command extends from Command
@@ -1580,6 +1612,7 @@ class TickCommand(Command):
         self.__executed = False
         self.__command_manager = command_manager
         self.__game_state_manager = game_state_manager
+        self.__new_state = None
 
     # Execute
     # Advances the turn and updates all entity turn timers
@@ -1587,15 +1620,21 @@ class TickCommand(Command):
     # Returns: None
     def execute(self):
 
-        # Save original state before ticking
+        # Preserve original game state
         if not self.__executed:
             self.__old_state = self.__game_state.create_memento(
                 self.__command_manager,
                 include_command_history=False,
             )
 
-        # Process the current turn
+        # Process current turn
         self.__game_state.process_turn()
+
+        # Preserve resulting game state
+        self.__new_state = self.__game_state.create_memento(
+            self.__command_manager,
+            include_command_history=False,
+        )
 
         # Mark command as executed
         self.__executed = True
@@ -1621,7 +1660,7 @@ class TickCommand(Command):
         self.__executed = False
 
     # Redo
-    # Executes the tick again after undoing
+    # Redo's the tick again after undoing
     # Params: None
     # Returns: None
     def redo(self):
@@ -1629,8 +1668,20 @@ class TickCommand(Command):
         if self.__executed:
             raise ValueError("Tick has already been executed!")
 
-        # Execute Command
-        self.execute()
+        # Ensure resulting state exists
+        elif self.__new_state is None:
+            raise ValueError("Tick has not been executed!")
+
+        # Restore resulting game state
+        self.__game_state.restore(
+            self.__new_state,
+            self.__command_manager,
+            self.__game_state_manager,
+            restore_command_history=False,
+        )
+
+        # Mark command as executed
+        self.__executed = True
 
     # Get Name
     # Gets the command name
@@ -1649,6 +1700,7 @@ class TickCommand(Command):
             data={
                 "old_state": deepcopy(self.__old_state),
                 "executed": self.__executed,
+                "new_state": deepcopy(self.__new_state),
             },
         )
 
@@ -1669,10 +1721,15 @@ class TickCommand(Command):
         self.__executed = memento.data["executed"]
         self.__game_state_manager = game_state_manager
         self.__command_manager = command_manager
+        self.__new_state = deepcopy(memento.data["new_state"])
 
         # Convert serialized game state back into a memento
         if isinstance(self.__old_state, dict):
             self.__old_state = game_state_manager.data_to_memento(self.__old_state)
+
+        # Convert serialized state back into a Memento
+        if isinstance(self.__new_state, dict):
+            self.__new_state = game_state_manager.data_to_memento(self.__new_state)
 
 
 # Init Map Command extends Command
@@ -1814,7 +1871,8 @@ class SaveCommand(Command):
     # Params: None
     # Returns: None
     def undo(self):
-        # Command has not been executed
+        pass
+        """# Command has not been executed
         if not self.__executed:
             raise ValueError("Game has not been saved!")
 
@@ -1822,19 +1880,20 @@ class SaveCommand(Command):
         self.__game_state_manager.delete_save(self.__filename)
 
         # Mark command as not executed
-        self.__executed = False
+        self.__executed = False"""
 
     # Redo
     # Saves the game state again
     # Params: None
     # Returns: None
     def redo(self):
-        # Command has already been executed
+        pass
+        """# Command has already been executed
         if self.__executed:
             raise ValueError("Game has already been saved!")
 
         # Execute command again
-        self.execute()
+        self.execute()"""
 
     # Get Name
     # Gets the name of the command
@@ -1842,6 +1901,13 @@ class SaveCommand(Command):
     # Returns: name - string - Name of command
     def get_name(self):
         return self.__name
+
+    # Is Undoable
+    # Determines whether this command can be undone
+    # Params: None
+    # Returns: bool - Whether command is undoable
+    def is_undoable(self):
+        return False
 
     # Create Memento
     # Creates a memento of the command
@@ -1892,12 +1958,12 @@ class LoadCommand(Command):
     # Params: None
     # Returns: None
     def execute(self):
-        # Save current game state before loading
-        self.__memento = self.__game_state.create_memento(self.__command_manager)
 
         # Load saved game state
         self.__game_state_manager.load_game(
-            self.__game_state, self.__filename, self.__command_manager
+            self.__game_state,
+            self.__filename,
+            self.__command_manager,
         )
 
         # Mark command as executed
@@ -1908,7 +1974,8 @@ class LoadCommand(Command):
     # Params: None
     # Returns: None
     def undo(self):
-        # Verify command was executed
+        pass
+        """# Verify command was executed
         if not self.__executed:
             raise ValueError("Game has not been loaded!")
 
@@ -1918,14 +1985,15 @@ class LoadCommand(Command):
         )
 
         # Mark command as undone
-        self.__executed = False
+        self.__executed = False"""
 
     # Redo Command
     # Loads the saved game state again
     # Params: None
     # Returns: None
     def redo(self):
-        # Verify command was undone
+        pass
+        """# Verify command was undone
         if self.__executed:
             raise ValueError("Game has already been loaded!")
 
@@ -1935,7 +2003,7 @@ class LoadCommand(Command):
         )
 
         # Mark command as executed
-        self.__executed = True
+        self.__executed = True"""
 
     # Get Name
     # Gets the command name
@@ -1944,12 +2012,12 @@ class LoadCommand(Command):
     def get_name(self):
         return self.__name
 
-    """# Is Undoable
+    # Is Undoable
     # Determines whether this command can be undone
     # Params: None
     # Returns: bool - Whether command is undoable
     def is_undoable(self):
-        return False"""
+        return False
 
     # Create Memento
     # Creates a memento of the command
@@ -2094,10 +2162,6 @@ class InventoryCommand(Command):
         # Check if entity exists
         if entity_info is None:
             raise ValueError("Player entity does not exist!")
-
-        # Check if entity is alive
-        elif not entity.is_alive():
-            raise ValueError("Player entity is dead!")
 
         # Display equipped items
         slots = ("Weapon", "Armor", "Accessory")
@@ -2638,17 +2702,8 @@ class ForceStateCommand(Command):
         if self.__old_state is None:
             self.__old_state = entity.create_state_manager_memento()
 
-        match self.__state_name:
-            case "Defending":
-                new_state = DefendingState()
-            case "Attacking":
-                new_state = AttackingState()
-            case "Fleeing":
-                new_state = FleeingState()
-            case "Raging":
-                new_state = RagingState()
-            case _:
-                raise ValueError("Invalid entity state!")
+        # Create state using the entity's state machine
+        new_state = entity.create_entity_state(self.__state_name)
 
         entity.transition_entity_state(new_state)
 
@@ -2674,21 +2729,11 @@ class ForceStateCommand(Command):
         # Get previous state name
         old_state_name = self.__old_state.state_name
 
-        # Create previous state
-        match old_state_name:
-            case "Defending":
-                old_state = DefendingState()
-            case "Attacking":
-                old_state = AttackingState()
-            case "Fleeing":
-                old_state = FleeingState()
-            case "Raging":
-                old_state = RagingState()
-            case _:
-                raise ValueError("Invalid previous entity state!")
+        # Create previous state using the entity's state machine
+        old_state = entity.create_entity_state(old_state_name)
 
-        # Transition back to previous state
-        entity.transition_entity_state(old_state)
+        # Restore old state
+        entity.restore_previous_entity_state(old_state)
 
         # Mark game as modified
         self.__game_state.mark_as_unsaved()

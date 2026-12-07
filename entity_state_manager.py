@@ -11,12 +11,26 @@ Purpose: Houses all functions necessary for proper entity state management in th
 """
 
 # Imports
-from domain_library import AttackTypes
-from entity_state import RagingState
+from domain_library import AttackTypes, MELEE_RANGE, RANGED_RANGE
+from entity_state import DefendingState, AttackingState, FleeingState
 
 
 # Entity State Manager
 class EntityStateManager:
+
+    # Supported behavioral states
+    STATE_CLASSES = {
+        "Defending": DefendingState,
+        "Attacking": AttackingState,
+        "Fleeing": FleeingState,
+    }
+
+    # Valid behavioral state transitions
+    VALID_TRANSITIONS = {
+        "Defending": ("Attacking", "Fleeing"),
+        "Attacking": ("Defending", "Fleeing"),
+        "Fleeing": ("Defending",),
+    }
 
     # Initialize
     # Initializes the entity state manager with an initial state
@@ -25,11 +39,15 @@ class EntityStateManager:
     #         initial_state - EntityState - initial behavioral state
     # Returns: None
     def __init__(self, entity, game_state, initial_state, restoring=False):
+        # Ensure initial state belongs to this state machine
+        if type(initial_state) is not self.STATE_CLASSES.get(initial_state.get_name()):
+            raise ValueError("Invalid initial entity state!")
+
         self.__entity = entity
         self.__game_state = game_state
         self.__current_state = initial_state
 
-        # Only call enter during normal initialization - Prevents errors when loading from save
+        # Only enter state during normal initialization
         if not restoring:
             self.__current_state.enter(self)
 
@@ -41,19 +59,6 @@ class EntityStateManager:
         # Check if transition is valid
         if not self.is_valid_transition(new_state):
             raise ValueError("Invalid state transition!")
-        entity_info = self.__entity.get_info()
-        # Prevent Ogres from entering Fleeing
-        if (
-            entity_info.e_type.lower() == "ogre"
-            and new_state.get_name().lower() == "fleeing"
-        ):
-            raise ValueError("Ogres cannot enter the Fleeing state!")
-
-        # Only Ogres can enter the Raging state
-        if isinstance(new_state, RagingState):
-
-            if entity_info.e_type.lower() != "ogre":
-                raise ValueError("Only Ogres can enter the Raging state!")
 
         # Exit current state
         self.__current_state.exit(self)
@@ -69,17 +74,19 @@ class EntityStateManager:
     # Params: new_state - EntityState - requested destination state
     # Returns: is_valid - Bool - whether the transition is allowed
     def is_valid_transition(self, new_state):
-        valid_transitions = {
-            "Defending": ["Attacking", "Raging", "Fleeing"],
-            "Attacking": ["Defending", "Fleeing", "Raging"],
-            "Fleeing": ["Defending"],
-            "Raging": ["Attacking", "Defending"],
-        }
-
+        # Get state names
         current_name = self.__current_state.get_name()
         new_name = new_state.get_name()
 
-        return new_name in valid_transitions.get(current_name, [])
+        # Ensure state belongs to this state machine
+        if type(new_state) is not self.STATE_CLASSES.get(new_name):
+            return False
+
+        # Check whether transition is allowed
+        return new_name in self.VALID_TRANSITIONS.get(
+            current_name,
+            (),
+        )
 
     # Update
     # Executes the active state's behavior and evaluates transition triggers
@@ -173,11 +180,11 @@ class EntityStateManager:
         if path is None or len(path) < 2:
             return False
 
-        # Determine attack range
+        # Get attack range
         if entity_info.attack_type == AttackTypes.RANGED:
-            attack_range = 3
+            attack_range = RANGED_RANGE
         else:
-            attack_range = 1
+            attack_range = MELEE_RANGE
 
         # Get maximum movement distance
         movement_speed = max(0, int(entity_info.speed))
@@ -197,13 +204,14 @@ class EntityStateManager:
             # Update best position
             best_position = [next_x, next_y]
 
-            # Calculate attack distance from this tile
-            attack_distance = abs(next_x - target_info.position[0]) + abs(
-                next_y - target_info.position[1]
-            )
-
             # Stop once within attack range
-            if attack_distance <= attack_range:
+            if self.__game_state.is_within_range(
+                next_x,
+                next_y,
+                target_info.position[0],
+                target_info.position[1],
+                attack_range,
+            ):
                 break
 
         # No valid movement found
@@ -227,6 +235,10 @@ class EntityStateManager:
     def move_away_from_target(self, target_info):
         # Get entity information
         entity_info = self.get_entity_info()
+
+        # Ensure entity has enough movement speed
+        if entity_info.speed < 1:
+            return False
 
         # Get best escape position
         flee_position = self.__game_state.get_flee_position(
@@ -253,3 +265,64 @@ class EntityStateManager:
     # Returns: None
     def set_game_state(self, game_state):
         self.__game_state = game_state
+
+    # Is Target Within Attack Range
+    # Determines whether a target is within the entity's attack range
+    # Params: target_info - EntityInfo - Target entity information
+    # Returns: bool - Whether target is within attack range
+    def is_target_within_attack_range(self, target_info):
+
+        # Get entity information
+        entity_info = self.get_entity_info()
+
+        # Determine attack range
+        if entity_info.attack_type == AttackTypes.RANGED:
+            attack_range = RANGED_RANGE
+        else:
+            attack_range = MELEE_RANGE
+
+        # Use existing GameState range validation
+        return self.__game_state.is_within_range(
+            entity_info.position[0],
+            entity_info.position[1],
+            target_info.position[0],
+            target_info.position[1],
+            attack_range,
+        )
+
+    # Create State
+    # Creates a supported behavioral state based on its name
+    # Params: state_name - str - name of behavioral state
+    # Returns: EntityState - newly created state
+    @classmethod
+    def create_state(cls, state_name):
+        # Get state class
+        state_class = cls.STATE_CLASSES.get(state_name)
+
+        # Ensure state is supported
+        if state_class is None:
+            raise ValueError(f"Invalid entity state: {state_name}")
+
+        # Create state instance
+        return state_class()
+
+    # Restore Previous State
+    # Restores a previous behavioral state without transition restrictions
+    # Params: previous_state - EntityState - previous behavioral state
+    # Returns: None
+    def restore_previous_state(self, previous_state):
+
+        # Ensure state belongs to this state machine
+        if type(previous_state) is not self.STATE_CLASSES.get(
+            previous_state.get_name()
+        ):
+            raise ValueError("Invalid previous entity state!")
+
+        # Exit current state
+        self.__current_state.exit(self)
+
+        # Restore previous state
+        self.__current_state = previous_state
+
+        # Enter previous state
+        self.__current_state.enter(self)

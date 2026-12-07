@@ -16,8 +16,9 @@ import domain_library as dl
 from equipment import Equipment
 from dataclasses import dataclass
 from entity_state_manager import EntityStateManager
-from entity_state import DefendingState, AttackingState, FleeingState, RagingState
 import equipment
+from entity_state_manager import EntityStateManager
+from ogre_state_manager import OgreStateManager
 
 
 # Data class for entity stats
@@ -93,6 +94,13 @@ class Entity:
         } x number of temp buffs
         """
 
+    # Get State Manager Class
+    # Gets the state manager class associated with this entity
+    # Params: None
+    # Returns: type/None - state manager class
+    def get_state_manager_class(self):
+        return None
+
     # Get Info
     # Gets all relevant info of the entity and returns them
     # Params: None
@@ -106,7 +114,7 @@ class Entity:
         return EntityInfo(
             id=self.__id,
             e_type=self.__e_type,
-            position=self.__position,
+            position=tuple(self.__position),
             health=self.__health,
             max_health=self.__max_health,
             attack=self.__attack,
@@ -356,28 +364,6 @@ class Entity:
             self.update_single_stat(stat.lower(), temp_value)
 
     # Calculate Final Stats End
-
-    """# Update Inventory
-    # Updates inventory after backpack changes - ensures no phantom items exist
-    # if dupes of an item exist, the dupe will remain equipped
-    # Params: None
-    # Returns:  None
-    def update_inventory(self):
-        # for item in inventory
-        for item in self.__inventory.copy():  # copy to avoid skipping
-            # if item is in backpack - continue
-            if any(item == temp_item for temp_item in self.__backpack):
-                continue
-            elif item.name != "None":  # no real item matches found - Remove
-                # self.__inventory.remove(item)
-                match item.slot.lower():
-                    case "weapon":
-                        self.__inventory[0] = create_equipment("none_wep")
-                    case "armor":
-                        self.__inventory[1] = create_equipment("none_armor")
-                    case "accessory":
-                        self.__inventory[2] = create_equipment("none_acc")
-                continue"""
 
     # Equip Item
     # Equips an existing equipment instance to the specified slot
@@ -724,54 +710,67 @@ class Entity:
     #         game_state - GameState - current game state
     # Returns: None
     def restore_state_manager(self, memento, game_state):
+        # Ensure memento is valid
         if not isinstance(memento, Entity.StateManagerMemento):
             raise TypeError("Invalid State Manager memento")
 
-        # No behavioral state for player entities
+        # Get appropriate state manager class
+        manager_class = self.get_state_manager_class()
+
+        # No behavioral state was saved
         if memento.state_name is None:
-            if self.__e_type.lower() in ("goblin", "skeleton", "ogre"):
+
+            # Enemy entities must have behavioral states
+            if manager_class is not None:
                 raise ValueError("Enemy entity is missing behavioral state")
+
             self.__state_manager = None
             return
 
-        # Only enemies should have behavioral states
-        if self.__e_type.lower() not in ("goblin", "skeleton", "ogre"):
+        # Player entities cannot have behavioral states
+        if manager_class is None:
             raise ValueError("Player entity cannot have behavioral state")
 
-        # Determine state class
-        match memento.state_name:
-            case "Defending":
-                state = DefendingState()
-            case "Attacking":
-                state = AttackingState()
-            case "Fleeing":
-                state = FleeingState()
-            case "Raging":
-                if self.__e_type.lower() != "ogre":
-                    raise ValueError("Only Ogres can enter the Raging state!")
-                state = RagingState()
-            case _:
-                raise ValueError(f"Invalid entity state: {memento.state_name}")
+        # Reconstruct appropriate behavioral state
+        state = manager_class.create_state(memento.state_name)
 
-        # Reconstruct state manager
-        self.__state_manager = EntityStateManager(self, game_state, state)
+        # Reconstruct appropriate state manager
+        self.__state_manager = manager_class(
+            self,
+            game_state,
+            state,
+            restoring=True,
+        )
 
     # Initialize Entity State Manager
-    # Creates a state manager for enemy entities
+    # Creates appropriate state manager for enemy entities
     # Params: game_state - GameState - current game state
     # Returns: None
     def initialize_state_manager(self, game_state):
-        # Only enemies have behavioral states
-        if self.__e_type.lower() not in ("goblin", "skeleton", "ogre"):
+
+        # Get appropriate state manager class
+        manager_class = self.get_state_manager_class()
+
+        # Entity does not support behavioral states
+        if manager_class is None:
             return
 
         # Create state manager if one does not exist
         if self.__state_manager is None:
-            self.__state_manager = EntityStateManager(
-                self, game_state, DefendingState()
+
+            # Create initial state
+            initial_state = manager_class.create_state("Defending")
+
+            # Initialize state manager
+            self.__state_manager = manager_class(
+                self,
+                game_state,
+                initial_state,
             )
+
         else:
-            # Reconnect existing manager to game state
+
+            # Reconnect existing manager to GameState
             self.__state_manager.set_game_state(game_state)
 
     # Get Entity State Name
@@ -806,46 +805,6 @@ class Entity:
             inventory_mementos.append(item.create_memento())
 
         return Entity.InventoryMemento(data=tuple(inventory_mementos))
-
-    """# Restore Equipment From Memento
-    # Reconstructs an equipment or consumable object from its memento
-    # Params: item_memento - EquipmentMemento or ConsumableMemento
-    # Returns: Equipment, Consumable, or None
-    def restore_equipment_from_memento(self, item_memento):
-        if item_memento is None:
-            return None
-
-        if isinstance(item_memento, equipment.ConsumableMemento):
-            equipment_memento = item_memento.equipment_memento
-
-        elif isinstance(item_memento, equipment.EquipmentMemento):
-            equipment_memento = item_memento
-
-        else:
-            raise TypeError("Invalid equipment memento")
-
-        item_name = equipment_memento.name
-
-        # Handle empty equipment placeholders
-        if item_name == "None":
-            match equipment_memento.slot.lower():
-                case "weapon":
-                    item = equipment.create_equipment("none_wep")
-                case "armor":
-                    item = equipment.create_equipment("none_armor")
-                case "accessory":
-                    item = equipment.create_equipment("none_acc")
-                case _:
-                    raise ValueError("Invalid empty equipment slot")
-        else:
-            item = equipment.create_equipment(item_name)
-
-        if item is None:
-            raise ValueError(f"Could not restore equipment: {item_name}")
-
-        item.restore(item_memento)
-
-        return item"""
 
     # Restore Inventory
     # Restores the entity's inventory based on its memento
@@ -1086,6 +1045,32 @@ class Entity:
 
         self.__state_manager.transition_to(new_state)
 
+    # Create Entity State
+    # Creates a behavioral state supported by the entity
+    # Params: state_name - str - name of behavioral state
+    # Returns: EntityState - newly created state
+    def create_entity_state(self, state_name):
+
+        # Ensure entity has a state manager
+        if self.__state_manager is None:
+            raise ValueError("Entity has no state manager!")
+
+        # Create state using the entity's state manager
+        return self.__state_manager.create_state(state_name)
+
+    # Restore Previous Entity State
+    # Restores the entity's previous behavioral state
+    # Params: previous_state - EntityState - previous state
+    # Returns: None
+    def restore_previous_entity_state(self, previous_state):
+
+        # Ensure entity has a state manager
+        if self.__state_manager is None:
+            raise ValueError("Entity has no state manager!")
+
+        # Restore previous behavioral state
+        self.__state_manager.restore_previous_state(previous_state)
+
 
 # Warrior Class extend from Entity class
 # Uses all functions without any changes
@@ -1123,7 +1108,6 @@ class Warrior(Entity):
             dl.AttackTypes.MELEE,
         )
         # Initialize entity state manager
-        # self.__state_manager = EntityStateManager(self, None, DefendingState())
 
 
 # Skeleton Class extend from Entity class
@@ -1161,7 +1145,14 @@ class Skeleton(Entity):
             dl.AttackTypes.RANGED,
         )
         # Initialize entity state manager
-        self.__state_manager = EntityStateManager(self, None, DefendingState())
+        self.initialize_state_manager(None)
+
+    # Get State Manager Class
+    # Gets the Skeletons's behavioral state manager class
+    # Params: None
+    # Returns: type - EntityStateManager
+    def get_state_manager_class(self):
+        return EntityStateManager
 
 
 # Goblin Class extend from Entity class
@@ -1200,7 +1191,14 @@ class Goblin(Entity):
             dl.AttackTypes.MELEE,
         )
         # Initialize entity state manager
-        self.__state_manager = EntityStateManager(self, None, DefendingState())
+        self.initialize_state_manager(None)
+
+    # Get State Manager Class
+    # Gets the Goblin's behavioral state manager class
+    # Params: None
+    # Returns: type - EntityStateManager
+    def get_state_manager_class(self):
+        return EntityStateManager
 
 
 # Ogre Class extends Entity class
@@ -1241,7 +1239,14 @@ class Ogre(Entity):
         )
 
         # Initialize entity state manager
-        self.__state_manager = EntityStateManager(self, None, DefendingState())
+        self.initialize_state_manager(None)
+
+    # Get State Manager Class
+    # Gets the Ogre's behavioral state manager class
+    # Params: None
+    # Returns: type - OgreStateManager
+    def get_state_manager_class(self):
+        return OgreStateManager
 
 
 # Data class for Mage stats

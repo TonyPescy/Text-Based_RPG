@@ -408,14 +408,6 @@ class Equipment:
     def slot(self):
         return self.__slot
 
-    # Effects
-    # Solves issues with accessing effects of consumble which inherits from equipment
-    # Params: None
-    # Returns: effect of consumble/equipment
-    @property
-    def effects(self):
-        return self.__effects
-
     # item_id
     # Solves issues with accessing item id of consumables which inherits from equipment
     # Params: None
@@ -731,107 +723,103 @@ class Consumable(Equipment):
         )
 
     # Use Consumable
-    # Uses the current consumable - Inputs cleaned in CLI - MAKE SURE ITEM IN BACKPACK
-    # Params:   consumable - Consumable instance - Consumable to be used
-    #           entity - Entity instance - entity using the item
-    #           game_state - GameState instance - current game state for entity and item management
+    # Uses the current consumable - gives effects to entity
+    # Params:   consumable - Consumable - Consumable to be used
+    #           entity - Entity - entity using the item
+    #           game_state - GameState - current game state for entity and item management
     # Return: None
-    def use_consumable(
-        consumable,
-        entity,
-        game_state,
-    ):
-        entity_info = entity.get_info()
+    @staticmethod
+    def use_consumable(consumable, entity, game_state):
+
         # Apply instant effects
         for modifier_type, modifiers in consumable.__instant_effects.items():
 
-            # Flat modifiers
-            if modifier_type == "Flat_modifiers":
-                for stat, amount in modifiers.items():
-                    stat = stat.lower()
-                    # Convert modifier amount to int
-                    amount = int(amount)
-                    print(amount)
-                    # Check if entity has the stat
-                    if not hasattr(entity_info, stat.lower()):
-                        continue
-                    # Get current stat
-                    current_value = getattr(entity_info, stat.lower())
-                    # Calculate new stat
+            # Iterate through affected stats
+            for stat, amount in modifiers.items():
+
+                # Normalize stat name
+                stat = stat.lower()
+
+                # Get updated entity information
+                entity_info = entity.get_info()
+
+                # Ensure entity possesses affected stat
+                if not hasattr(entity_info, stat):
+                    continue
+
+                # Get current stat value
+                current_value = getattr(entity_info, stat)
+
+                # Convert modifier amount to integer
+                amount = int(amount)
+
+                # Calculate flat modifier
+                if modifier_type == "Flat_modifiers":
                     new_value = current_value + amount
-                    # Debug health values
-                    print(f"DEBUG - Current health: {entity_info.health}")
-                    print(f"DEBUG - Potion amount: {amount}")
-                    print(f"DEBUG - Calculated health: {new_value}")
-                    # Prevent oveflow of health/mana
-                    # max
-                    max_stat = None
-                    if stat == "health":
-                        max_stat = entity_info.max_health
-                    elif stat == "mana":
-                        max_stat = getattr(entity_info, "max_mana", None)
-                    # Prevent overflow
-                    if max_stat is not None:
-                        new_value = min(new_value, max_stat)
 
-                    # Apply the new value
-                    game_state.update_single_entity_stat(
-                        entity_info.id, stat.lower(), new_value
-                    )
-
-            # Percent modifiers
-            elif modifier_type == "Percent_modifiers":
-                for stat, amount in modifiers.items():
-                    stat = stat.lower()
-                    # Convert percentage to int
-                    amount = int(amount)
-                    print(amount)
-                    # Get current stat
-                    current_value = getattr(entity_info, stat.lower())
-                    # Calculate percentage change
+                # Calculate percentage modifier
+                elif modifier_type == "Percent_modifiers":
                     modifier = current_value * (amount / 100)
-                    # Calculate new stat
                     new_value = int(current_value + modifier)
-                    # Debug health values
-                    print(f"DEBUG - Current health: {entity_info.health}")
-                    print(f"DEBUG - Potion amount: {amount}")
-                    print(f"DEBUG - Calculated health: {new_value}")
-                    # Prevent overflow of health/mana
-                    # max
-                    max_stat = None
-                    if stat == "health":
-                        max_stat = entity_info.max_health
 
-                    elif stat == "mana":
-                        max_stat = getattr(entity_info, "max_mana", None)
-                    # Prevent stat from exceeding its maximum
-                    if max_stat is not None:
-                        new_value = min(new_value, max_stat)
+                # Skip invalid modifier types
+                else:
+                    continue
 
-                    # Apply the new value
-                    game_state.update_single_entity_stat(
-                        entity_info.id, stat.lower(), new_value
+                # Determine maximum stat value
+                max_stat = None
+
+                if stat == "health":
+                    max_stat = entity_info.max_health
+
+                elif stat == "mana":
+                    max_stat = getattr(
+                        entity_info,
+                        "max_mana",
+                        None,
                     )
-            entity_info = entity.get_info()
-            print(f"DEBUG - Updated health: {entity_info.health}")
 
-            # Add over time effects as a temp buff
-            if consumable.__over_time_effects and consumable.__duration > 0:
-                # Create formatted buff
-                buff = {
-                    "Name": consumable.name,
-                    "Effects": consumable.__over_time_effects,
-                    "Turns": consumable.__duration,
-                }
-                # Store temp buff
-                game_state.add_temp_buff_to_entity(entity_info.id, buff)
-                """entity.__temp_buffs.append(
-                    {
-                        "Name": consumable.__name,
-                        "Effects": consumable.__over_time_effects,
-                        "Turns": consumable.__duration,
-                    }
-                )"""
+                # Prevent health and mana from exceeding bounds
+                if max_stat is not None:
+                    new_value = max(
+                        0,
+                        min(new_value, max_stat),
+                    )
+
+                # Apply updated stat value
+                game_state.update_single_entity_stat(
+                    entity_info.id,
+                    stat,
+                    new_value,
+                )
+
+        # Determine if consumable contains temporary effects
+        has_over_time_effects = any(consumable.__over_time_effects.values())
+
+        # Apply temporary effects once
+        if has_over_time_effects and consumable.__duration > 0:
+
+            # Get updated entity information
+            entity_info = entity.get_info()
+
+            # Create temporary buff
+            buff = {
+                "Name": consumable.name,
+                "Effects": {
+                    modifier_type: dict(modifiers)
+                    for modifier_type, modifiers in consumable.__over_time_effects.items()
+                },
+                "Turns": consumable.__duration,
+            }
+
+            # Apply temporary buff
+            game_state.add_temp_buff_to_entity(
+                entity_info.id,
+                buff,
+            )
+
+            # Recalculate entity stats
+            entity.update_stats(game_state)
 
     # Create Consumable Memento
     # Saves the current consumable state

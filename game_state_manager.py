@@ -219,6 +219,9 @@ class GameStateManager:
                 if not isinstance(command_data.get(field), list):
                     raise ValueError(f"Invalid command history: {field}")
 
+        # Validate equipment identity
+        self.validate_item_ids(save_data)
+
     # Write Save File
     # Writes save data to a JSON file
     # Params:   save_data - dict - Saved game data
@@ -810,3 +813,65 @@ class GameStateManager:
             entrance=(tuple(entrance) if entrance is not None else None),
             exit=(tuple(exit_position) if exit_position is not None else None),
         )
+
+    # Validate Item IDs
+    # Ensures all actual items in saved game data possess unique IDs
+    # Params: save_data - dict - Saved game data
+    # Returns: None
+    def validate_item_ids(self, save_data):
+
+        # Store previously encountered item IDs
+        issued_ids = set()
+
+        # Store all actual equipment data
+        items = []
+
+        # Iterate through saved entities
+        for entity_data in save_data["entities"]:
+
+            # Retrieve equipped items
+            for item_data in entity_data["inventory"].values():
+
+                # Skip empty equipment placeholders
+                if item_data["item_id"] == 0:
+                    continue
+
+                items.append(item_data)
+
+            # Retrieve backpack items
+            items.extend(entity_data["backpack"])
+
+        # Get saved grid
+        grid_data = save_data["grid"]
+
+        # Retrieve all items on grid tiles
+        if grid_data is not None:
+
+            for column in grid_data["tiles"]:
+
+                for tile_data in column:
+
+                    items.extend(tile_data["items"])
+
+        # Retrieve item ID counter
+        item_ids_issued = save_data["game_state"]["item_ids_issued"]
+
+        # Validate all actual equipment IDs
+        for item_data in items:
+
+            item_id = item_data["item_id"]
+
+            # Ensure item ID is valid
+            if type(item_id) is not int or item_id <= 0:
+                raise ValueError("Invalid item ID!")
+
+            # Ensure item ID has not already been encountered
+            elif item_id in issued_ids:
+                raise ValueError(f"Duplicate item ID: {item_id}!")
+
+            # Ensure item ID does not exceed issued counter
+            elif item_id > item_ids_issued:
+                raise ValueError(f"Item ID exceeds issued counter: {item_id}!")
+
+            # Store encountered item ID
+            issued_ids.add(item_id)

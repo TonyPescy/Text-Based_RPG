@@ -381,7 +381,7 @@ class DungeonUI:
             tuple(player_info.position) == floor_info.exit
             and not game_state.is_game_over()
         ):
-            lines.append("You have reached the exit! " "Enter 'next' to advance.")
+            lines.append("You have reached the exit! " "Enter 'next floor' to advance.")
 
         # Return completed dungeon information
         return "\n".join(lines)
@@ -427,7 +427,7 @@ class DungeonUI:
                         f"swap {player_id} <slot> <item_id>" " - Equip item",
                         f"use {player_id} <item_id>" " - Use consumable",
                         "tick - Wait one turn",
-                        "next - Advance from dungeon exit",
+                        "next floor - Advance from dungeon exit",
                     ]
                 )
 
@@ -453,7 +453,7 @@ class DungeonUI:
                 "redo - Redo previous turn",
                 "save <filename> - Save game",
                 "load <filename> - Load game",
-                "new <width> <height> <class> - Start new run",
+                "new game <width> <height> <class> - Start new run",
             ]
         )
 
@@ -482,6 +482,7 @@ class DungeonUI:
             self.render_available_movement_positions(game_state),
             self.render_entities(game_state),
             self.render_dungeon_information(game_state),
+            self.render_current_tile_items(game_state),
             self.render_equipment(game_state),
             self.render_backpack(game_state),
             self.render_command_guide(game_state),
@@ -497,3 +498,48 @@ class DungeonUI:
             + "\n"
             + self.SEPARATOR
         )
+
+    # Render Current Tile Items
+    # Displays all items located on the player's current tile
+    # Params: game_state - GameState - Current game state
+    # Returns: str - Rendered tile item information
+    def render_current_tile_items(self, game_state):
+
+        # Get player information
+        player_info = game_state.get_player_info()
+
+        # Ensure player exists
+        if player_info is None:
+            return ""
+
+        # Get player position
+        x, y = player_info.position
+
+        # Get current tile information
+        tile_info = game_state.get_game_tile_info(x, y)
+
+        # Ensure tile exists
+        if tile_info is None:
+            return ""
+
+        # Store tile item information
+        lines = [f"ITEMS ON CURRENT TILE ({len(tile_info.item_list)})"]
+
+        # Ensure items exist
+        if not tile_info.item_list:
+
+            lines.append("No items on current tile.")
+
+            return "\n".join(lines)
+
+        # Iterate through tile items
+        for item in tile_info.item_list:
+
+            lines.append(f"[{item.item_id}] {item.rarity} {item.name}")
+
+        # Display pickup command syntax
+        if not game_state.is_game_over():
+
+            lines.append(f"Pick up using: pickup {player_info.id} <item_id>")
+
+        return "\n".join(lines)

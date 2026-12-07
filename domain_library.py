@@ -113,14 +113,23 @@ def is_valid_spell(spell_name):
 
 
 # Are Valid Ints
-# Checks to see if x and y are valid ints
-# Params: x/y - ints
-# Returns: bool
-def are_valid_ints(x, y):
-    # Try except for width/height typing
-    try:
-        int(x)
-        int(y)
-    except:  # Return error for proper error message
+# Checks to see if all values are valid ints
+# Params: values - tuple of values
+# Returns: bool - True if all values are ints
+def are_valid_ints(*values):
+
+    # Ensure values were provided
+    if not values:
         return False
+
+    # Iterate through provided values
+    for value in values:
+
+        # Attempt to convert value to an integer
+        try:
+            int(value)
+
+        except (ValueError, TypeError, OverflowError):
+            return False
+
     return True
