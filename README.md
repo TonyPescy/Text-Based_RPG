@@ -537,7 +537,6 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - Allows for files to be piped/redirected in for inputs and will account for end of file errors.
 - Finally is used so that goodbye message is always sent.
 
-
 ### Game State
 - Manages time passing in game through ticks.
 - The game state will house the current game grid of tiles, a list of the current entities, an entity id tracker, a boolean to determine if the map was already created, a turn tracker, and a boolean to determine the save status.
@@ -565,7 +564,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 ### Entity State
 - Houses all state classes and methods.
-- Currently three states for entities:
+- Currently three states for normal entities and the additional raging for ogres:
     - **Defending** - Entity is waiting for player to come into range.
     - **Attacking** - Entity is attempting to chase and attack player.
     - **Fleeing** - Entity is attempting to run away and escape player.
@@ -599,7 +598,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### HUD and UI
 - Has necessary information about the player.
 - Provides hints and aids player in navigating the map by providing the tiles available for the players movement as well as what entities they can attack.
-- 
+- Dedicated start up and ending screen screen
 
 ### Dungeon Map Rendering
 - Dungeon map is a 2D grid in an ASCII style.
@@ -620,6 +619,16 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
     - Dead: X
     - Unknown/Error: ?
 
+### Action Points and Enemy Turns
+- Player speed is always 5 - Warrior/Mage
+- Action points are granted to enemies when their speed reaches 5
+    - For example: Goblins will always have 1 action per turn with 1 surplus speed, this surplus is tracked until it reaches player speed (5). When this happens the goblin will be granted an additional action that turn.
+    - Ogres and skeletons will have no actions on turn 1 due to player speed being higher than theirs (5 > 3 and 5 > 4 respectively).
+- This allows for the player to increase their action economy with speed boosting items.
+- Also allows for goblins to have a niche where they act more often than skeletons and ogres, making up for their weaker stats and atack range.
+- Ogres enraged buff will now buff their speed to 5 so they act every turn, making them much more dangerous when enraged (NEEDS BALANCE TESTING).
+- Makes speed debuff of terrain and frostbolt much more important.
+
 ### Other
 - Values for entities, tiles, spells, equipment, grids, and game state are marked as private (__varname). To access this information x.getinfo() will return a immutable copy to prevent any of that private data from being public and able to be modified. When these do need to be changed, such as an entity losing health, it is handled within its own class.
 - Mementos are snapshots of the current game state and include the information that is necessary to rebuild the object in its current state. These are immutable and do not expose the private fields as they use a dataclass that will then have the information copied into its fields.
@@ -627,3 +636,6 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### Known Issues
 - Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset. Could be recursion issue somewhere in the save/memento logic.
     - Largest game save with fuzz based testing was ~2.35 GB
+    - Potentially larger with the new additions (SAVE/LOAD REFACTOR SHOULD BE CONSIDERED)
+- Game balance may not be right currently, will need tweaking as development continues - NOT THE FOCUS CURRENTLY
+    - Very luck dependent with item drops and additional stat benefits

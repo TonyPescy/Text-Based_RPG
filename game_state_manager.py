@@ -179,6 +179,30 @@ class GameStateManager:
         if not isinstance(save_data["entities"], list):
             raise ValueError("Invalid entity data!")
 
+        # Validate optional initiative data (older saves start with zero points).
+        points = game_data.get("enemy_action_points", [])
+        if not isinstance(points, list):
+            raise ValueError("Invalid enemy action points!")
+        seen = set()
+        entity_ids = {
+            entry.get("id")
+            for entry in save_data["entities"]
+            if isinstance(entry, dict)
+        }
+        for pair in points:
+            if (
+                not isinstance(pair, list)
+                or len(pair) != 2
+                or type(pair[0]) is not int
+                or type(pair[1]) is not int
+                or pair[0] <= 1
+                or pair[0] not in entity_ids
+                or pair[0] in seen
+                or pair[1] < 0
+            ):
+                raise ValueError("Invalid enemy action points!")
+            seen.add(pair[0])
+
         # Validate grid data
         grid_data = save_data["grid"]
 
@@ -375,6 +399,9 @@ class GameStateManager:
                 "item_ids_issued": memento.item_ids_issued,
                 "map_created": memento.map_created,
                 "is_saved": memento.is_saved,
+                "enemy_action_points": [
+                    list(pair) for pair in memento.enemy_action_points
+                ],
             },
             "command_manager": self.command_manager_memento_to_data(
                 memento.command_manager_memento
@@ -521,6 +548,9 @@ class GameStateManager:
             is_saved=game_data.get("is_saved", True),
             command_manager_memento=command_manager_memento,
             floor_memento=floor_memento,
+            enemy_action_points=tuple(
+                tuple(pair) for pair in game_data.get("enemy_action_points", [])
+            ),
         )
 
     # Delete Save

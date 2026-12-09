@@ -95,7 +95,10 @@ class TestOgreState(unittest.TestCase):
             RAGING_BUFF,
             {
                 "Name": "Raging",
-                "Effects": {"Flat_modifiers": {}, "Percent_modifiers": {"Attack": 25}},
+                "Effects": {
+                    "Flat_modifiers": {"Speed": 3},
+                    "Percent_modifiers": {"Attack": 25},
+                },
                 "Turns": -1,
             },
         )
@@ -345,14 +348,17 @@ class TestOgreState(unittest.TestCase):
     def test_real_rage_lifecycle(self):
         game, ogre, manager = self.make_world()
         base = ogre.get_info().attack
+        base_speed = ogre.get_info().speed
         hp = ogre.get_info().health
         manager.transition_to(RagingState())
         self.assertAlmostEqual(ogre.get_info().attack, base * 1.25)
+        self.assertEqual(ogre.get_info().speed, base_speed + 3)
         self.assertEqual(ogre.get_info().health, hp)
         self.assertEqual(len(self.rage_buffs(ogre)), 1)
         RagingState().enter(manager)
         self.assertEqual(len(self.rage_buffs(ogre)), 1)
         self.assertAlmostEqual(ogre.get_info().attack, base * 1.25)
+        self.assertEqual(ogre.get_info().speed, base_speed + 3)
         for _ in range(10):
             ogre.process_tick_on_entity()
             self.assertEqual(self.rage_buffs(ogre)[0]["Turns"], -1)
@@ -360,6 +366,7 @@ class TestOgreState(unittest.TestCase):
         self.assertEqual(self.rage_buffs(ogre), [])
         self.assertEqual(ogre.get_info().attack, base)
         self.assertEqual(ogre.get_info().health, hp)
+        self.assertEqual(ogre.get_info().speed, base_speed)
 
     def test_real_exit_preserves_unrelated_buff(self):
         game, ogre, manager = self.make_world()

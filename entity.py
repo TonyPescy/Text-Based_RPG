@@ -1232,7 +1232,7 @@ class Ogre(Entity):
         "Health": 150,
         "Attack": 20,
         "Defence": 1,
-        "Speed": 2,
+        "Speed": 3,
     }
 
     # Initialize Ogre class with entity class attributes

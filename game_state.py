@@ -33,6 +33,7 @@ class GameState:
     def __init__(self):
         self.__grid = None
         self.__current_floor = None
+        self.__enemy_action_points = {}
         self.__entity_list = []  # List of real entity objects, not copies
         self.__entity_ids_issued = 1
         self.__map_created = False
@@ -55,6 +56,7 @@ class GameState:
         is_saved: bool
         command_manager_memento: object
         floor_memento: object = None
+        enemy_action_points: tuple = ()
 
     # Is Map Created
     # True/False if map is created
@@ -68,6 +70,7 @@ class GameState:
     # Params: None
     # Return: None
     def reset_entity_list(self):
+        self.__enemy_action_points = {}
         self.__entity_list = []
 
     # Reset ID Issuer Tracker Start
@@ -151,6 +154,7 @@ class GameState:
         self.__grid = self.__current_floor.get_grid()
 
         # Reset all entities and run information
+        self.__enemy_action_points = {}
         self.__entity_list = []
         self.__turn_number = 1
         self.__entity_ids_issued = 1
@@ -245,6 +249,7 @@ class GameState:
         self.__grid = grid
 
         # Remove previous-floor enemies, keeping only the player
+        self.__enemy_action_points = {}
         self.__entity_list = [player]
 
         # Reconnect the player's state manager
@@ -276,6 +281,7 @@ class GameState:
         # reset map created
         self.__map_created = False
         # Reset entity list
+        self.__enemy_action_points = {}
         self.__entity_list = []
 
     # Get Current Floor
@@ -432,6 +438,7 @@ class GameState:
         for entity in self.__entity_list:
             if entity.get_info().id == entity_id:
                 self.__entity_list.remove(entity)
+                self.__enemy_action_points.pop(entity_id, None)
                 break
 
     # Remove Defeated Entity
@@ -881,6 +888,7 @@ class GameState:
             is_saved=self.__is_saved,
             command_manager_memento=command_manager_memento,
             floor_memento=floor_memento,
+            enemy_action_points=tuple(sorted(self.__enemy_action_points.items())),
         )
 
     # Restore Memento
@@ -972,6 +980,7 @@ class GameState:
         self.__current_floor = restored_floor
         self.__grid = restored_grid
         self.__entity_list = list(restored_entities)
+        self.__enemy_action_points = dict(memento.enemy_action_points)
         self.__entity_ids_issued = memento.entity_ids_issued
 
         # Restore item ID counter
@@ -1194,6 +1203,10 @@ class GameState:
     # Params: None
     # Returns: None
     def process_ai_for_all_entities(self):
+        if self.__current_floor is not None:
+            self.__process_dungeon_ai()
+            return
+
         # Snapshot entities before processing
         entity_ids = [entity.get_info().id for entity in self.__entity_list]
 
@@ -1228,6 +1241,52 @@ class GameState:
 
             # Update AI and execute behavior
             entity.update_entity_state()
+
+    # Process Dungeon AI
+    # Accumulates enemy action points and resolves actions in speed order.
+    # Params: None
+    # Returns: None
+    def __process_dungeon_ai(self):
+        if self.is_game_over():
+            return
+
+        player_speed = max(1, self.get_player_info().speed)
+        enemies = []
+        for entity in self.__entity_list:
+            info = entity.get_info()
+            if entity.get_entity_state_name() is None or not entity.is_alive():
+                self.__enemy_action_points.pop(info.id, None)
+                continue
+            speed = max(0, info.speed)
+            if speed == 0:
+                continue
+            self.__enemy_action_points[info.id] = (
+                self.__enemy_action_points.get(info.id, 0) + speed
+            )
+            enemies.append((speed, info.id))
+
+        # Faster enemies act first; ties are resolved by entity ID.
+        enemies.sort(key=lambda entry: (-entry[0], entry[1]))
+
+        # Resolve one action per eligible enemy per round.
+        while not self.is_game_over():
+            acted = False
+            for _, entity_id in enemies:
+                if self.is_game_over():
+                    return
+                entity = self.get_entity_from_list(entity_id)
+                if entity is None or not entity.is_alive():
+                    self.__enemy_action_points.pop(entity_id, None)
+                    continue
+                if entity.get_info().speed <= 0:
+                    continue
+                if self.__enemy_action_points.get(entity_id, 0) < player_speed:
+                    continue
+                self.__enemy_action_points[entity_id] -= player_speed
+                entity.update_entity_state()
+                acted = True
+            if not acted:
+                break
 
     # Generate Item ID
     # Generates a unique ID for a new equipment instance

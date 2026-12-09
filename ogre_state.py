@@ -17,12 +17,12 @@ from entity_state import EntityState, DETECTION_RANGE
 # Ogre Constants
 RAGE_HEALTH_THRESHOLD = 0.5
 
-# Ogre Raging Buff for Raging State - 25% more attack
+# Ogre Raging Buff for Raging State - 25% more attack and 3 more speed
 # -1 turns so buff remains active as long as the ogre is raging
 RAGING_BUFF = {
     "Name": "Raging",
     "Effects": {
-        "Flat_modifiers": {},
+        "Flat_modifiers": {"Speed": 3},
         "Percent_modifiers": {"Attack": 25},
     },
     "Turns": -1,

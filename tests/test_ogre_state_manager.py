@@ -195,15 +195,19 @@ class TestOgreStateManager(unittest.TestCase):
     def test_real_rage_transition_and_undo(self):
         game, ogre, _ = self.make_world()
         base = ogre.get_info().attack
+        base_speed = ogre.get_info().speed
         ogre.transition_entity_state(RagingState())
         self.assertEqual(ogre.get_entity_state_name(), "Raging")
         self.assertAlmostEqual(ogre.get_info().attack, base * 1.25)
+        self.assertEqual(ogre.get_info().speed, base_speed + 3)
         self.assertEqual(len(self.rage_buffs(ogre)), 1)
         ogre.restore_previous_entity_state(OgreDefendingState())
         self.assertEqual(ogre.get_info().attack, base)
+        self.assertEqual(ogre.get_info().speed, base_speed)
         self.assertEqual(self.rage_buffs(ogre), [])
         ogre.restore_previous_entity_state(RagingState())
         self.assertAlmostEqual(ogre.get_info().attack, base * 1.25)
+        self.assertEqual(ogre.get_info().speed, base_speed + 3)
         self.assertEqual(len(self.rage_buffs(ogre)), 1)
 
     def test_real_memento_round_trip_all_states(self):

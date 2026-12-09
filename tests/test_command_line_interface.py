@@ -2709,7 +2709,7 @@ class TestCLI(unittest.TestCase):
         info = self.ogre()
         self.assertEqual(
             (info.health, info.max_health, info.attack, info.defence, info.speed),
-            (150, 150, 20, 1, 2),
+            (150, 150, 20, 1, 3),
         )
         self.check_ogre("Defending", 20)
 
