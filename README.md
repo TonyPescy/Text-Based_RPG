@@ -1,24 +1,27 @@
 # Text-Based_RPG
 ## Description
-Test-based RPG where a grid of tiles is occupied by players, monsters, and items. Playing the game is done through the Command Line Interface
+A single-player, text-based roguelite RPG where the player explores procedurally generated dungeons, fights enemies, collected randomized equipment, and progressively through progressively harder dungeon floors.
+
+This game is played through a Command Line Interface (CLI) with a dynamic ASCII dashboard. The project utilizes many object-oreinted design principles and patterns, including encapsulation, polymorphism, the single responsibility principle, command patterns, memento pattern, and the state pattern.
+
+Players can save and load their progress, as well as undo or redo each gameplay turn.
+
 
 ## Author
 Tony Pescatore
 
 ## Table of Contents
-[Running The Game](#running-the-game)
 
-[Entities](#entities)
-
-[Equipment](#equipment)
-
-[Tiles](#tiles)
-
-[Spells](#spells)
-
-[Command Line Interface Guide](#command-line-interface-guide)
-
-[Design Decisions](#design-decisions)
+- [Running The Game](#running-the-game)
+- [Entities](#entities)
+- [Equipment](#equipment)
+- [Tiles](#tiles)
+- [Spells](#spells)
+- [Command Line Interface Guide](#command-line-interface-guide)
+    - [Gameplay Commands](#gameplay-commands)
+    - [Debug/Testing Commands](#debugtesting-commands)
+- [Design Decisions](#design-decisions)
+    - [Known Issues and Future Improvements](#known-issues-and-future-improvements)
 
 ## Running The Game
 [Table of Contents](#table-of-contents)
@@ -28,6 +31,36 @@ Run the game by entering the following command in your terminal:
 ```
 python main.py
 ```
+
+The title screen will display the available options for starting a new game, loading an existing save, or exiting the game.
+
+### Starting a New Game
+
+```
+new game [width] [height] [class]
+```
+
+- Width and height must be integers between 5 and 50 inclusive.
+- The player must select either Warrior or Mage.
+- Only one player entity exists during a standard roguelite run.
+- The player will always have an entity ID of 1.
+
+Example:
+```
+new game 15 15 warrior
+```
+
+### Dungeon Progression
+
+The player must navigate through each procedurally generated dungeon floor while fighting enemies and collecting equipment to the survive the higher floors.
+
+When you reach the exit tile, the player can advance to the next floor by using:
+
+```
+next floor
+```
+
+### Exiting The Game
 
 Exit the game by using the keyboard interrupt or by entering "quit" as a command.
 
@@ -147,60 +180,46 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 | Heal      |  Heals the targets health    |
 | Frostbolt      | Deals lower damage and applies -2 speed debuff |
 
-## Command Line Interface Guide - OVERHAUL NEEDED
+## Command Line Interface Guide
 [Table of Contents](#table-of-contents)
 
-**Description:** This is a guide to the Command Line Interface to be used to play the game. It will outline and define the commands that are currently supported within the game.
+**Description:** This is a guide to the Command Line Interface to be used to play the game. It will outline and define the commands that are currently supported within the game. It is split between the gameplay and debug/testing commands.
 
-### Init Map
-**Description:** Will create a map with the provided width and height.
+### Gameplay Commands
 
-**Called as:** init map [width] [height]
 
-**Contraints:** Width and height are integers between 5 and 50 inclusive.
+#### New Game
+**Description:** Will start a new roguelite run by procedurally generating a dungeon floor with the provided width and height and spawning the selected player class at the entrance. Previous game state and command history will be cleared.
 
-**Undoable/Redoable:** True
+**Called as:** new game [width] [height] [class]
 
-**Allowed during standard run:** True? - Used to start a new run
+**Constraints:** Width and height must be integers between 5 and 50 inclusive. Class must be either Warrior or Mage.
 
-**Allowed after Game Over:** True - MIGHT BE OVERHAULED LATER
+**Undoable/Redoable:** False
 
-### Set Tile
-**Description:** Will set the tile at a given grid position to be the provided tile type.
+**Allowed during standard run:** True - Starts a new run and replaces the current run
 
-**Called as:** set tile [x] [y] [tile_type]
+**Allowed after Game Over:** True - Allows the player to start a new run
 
-**Contraints:** tile_type must be within list of valid tile types, (x,y) must be integers within the current grid bounds, and map must have been created.
+#### Next Floor
+**Description:** Will procedurally generate the next dungeon floor and move the player to its entrance. The player's character, equipment, backpack, and active status effects will be preserved. The previous dungeon floor, its enemies, and command history will be discarded.
 
-**Undoable/Redoable:** True
+**Called as:** next floor
 
-**Allowed during standard run:** False
+**Constraints:** A dungeon run must be active, the player must be alive, and the player must be occupying the exit tile of the current dungeon floor.
 
-**Allowed after Game Over:** False
+**Undoable/Redoable:** False
 
-### Spawn
-**Description:** Will spawn specified entity or item at given grid position
-
-**Called as:** 
-- spawn [entity_type] [x] [y] -> Spawns entity at given coordinates
-- spawn loot [item_name] [x] [y] -> Spawns loot at given coordinates
-
-**Contraints:**  (x,y) must be integers within current grid bounds and map must have been created.
-- **Spawn Entity:** entity_type must be within list of valid entity types and there must not be any other entity already present at the given grid position.
-- **Spawn Loot:** item_name must be within list of valid equipment types.
-
-**Undoable/Redoable:** True
-
-**Allowed during standard run:** False
+**Allowed during standard run:** True
 
 **Allowed after Game Over:** False
 
-### Swap
-**Description:** Will equip provided item in the given, or determined, inventory slot to a player.
+#### Move
+**Description:** Will move the given entity to the specified grid position if it is within movement range and is a valid position.
 
-**Called as:** swap [id] [slot] [item_name]
+**Called as:** move [id] [x] [y]
 
-**Contraints:** item must be within the list of valid items. id must be an integer within the current entity list and slot must be within valid slots.
+**Constraints:** id must be an integer within the current entity list and (x,y) must correspond to a valid grid position for the entity to occupy.
 
 **Undoable/Redoable:** True
 
@@ -208,12 +227,103 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** False
 
-### Inventory
-**Description:** Will display the current inventory of provided entity.
+#### Attack
+**Description:** The first entity will attack the second entity with damage being calculated using the attacker's attack and the defender's defence. When the defender's health reaches zero, they will die and receive the "Dead" status.
+
+**Called as:** attack [attacker_id] [defender_id]
+
+**Constraints:** Both IDs must be integers within the current entity list and the defender must be within the attack range of the attacker.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Cast
+**Description:** The first entity will cast a spell on the target entity. This can deal damage using spell power and the spell damage modifier against the target's defence, heal the target, or apply an effect to them. When a target's health reaches zero, they will die and receive the "Dead" status.
+
+**Called as:** cast [caster_id] [target_id] [spell_name]
+
+**Constraints:** Both IDs must be integers within the current entity list and the target must be within the spell range of the caster. The spell must exist within the valid spell list.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True - If the player is a Mage
+
+**Allowed after Game Over:** False
+
+#### Tick
+**Description:** Advances the game to the next turn. Turns start at 1 and increase by 1 when tick is called.
+
+**Called as:** tick
+
+**Constraints:** Map must be created.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True - Used for the player to wait, otherwise turn processing is done automatically following gameplay actions
+
+**Allowed after Game Over:** False
+
+#### Pickup
+**Description:** Will pick up the item with the given ID at the given entity's current location, if it is present.
+
+**Called as:** pickup [id] [item_id]
+
+**Constraints:** id must be an integer within the current entity list, the item with the matching item_id must be located on the same tile as the entity, and the entity must have space in their backpack for the item.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Drop
+**Description:** Will drop the item with the given ID at the given entity's current location.
+
+**Called as:** drop [id] [item_id]
+
+**Constraints:** id must be an integer within the current entity list and an item with the matching item_id must be within the entity's backpack.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Swap
+**Description:** Will equip the provided item in the specified inventory slot of the given entity.
+
+**Called as:** swap [id] [slot] [item_id]
+
+**Constraints:** The item must correspond to a valid item and item ID. id must be an integer within the current entity list and slot must be within the list of valid equipment slots.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Use
+**Description:** Will use the consumable with the given item ID on the matching entity.
+
+**Called as:** use [id] [item_id]
+
+**Constraints:** id must be an integer within the current entity list and item_id must correspond to a valid consumable within the given entity's backpack.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Inventory
+**Description:** Will display the current inventory of the provided entity.
 
 **Called as:** inventory [id]
 
-**Contraints:** An entity with a matching id must exist.
+**Constraints:** An entity with a matching ID must exist.
 
 **Undoable/Redoable:** False
 
@@ -221,12 +331,12 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** True - Does not alter game state
 
-### Inspect
-**Description:** Will display the stats of an entity given its id.
+#### Inspect
+**Description:** Will display the statistics of an entity given its ID.
 
 **Called as:** inspect [id]
 
-**Contraints:** The id must be an integer that corresponds to a valid entity within the entity list.
+**Constraints:** id must be an integer that corresponds to a valid entity within the entity list.
 
 **Undoable/Redoable:** False
 
@@ -234,12 +344,12 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** True - Does not alter game state
 
-### Tile
+#### Tile
 **Description:** Will display a description of the tile at the given grid position.
 
 **Called as:** tile [x] [y]
 
-**Contraints:** (x,y) must be integers within the current grid bounds and the map must have been created.
+**Constraints:** (x,y) must be integers within the current grid bounds and the map must have been created.
 
 **Undoable/Redoable:** False
 
@@ -247,142 +357,51 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** True - Does not alter game state
 
-### Pickup
-**Description:** Will pickup the item with the given name at the given entity's current location, if it is present.
+#### State
+**Description:** Will display the current behavioral state of the specified non-player entity.
 
-**Called as:** pickup [id] [item_name]
+**Called as:** state [id]
 
-**Contraints:** id must be an integer within the current entity list, the item with the same name must be located at the same tile as the entity, and the entity must have space in their backpack for the item.
+**Constraints:** id must be a valid integer, correspond to an existing entity ID, and correspond to a non-player entity.
 
-**Undoable/Redoable:** True
-
-**Allowed during standard run:** True
-
-**Allowed after Game Over:** False
-
-### Drop
-**Description:** Will drop the item with the given name at the given entity's current location.
-
-**Called as:** drop [id] [item_name]
-
-**Contraints:** id must be an integer within the current entity list and an item with the same name must be within the entity's backpack.
-
-**Undoable/Redoable:** True
+**Undoable/Redoable:** False
 
 **Allowed during standard run:** True
 
-**Allowed after Game Over:** False
+**Allowed after Game Over:** True - Does not alter game state
 
-### Give
-**Description:** Will give the item with the given name to the matching entity.
+#### Map
+**Description:** Will display an ASCII representation of the entire current dungeon floor, including terrain, entities, loot, and the entrance and exit tiles. Unlike the local viewport displayed within the UI, this command displays the entire dungeon floor.
 
-**Called as:** give [id] [item_name]
+**Called as:** map
 
-**Contraints:** id must be an integer within the current entity list and the item must be a valid item.
+**Constraints:** A dungeon floor must have been generated.
 
-**Undoable/Redoable:** True
-
-**Allowed during standard run:** False
-
-**Allowed after Game Over:** False
-
-### Use
-**Description:** Will use the item with the given name on the matching entity.
-
-**Called as:** use [id] [item_name]
-
-**Contraints:** id must be an integer within the current entity list and the item must be a valid consumable within the given entity's inventory.
-
-**Undoable/Redoable:** True
+**Undoable/Redoable:** False
 
 **Allowed during standard run:** True
 
-**Allowed after Game Over:** False
+**Allowed after Game Over:** True - Does not alter game state
 
-### Move
-**Description:** Will move the given entity to the grid position if they are within range and a valid.
+#### UI
+**Description:** Will render the current gameplay interface. This includes the player's statistics, active modifiers, status effects, equipment, backpack, local dungeon viewport, available movement positions, entities, dungeon information, recent actions, contextual hints, and available commands.
 
-**Called as:** move [id] [x] [y]
+**Called as:** ui
 
-**Contraints:** id must be an integer within the current entity list and the x,y must correspond to a valid grid position for the entity to occupy.
+**Constraints:** A map must have been created and a dungeon run must exist.
 
-**Undoable/Redoable:** True
-
-**Allowed during standard run:** True
-
-**Allowed after Game Over:** False
-
-### Attack
-**Description:** First entity will attack the second entity with damage being calculated as attack vs defence. When an defender's health reaches zero they will die and receive the "Dead" status.
-
-**Called as:** attack [attacker_id] [defender_id]
-
-**Contraints:** ids must be an integer within the current entity list and the defender must be within the attack range of the attacker. 
-
-**Undoable/Redoable:** True
+**Undoable/Redoable:** False
 
 **Allowed during standard run:** True
 
-**Allowed after Game Over:** False
+**Allowed after Game Over:** True - Does not alter game state
 
-### Cast
-**Description:** First entity will cast a spell on the other entity. This can do damage using the spell power and the spell damage modifier against the targets defence, it can heal them, and it can apply an effect on them. When a targets health reaches zero they will die and receive the "Dead" status.
-
-**Called as:** cast [caster_id] [target_id] [spell_name]
-
-**Contraints:** ids must be an integer within the current entity list and the defender must be within the spell range of the caster. The spell must also exist in the valid spell list
-
-**Undoable/Redoable:** True
-
-**Allowed during standard run:** True - If player is a mage
-
-**Allowed after Game Over:** False
-
-### Tick
-**Description:** Adavances to the next turn. Turns start at 1 and increase by 1 when tick is called.
-
-**Called as:** tick
-
-**Contraints:** Map must be created.
-
-**Undoable/Redoable:** True
-
-**Allowed during standard run:** True - Used for player to wait, otherwise is done automatically
-
-**Allowed after Game Over:** False
-
-### Save
-**Description:** Captures the snapshot of the game state via the memento pattern and converts it to JSON through GameStateManager. Then writes save data to given file name, and updates save status.
-
-**Called as:** save [filename]
-
-**Contraints:** Game state must be created and active.
-
-**Undoable/Redoable:** False - Persistence action only
-
-**Allowed during standard run:** True
-
-**Allowed after Game Over:** True
-
-### Load
-**Description:** Reads the specified file, parses the save data, restores the game state, and resets the sessions save status.
-
-**Called as:** load [filename]
-
-**Contraints:** File must exist that matches given file name.
-
-**Undoable/Redoable:** False - Persistence action only
-
-**Allowed during standard run:** True
-
-**Allowed after Game Over:** True - Useful for save-scumming!
-
-### State-Info
-**Description:** Displays metadata about the current session (Turn Count, Active Entities, Save Status etc).
+#### State-Info
+**Description:** Displays metadata about the current session, including turn count, active entities, and save status.
 
 **Called as:** state-info
 
-**Contraints:** Game state must be created and active.
+**Constraints:** Game state must be created and active.
 
 **Undoable/Redoable:** False
 
@@ -390,25 +409,25 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** True - Does not alter game state
 
-### Undo
-**Description:** Undos the most recent command if it is able to be undone.
+#### Undo
+**Description:** Undoes the most recent command if it is able to be undone. During a standard roguelite run, this will restore the game state to before the player's previous turn, including the resulting enemy actions and turn processing.
 
 **Called as:** undo
 
-**Contraints:** An undo-able command must be within the undo stack.
+**Constraints:** An undoable command must be within the undo stack.
 
 **Undoable/Redoable:** False
 
 **Allowed during standard run:** True
 
-**Allowed after Game Over:** True - Only way to fix it besides save-scumming
+**Allowed after Game Over:** True - Allows the player to undo the turn that resulted in their death
 
-### Redo
-**Description:** Redos the most recently undone command if it is able to be redone.
+#### Redo
+**Description:** Redoes the most recently undone command if it is able to be redone. During a standard roguelite run, this will restore the resulting game state of the previously undone turn without recalculating randomized outcomes.
 
 **Called as:** redo
 
-**Contraints:** An redo-able command must be within the redo stack.
+**Constraints:** A redoable command must be within the redo stack.
 
 **Undoable/Redoable:** False
 
@@ -416,12 +435,12 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** True
 
-### History
+#### History
 **Description:** Summarizes the list of recent commands in the undo and redo stacks.
 
 **Called as:** history
 
-**Contraints:** None
+**Constraints:** None
 
 **Undoable/Redoable:** False
 
@@ -429,25 +448,68 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** True
 
-### State
-**Description:** Gets current state of specified entity.
+#### Save
+**Description:** Captures a snapshot of the game state via the Memento Pattern and converts it to JSON through GameStateManager. The save data is then written to the given file name and the save status is updated.
 
-**Called as:** state [id]
+**Called as:** save [filename]
 
-**Contraints:** id must be a valid integer, entity id, and correspond to a non-player entity.
+**Constraints:** Game state must be created and active.
+
+**Undoable/Redoable:** False - Persistence action only
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
+
+#### Load
+**Description:** Reads the specified file, parses and validates the save data, restores the game state, and updates the session's save status.
+
+**Called as:** load [filename]
+
+**Constraints:** A valid save file must exist that matches the given file name.
+
+**Undoable/Redoable:** False - Persistence action only
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True - Allows the player to restore a previously saved game
+
+#### Quit
+**Description:** Will terminate the current game session and exit the Command Line Interface.
+
+**Called as:** quit
+
+**Constraints:** None
 
 **Undoable/Redoable:** False
 
 **Allowed during standard run:** True
 
-**Allowed after Game Over:** True - Does not alter game state
+**Allowed after Game Over:** True
 
-### Simulate
-**Description:** Executes the specified entities current state.
+### Debug/Testing Commands
 
-**Called as:** simulate [id]
+**Description:** These commands are primarily used for testing and debugging individual gameplay mechanics outside of a standard roguelite run. They allow for manual map creation, terrain modification, entity and item spawning, and manipulation of enemy behavioral states.
 
-**Contraints:** id must be a valid integer, entity id, and correspond to a non-player entity.
+#### Init Map
+**Description:** Will create a map with the provided width and height. This command is primarily used for testing individual gameplay mechanics without procedurally generating a dungeon floor.
+
+**Called as:** init map [width] [height]
+
+**Constraints:** Width and height must be integers between 5 and 50 inclusive.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** True - Replaces the current map rather than starting a new roguelite run
+
+**Allowed after Game Over:** True
+
+#### Set Tile
+**Description:** Will set the tile at a given grid position to be the provided tile type.
+
+**Called as:** set tile [x] [y] [tile_type]
+
+**Constraints:** tile_type must be within the list of valid tile types, (x,y) must be integers within the current grid bounds, and the map must have been created.
 
 **Undoable/Redoable:** True
 
@@ -455,12 +517,55 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 **Allowed after Game Over:** False
 
-### Force
-**Description:** Forces an entity into a specific state for testing and debugging.
+#### Spawn
+**Description:** Will spawn the specified entity or item at the given grid position.
+
+**Called as:**
+- spawn [entity_type] [x] [y] -> Spawns entity at given coordinates
+- spawn loot [item_name] [x] [y] -> Spawns loot at given coordinates
+
+**Constraints:** (x,y) must be integers within the current grid bounds and the map must have been created.
+- **Spawn Entity:** entity_type must be within the list of valid entity types and there must not be any other entity already present at the given grid position.
+- **Spawn Loot:** item_name must be within the list of valid equipment types.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
+
+#### Give
+**Description:** Will give the item with the given name to the matching entity.
+
+**Called as:** give [id] [item_name]
+
+**Constraints:** id must be an integer within the current entity list and item_name must correspond to a valid item.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
+
+#### Simulate
+**Description:** Executes the specified non-player entity's current behavioral state. This allows for testing enemy behavior without processing an entire gameplay turn.
+
+**Called as:** simulate [id]
+
+**Constraints:** id must be a valid integer, correspond to an existing entity ID, and correspond to a non-player entity.
+
+**Undoable/Redoable:** True
+
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** False
+
+#### Force
+**Description:** Forces an entity into a specific behavioral state for testing and debugging.
 
 **Called as:** force [id] [state_name]
 
-**Contraints:** id must be a valid integer, entity id, and correspond to a non-player entity. state name must be a valid state for the corresponding entity id.
+**Constraints:** id must be a valid integer, correspond to an existing entity ID, and correspond to a non-player entity. state_name must be a valid state for the corresponding entity's state manager.
 
 **Undoable/Redoable:** True
 
@@ -516,6 +621,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - After 3 turns on the map, the "Dead" entity will be removed from the game completely.
 - Creates and resotres its own memento to follow Single Responsibility Principle.
 - Player entity will always have an entity_id of 1 because it is created first when the dungeon is generated.
+- Enemies have different probabilities of dropping loot:
+    - Goblin: 20%
+    - Skeleton: 35%
+    - Ogre: 70%
 
 ### Equipment
 - The equipment class represents items that will be held within an entity's inventory. There are only 3 types, weapon, armor, and accessory, all of which can only have 1 equipped in a single slot at a time. These items will have modifiers that will be to calculate the final stat values for the entity that they are equipped to. 
@@ -525,9 +634,9 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - There are 8 rarities that will change what additional effects each item has, and how much the effects (additional and base) are increased by.
 - To keep potions from becoming overpowered with additional healing, damage, defence, etc they will not be given any additional effects, as their own effects are strong enough. However they will be given the bonus stat increase from the rarity tier, so there is a difference between a common health potion and an exotic health potion.
 
+
 ### Test Suite 
 - The test suite tests the public facing methods as they will call and use the other private facing methods. This means that these private facing methods will also be tested in tandem. It incldues verbose tests includings tests on the boundary values, the validity of inputs, and ensures that all public facing methods and private methods are working as intended. 
-- All other aspects of the project are tested within this suite including the Command Line Interface, Equipment, Entities, Grid, Game State, Game State Manager, Spells, Tiles, Command, and Command Manager.
 - Each suite has a set of helper functions to reduce the amount of code needed, but does not detract from the readability of the code.
 
 ### Command Line Interface
@@ -564,6 +673,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 
 ### Entity State
 - Houses all state classes and methods.
+    - Ogres have a raging state, which means they need a different state machine that does not include fleeing. Instead it had raging with a new set of rules connecting defending, attacking, and raging.
 - Currently three states for normal entities and the additional raging for ogres:
     - **Defending** - Entity is waiting for player to come into range.
     - **Attacking** - Entity is attempting to chase and attack player.
@@ -598,7 +708,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### HUD and UI
 - Has necessary information about the player.
 - Provides hints and aids player in navigating the map by providing the tiles available for the players movement as well as what entities they can attack.
-- Dedicated start up and ending screen screen
+- Dedicated start up and ending screen screen.
+- 11x11 Viewport so that some enemies and part of larger maps will remain hidden from the player until they move.
+- To see the full map you can use the map commamnd.
+- There is a 10 line action log that will help the player see the history of what is occuring in-game.
 
 ### Dungeon Map Rendering
 - Dungeon map is a 2D grid in an ASCII style.
@@ -620,9 +733,10 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
     - Unknown/Error: ?
 
 ### Action Points and Enemy Turns
-- Player speed is always 5 - Warrior/Mage
-- Action points are granted to enemies when their speed reaches 5
-    - For example: Goblins will always have 1 action per turn with 1 surplus speed, this surplus is tracked until it reaches player speed (5). When this happens the goblin will be granted an additional action that turn.
+- Player base speed is 5 - Warrior/Mage
+- Players turn will always happen before the enemies turn.
+- Action points are granted to enemies when their speed reaches the players current speed (base speed + any speed buffs/debuffs)
+    - For example: Goblins will have 1 action per turn with 1 surplus speed at player base, this surplus is tracked until it reaches player speed (base = 5). When this happens the goblin will be granted an additional action that turn.
     - Ogres and skeletons will have no actions on turn 1 due to player speed being higher than theirs (5 > 3 and 5 > 4 respectively).
 - This allows for the player to increase their action economy with speed boosting items.
 - Also allows for goblins to have a niche where they act more often than skeletons and ogres, making up for their weaker stats and atack range.
@@ -633,9 +747,31 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - Values for entities, tiles, spells, equipment, grids, and game state are marked as private (__varname). To access this information x.getinfo() will return a immutable copy to prevent any of that private data from being public and able to be modified. When these do need to be changed, such as an entity losing health, it is handled within its own class.
 - Mementos are snapshots of the current game state and include the information that is necessary to rebuild the object in its current state. These are immutable and do not expose the private fields as they use a dataclass that will then have the information copied into its fields.
 
-### Known Issues
-- Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset. Could be recursion issue somewhere in the save/memento logic.
+### Known Issues and Future Improvements
+- Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset.
     - Largest game save with fuzz based testing was ~2.35 GB
-    - Potentially larger with the new additions (SAVE/LOAD REFACTOR SHOULD BE CONSIDERED)
+    - Potentially larger with the new additions since project-4 Git tag (SAVE/LOAD REFACTOR SHOULD BE CONSIDERED)
 - Game balance may not be right currently, will need tweaking as development continues - NOT THE FOCUS CURRENTLY
-    - Very luck dependent with item drops and additional stat benefits
+    - Very luck dependent with item drops and additional stat benefits.
+    - All unit spawn rates and drop rates should be considered.
+    - All Rarity drop rates should be considered - Especially due to increase values  for testing purposes.
+- Terminal size may detract from UI and gameplay experience.
+- Future Additions:
+    - [] Additional player classes
+    - [] Additional enemy types 
+        - [] Casters
+        - [] Martials
+    - [] Additional equipment
+        - [] Consumables
+        - [] Standard Equipment
+    - [] Additional spells
+        - [] Support
+        - [] Effect
+        - [] Offensive
+    - [] Additional terrain
+    - [] Weather/Environmental conditions
+    - [] Multiplayer gameplay
+        - [] Same terminal/device
+        - [] Different terminals/devices via piping
+
+[Table of Contents](#table-of-contents)

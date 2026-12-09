@@ -22,6 +22,7 @@ TLDR: This will primarily test only success cases as any and all error handling 
 these functions are handled within the CLI prior to calling this function.
 """
 
+#
 # Imports
 import unittest
 from types import SimpleNamespace
@@ -299,6 +300,63 @@ class TestDungeonUI(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^Dungeon run does not exist!$"):
             self.ui.render_ui(self.game)
 
+    def test_modifier_display_missing_player(self):
+        self.assertEqual(self.ui.render_active_modifiers(self.game), "")
+        self.assertEqual(self.ui.render_status_effects(self.game), "")
+
+    def test_modifier_formatting(self):
+        groups = (
+            ("Flat_modifiers", (("Speed", -2), ("Mana", 5))),
+            ("Percent_modifiers", (("Attack", 25),)),
+        )
+        self.assertEqual(
+            self.ui.format_effect_groups(groups, False), ["Speed: -2", "Attack: +25%"]
+        )
+        self.assertIn("Mana: +5", self.ui.format_effect_groups(groups, True))
+
+    def test_status_effect_durations(self):
+        player = self.make_world()
+        self.assertEqual(
+            self.ui.render_status_effects(self.game), "ACTIVE STATUS EFFECTS\nNone"
+        )
+        for name, turns in (("Haste", 3), ("Permanent bonus", -1)):
+            player.add_temp_buff(
+                {
+                    "Name": name,
+                    "Turns": turns,
+                    "Effects": {
+                        "Flat_modifiers": {"Speed": 3},
+                        "Percent_modifiers": {"Attack": 25},
+                    },
+                }
+            )
+        player.update_stats(self.game)
+        output = self.ui.render_status_effects(self.game)
+        self.assertIn("Haste - 3 turn(s) remaining", output)
+        self.assertIn("Permanent bonus - Permanent", output)
+        self.assertIn("Speed: +3", output)
+        self.assertIn("Attack: +25%", output)
+        self.assertIn("Attack: +50%", self.ui.render_active_modifiers(self.game))
+
+    def test_equipment_and_terrain_modifiers(self):
+        game = self.mock_player(
+            inventory=(
+                SimpleNamespace(
+                    item_id=1, name="Sword", effects=(("Attack", "+5"), ("Mana", "+2"))
+                ),
+            ),
+            position=(1, 1),
+            active_modifiers=(("Flat_modifiers", (("Attack", 5), ("Speed", -2))),),
+        )
+        game.get_game_tile_info.return_value = SimpleNamespace(
+            tile_type="ShallowWater", modifiers=(("Speed", "-2"),)
+        )
+        output = self.ui.render_active_modifiers(game)
+        self.assertIn("Sword: Attack: +5", output)
+        self.assertIn("Terrain: ShallowWater", output)
+        self.assertIn("Speed: -2", output)
+        self.assertNotIn("Mana", output)
+
     def test_complete_ui_read_only(self):
         for kind in ("Warrior", "Mage"):
             with self.subTest(kind=kind):
@@ -308,13 +366,17 @@ class TestDungeonUI(unittest.TestCase):
                 sections = [
                     self.ui.render_header(),
                     self.ui.render_player_hud(self.game),
-                    DungeonMapRenderer().render_map(self.game),
+                    self.ui.render_active_modifiers(self.game),
+                    self.ui.render_status_effects(self.game),
+                    DungeonMapRenderer().render_viewport(self.game),
                     self.ui.render_available_movement_positions(self.game),
                     self.ui.render_entities(self.game),
                     self.ui.render_dungeon_information(self.game),
                     self.ui.render_current_tile_items(self.game),
                     self.ui.render_equipment(self.game),
                     self.ui.render_backpack(self.game),
+                    self.ui.render_action_log(self.game),
+                    self.ui.render_context_hints(self.game),
                     self.ui.render_command_guide(self.game),
                 ]
                 expected = (

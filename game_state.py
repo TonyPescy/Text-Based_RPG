@@ -12,6 +12,7 @@ Purpose: Record game state stats and house all functions and methods used by the
 
 # Imports
 from dataclasses import dataclass
+from action_log import ActionLog
 from grid import Grid
 from equipment import Consumable
 from spell import get_spell
@@ -34,6 +35,8 @@ class GameState:
         self.__grid = None
         self.__current_floor = None
         self.__enemy_action_points = {}
+        self.__action_log = ActionLog()
+        self.__enemies_defeated = 0
         self.__entity_list = []  # List of real entity objects, not copies
         self.__entity_ids_issued = 1
         self.__map_created = False
@@ -57,6 +60,24 @@ class GameState:
         command_manager_memento: object
         floor_memento: object = None
         enemy_action_points: tuple = ()
+        action_log_memento: ActionLog.Memento = ActionLog.Memento(())
+        enemies_defeated: int = 0
+
+    # Record Action
+    # Records a gameplay event only during a dungeon run.
+    # Params: message - str - Event description
+    # Returns: None
+    def record_action(self, message):
+        if self.__current_floor is not None:
+            self.__action_log.add_entry(self.__turn_number, message)
+            self.mark_as_unsaved()
+
+    # Get Action Log
+    # Returns recent gameplay events.
+    # Params: None
+    # Returns: tuple
+    def get_action_log(self):
+        return self.__action_log.get_entries()
 
     # Is Map Created
     # True/False if map is created
@@ -154,6 +175,8 @@ class GameState:
         self.__grid = self.__current_floor.get_grid()
 
         # Reset all entities and run information
+        self.__action_log.clear()
+        self.__enemies_defeated = 0
         self.__enemy_action_points = {}
         self.__entity_list = []
         self.__turn_number = 1
@@ -264,6 +287,10 @@ class GameState:
         # Mark the game as unsaved
         self.mark_as_unsaved()
 
+        self.record_action(
+            f"Entered dungeon floor {new_floor.get_info().floor_number}."
+        )
+
         # Return the new floor
         return new_floor
 
@@ -272,6 +299,8 @@ class GameState:
     # Params: None
     # Returns: None
     def reset_map(self):
+        self.__action_log.clear()
+        self.__enemies_defeated = 0
         # Reset the active floor
         self.__current_floor = None
         # Reset Grid
@@ -502,6 +531,10 @@ class GameState:
                 rarity,
             )
 
+            self.record_action(
+                f"{entity_info.e_type.capitalize()} [{entity_id}] dropped {rarity} {item_name} at ({x}, {y})."
+            )
+
             # Display generated loot
             print(
                 f"ok: {entity_info.e_type} dropped "
@@ -722,6 +755,7 @@ class GameState:
         # Mark game as unsaved
         self.mark_as_unsaved()
 
+        self.record_action(f"Entity {entity_id} used {item.name}.")
         return item
 
     # Move Entity
@@ -741,6 +775,9 @@ class GameState:
         # Update entity stats after move
         entity.update_stats(self)
         self.mark_as_unsaved()
+        self.record_action(
+            f"{entity_info.e_type.capitalize()} [{entity_id}] moved to ({x}, {y})."
+        )
 
     # Attack Entity
     # Attacks entity with another entity
@@ -752,8 +789,17 @@ class GameState:
         attacker = self.get_entity_from_list(attacker_id)
         defender = self.get_entity_from_list(defender_id)
         # Attack
+        was_alive = defender.is_alive()
         damage = attacker.attack_entity(defender)
         self.mark_as_unsaved()
+        self.record_action(
+            f"{attacker.get_info().e_type.capitalize()} [{attacker_id}] attacked {defender.get_info().e_type} [{defender_id}] for {damage:g} damage."
+        )
+        if was_alive and not defender.is_alive():
+            self.record_enemy_defeat(defender_id)
+            self.record_action(
+                f"{defender.get_info().e_type.capitalize()} [{defender_id}] was defeated."
+            )
         return damage
 
     # Cast Spell
@@ -790,6 +836,7 @@ class GameState:
             raise ValueError("Not enough mana!")
 
         # Cast spell
+        was_alive = target.is_alive()
         effect = spell.cast_spell(caster, target, self)
 
         # Deduct mana from caster
@@ -801,7 +848,30 @@ class GameState:
         # Mark game as unsaved
         self.mark_as_unsaved()
 
+        self.record_action(
+            f"Entity {caster_id} cast {spell_name} on entity {target_id}: {effect}"
+        )
+        if was_alive and not target.is_alive():
+            self.record_enemy_defeat(target_id)
+            self.record_action(
+                f"{target.get_info().e_type.capitalize()} [{target_id}] was defeated."
+            )
         return effect
+
+    # Record Enemy Defeat
+    # Counts a living enemy becoming defeated during a dungeon run.
+    # Params: entity_id - int - Defeated entity ID
+    # Returns: None
+    def record_enemy_defeat(self, entity_id):
+        if self.__current_floor is not None and entity_id != self.__player_id:
+            self.__enemies_defeated += 1
+
+    # Get Enemies Defeated
+    # Returns the current run's combat defeat count.
+    # Params: None
+    # Returns: int
+    def get_enemies_defeated(self):
+        return self.__enemies_defeated
 
     # Update Single Entity Stat
     # Updates single entity stat based on entity info
@@ -889,6 +959,8 @@ class GameState:
             command_manager_memento=command_manager_memento,
             floor_memento=floor_memento,
             enemy_action_points=tuple(sorted(self.__enemy_action_points.items())),
+            action_log_memento=self.__action_log.create_memento(),
+            enemies_defeated=self.__enemies_defeated,
         )
 
     # Restore Memento
@@ -908,6 +980,11 @@ class GameState:
         # Ensure the provided Memento is valid
         if not isinstance(memento, GameState.Memento):
             raise TypeError("Invalid GameState Memento")
+
+        if type(memento.enemies_defeated) is not int or memento.enemies_defeated < 0:
+            raise ValueError("Invalid enemies defeated!")
+        restored_log = ActionLog()
+        restored_log.restore(memento.action_log_memento)
 
         # Recreate all Entities before changing the current GameState
         restored_entities = []
@@ -981,6 +1058,8 @@ class GameState:
         self.__grid = restored_grid
         self.__entity_list = list(restored_entities)
         self.__enemy_action_points = dict(memento.enemy_action_points)
+        self.__action_log = restored_log
+        self.__enemies_defeated = memento.enemies_defeated
         self.__entity_ids_issued = memento.entity_ids_issued
 
         # Restore item ID counter
@@ -1283,7 +1362,13 @@ class GameState:
                 if self.__enemy_action_points.get(entity_id, 0) < player_speed:
                     continue
                 self.__enemy_action_points[entity_id] -= player_speed
+                previous_state = entity.get_entity_state_name()
                 entity.update_entity_state()
+                current_state = entity.get_entity_state_name()
+                if previous_state != current_state:
+                    self.record_action(
+                        f"{entity.get_info().e_type.capitalize()} [{entity_id}]: {previous_state} -> {current_state}."
+                    )
                 acted = True
             if not acted:
                 break

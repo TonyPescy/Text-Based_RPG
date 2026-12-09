@@ -24,6 +24,7 @@ from enum import Enum
 from command import Command
 from command_manager import CommandManager
 from dungeon_floor import DungeonFloor
+from action_log import ActionLog
 
 
 # Game State Manager Class
@@ -202,6 +203,16 @@ class GameStateManager:
             ):
                 raise ValueError("Invalid enemy action points!")
             seen.add(pair[0])
+
+        defeated = game_data.get("enemies_defeated", 0)
+        if type(defeated) is not int or defeated < 0:
+            raise ValueError("Invalid enemies defeated!")
+        entries = game_data.get("action_log", [])
+        if not isinstance(entries, list) or any(
+            not isinstance(entry, list) for entry in entries
+        ):
+            raise ValueError("Invalid action log!")
+        ActionLog().restore(ActionLog.Memento(tuple(tuple(entry) for entry in entries)))
 
         # Validate grid data
         grid_data = save_data["grid"]
@@ -402,6 +413,10 @@ class GameStateManager:
                 "enemy_action_points": [
                     list(pair) for pair in memento.enemy_action_points
                 ],
+                "action_log": [
+                    list(entry) for entry in memento.action_log_memento.entries
+                ],
+                "enemies_defeated": memento.enemies_defeated,
             },
             "command_manager": self.command_manager_memento_to_data(
                 memento.command_manager_memento
@@ -551,6 +566,10 @@ class GameStateManager:
             enemy_action_points=tuple(
                 tuple(pair) for pair in game_data.get("enemy_action_points", [])
             ),
+            action_log_memento=ActionLog.Memento(
+                tuple(tuple(entry) for entry in game_data.get("action_log", []))
+            ),
+            enemies_defeated=game_data.get("enemies_defeated", 0),
         )
 
     # Delete Save

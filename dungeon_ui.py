@@ -13,6 +13,8 @@ Purpose: Houses dungeon ui rendering logic.
 # Imports
 from dungeon_map_renderer import DungeonMapRenderer
 from entity import Entity, MageInfo
+import os
+import sys
 
 
 # Dungeon UI
@@ -139,6 +141,87 @@ class DungeonUI:
         )
 
         # Return completed HUD
+        return "\n".join(lines)
+
+    # Format Modifiers
+    # Formats applicable stat modifiers without changing entity statistics
+    # Params: modifiers - iterable - Stat and modifier pairs
+    #         is_mage - bool - Whether Mage-exclusive stats apply
+    # Returns: list - Formatted modifiers
+    def format_modifiers(self, modifiers, is_mage):
+        return [
+            f"{stat.replace('_', ' ').title()}: {amount}"
+            for stat, amount in modifiers
+            if is_mage or stat not in ("Mana", "Spell_power")
+        ]
+
+    # Render Active Modifiers
+    # Displays equipment, terrain and combined stat modifiers
+    # Params: game_state - GameState - Current game state
+    # Returns: str - Rendered modifiers
+    def render_active_modifiers(self, game_state):
+        player = game_state.get_player_info()
+        if player is None:
+            return ""
+
+        is_mage = isinstance(player, MageInfo)
+        lines = ["ACTIVE MODIFIERS", "Equipment:"]
+        equipment_lines = []
+        for item in player.inventory:
+            if item is not None and item.item_id != 0:
+                effects = self.format_modifiers(item.effects, is_mage)
+                if effects:
+                    equipment_lines.append(f"  {item.name}: " + ", ".join(effects))
+        lines.extend(equipment_lines or ["  None"])
+
+        tile = game_state.get_game_tile_info(*player.position)
+        lines.append(f"Terrain: {tile.tile_type}" if tile else "Terrain:")
+        effects = self.format_modifiers(tile.modifiers, is_mage) if tile else []
+        lines.extend([f"  {effect}" for effect in effects] or ["  None"])
+
+        lines.append("Combined modifiers (including status effects):")
+        effects = self.format_effect_groups(player.active_modifiers, is_mage)
+        lines.extend([f"  {effect}" for effect in effects] or ["  None"])
+        return "\n".join(lines)
+
+    # Format Effect Groups
+    # Converts flat and percentage modifier snapshots into readable values
+    # Params: groups - tuple - Modifier groups
+    #         is_mage - bool - Whether Mage-exclusive stats apply
+    # Returns: list - Formatted effects
+    def format_effect_groups(self, groups, is_mage):
+        effects = []
+        for group, modifiers in groups:
+            suffix = "%" if group == "Percent_modifiers" else ""
+            effects.extend(
+                self.format_modifiers(
+                    [(stat, f"{amount:+g}{suffix}") for stat, amount in modifiers],
+                    is_mage,
+                )
+            )
+        return effects
+
+    # Render Status Effects
+    # Displays each active buff or debuff and its remaining duration
+    # Params: game_state - GameState - Current game state
+    # Returns: str - Rendered status effects
+    def render_status_effects(self, game_state):
+        player = game_state.get_player_info()
+        if player is None:
+            return ""
+
+        lines = ["ACTIVE STATUS EFFECTS"]
+        for snapshot in player.temp_buffs:
+            buff = dict(snapshot)
+            turns = buff["Turns"]
+            duration = "Permanent" if turns == -1 else f"{turns} turn(s) remaining"
+            lines.append(f"{buff['Name']} - {duration}")
+            effects = self.format_effect_groups(
+                buff["Effects"], isinstance(player, MageInfo)
+            )
+            lines.extend(f"  {effect}" for effect in effects)
+        if not player.temp_buffs:
+            lines.append("None")
         return "\n".join(lines)
 
     # Render Available Movement Positions
@@ -454,16 +537,69 @@ class DungeonUI:
                 "save <filename> - Save game",
                 "load <filename> - Load game",
                 "new game <width> <height> <class> - Start new run",
+                "quit - Exit game",
             ]
         )
 
         # Return completed command guide
         return "\n".join(lines)
 
+    # Render Context Hints
+    # Displays actionable hints based on current player and floor state.
+    # Params: game_state - GameState
+    # Returns: str
+    def render_context_hints(self, game_state):
+        player = game_state.get_player_info()
+        floor = game_state.get_current_floor_info()
+        if player is None or floor is None:
+            return ""
+        lines = ["CONTEXT HINTS"]
+        if game_state.is_game_over():
+            lines.append("Run ended. Undo, load, start a new game, or quit.")
+            return "\n".join(lines)
+        if tuple(player.position) == floor.exit:
+            lines.append("Exit reached: next floor")
+        tile = game_state.get_game_tile_info(*player.position)
+        if tile and tile.item_list:
+            lines.append("Loot here: pickup 1 <item_id>")
+        if player.health < player.max_health / 2:
+            lines.append("Low health: check your backpack for healing consumables.")
+        if isinstance(player, MageInfo) and player.mana < player.max_mana / 4:
+            lines.append("Low mana: check your backpack for mana consumables.")
+        if len(lines) == 1:
+            lines.append("Explore toward the exit; use map to see the full floor.")
+        return "\n".join(lines)
+
+    # Render Title Screen
+    # Displays the startup options without changing game state.
+    # Params: None
+    # Returns: str
+    def render_title_screen(self):
+        return (
+            self.render_header()
+            + "\n"
+            + "\n".join(
+                [
+                    "new game <width> <height> <warrior|mage> - Start a run",
+                    "Example: new game 15 15 warrior",
+                    "load <filename> - Continue a saved run",
+                    "quit - Exit game",
+                ]
+            )
+        )
+
     # Render UI
     # Generates the complete dungeon gameplay interface
     # Params: game_state - GameState - Current game state
     # Returns: str - Rendered dungeon UI
+    def render_action_log(self, game_state):
+        entries = game_state.get_action_log()
+        if not entries:
+            return ""
+        return "RECENT ACTIONS\n" + "\n".join(
+            f"[Turn {turn}] {message}" for turn, message in entries
+        )
+
     def render_ui(self, game_state):
 
         # Ensure map exists
@@ -478,13 +614,17 @@ class DungeonUI:
         sections = [
             self.render_header(),
             self.render_player_hud(game_state),
-            self.__map_renderer.render_map(game_state),
+            self.render_active_modifiers(game_state),
+            self.render_status_effects(game_state),
+            self.__map_renderer.render_viewport(game_state),
             self.render_available_movement_positions(game_state),
             self.render_entities(game_state),
             self.render_dungeon_information(game_state),
             self.render_current_tile_items(game_state),
             self.render_equipment(game_state),
             self.render_backpack(game_state),
+            self.render_action_log(game_state),
+            self.render_context_hints(game_state),
             self.render_command_guide(game_state),
         ]
 
@@ -543,3 +683,23 @@ class DungeonUI:
             lines.append(f"Pick up using: pickup {player_info.id} <item_id>")
 
         return "\n".join(lines)
+
+
+# Is Interactive Terminal
+# Checks both streams to preserve redirected input and output.
+# Params: None
+# Returns: bool
+def is_interactive_terminal():
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+# Clear Interactive Screen
+# Clears only an interactive terminal.
+# Params: None
+# Returns: None
+def clear_interactive_screen():
+    if is_interactive_terminal():
+        if os.name == "nt":
+            os.system("cls")
+        else:
+            print("\033[2J\033[H", end="", flush=True)

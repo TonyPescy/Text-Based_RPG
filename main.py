@@ -12,16 +12,20 @@ Purpose: Runs the command line interface.
 
 # Imports
 from command_line_interface import CLI
+from dungeon_ui import DungeonUI, is_interactive_terminal, clear_interactive_screen
 
 
 def main():
     # Create command line interface
     main_cli = CLI()
+    if is_interactive_terminal():
+        clear_interactive_screen()
+        print(DungeonUI().render_title_screen())
     try:
         while True:
 
             try:
-                command = input()
+                command = input("> ") if is_interactive_terminal() else input()
             except EOFError:  # File redirection fix
                 break
 

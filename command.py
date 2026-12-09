@@ -19,7 +19,7 @@ from copy import deepcopy
 from types import SimpleNamespace
 import equipment
 from dungeon_map_renderer import DungeonMapRenderer
-from dungeon_ui import DungeonUI
+from dungeon_ui import DungeonUI, clear_interactive_screen
 
 
 # Command
@@ -842,6 +842,9 @@ class PickupCommand(Command):
             self.__game_state.add_item_to_tile(x, y, item)
             raise
 
+        self.__game_state.record_action(
+            f"Entity {self.__entity_id} picked up {item.name} [{item.item_id}]."
+        )
         self.__executed = True
 
     # Undo
@@ -1118,6 +1121,9 @@ class DropItemCommand(Command):
             )
             raise
 
+        self.__game_state.record_action(
+            f"Entity {self.__entity_id} dropped {item.name} [{item.item_id}]."
+        )
         self.__executed = True
 
     # Undo
@@ -1314,6 +1320,9 @@ class SwapItemCommand(Command):
         # Recalculate entity stats
         self.__game_state.update_entity(self.__entity_id)
 
+        self.__game_state.record_action(
+            f"Entity {self.__entity_id} equipped {item.name} [{item.item_id}]."
+        )
         self.__executed = True
 
     # Undo
@@ -3010,6 +3019,8 @@ class PlayerTurnCommand(Command):
             # Execute player action if one was provided
             if self.__action_command is not None:
                 self.__action_command.execute()
+            else:
+                self.__game_state.record_action("Player waited.")
 
             # Process entity timers and enemy AI
             self.__game_state.process_turn()
@@ -3167,6 +3178,7 @@ class DisplayUICommand(Command):
     # Returns: None
     def execute(self):
 
+        clear_interactive_screen()
         print(self.__dungeon_ui.render_ui(self.__game_state))
 
     # Undo

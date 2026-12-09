@@ -101,7 +101,7 @@ class DungeonMapRenderer:
     # Generates a string representation of the current dungeon map
     # Params: game_state - GameState - Current game state
     # Returns: str - Rendered dungeon map
-    def render_map(self, game_state):
+    def render_map(self, game_state, bounds=None):
 
         # Ensure map exists
         if not game_state.is_map_created():
@@ -109,6 +109,8 @@ class DungeonMapRenderer:
 
         # Get grid dimensions
         width, height = game_state.get_grid_dimensions()
+
+        x0, y0, x1, y1 = bounds if bounds is not None else (0, 0, width, height)
 
         # Get dungeon floor information
         floor_info = game_state.get_current_floor_info()
@@ -133,18 +135,18 @@ class DungeonMapRenderer:
         lines.append("")
 
         # Add horizontal coordinate labels
-        lines.append("    " + "".join(str(x // 10) for x in range(width)))
+        lines.append("    " + "".join(str(x // 10) for x in range(x0, x1)))
 
-        lines.append("    " + "".join(str(x % 10) for x in range(width)))
+        lines.append("    " + "".join(str(x % 10) for x in range(x0, x1)))
 
         # Iterate over each row of the grid
-        for y in range(height):
+        for y in range(y0, y1):
 
             # Store symbols for current row
             row = []
 
             # Iterate over each column of the grid
-            for x in range(width):
+            for x in range(x0, x1):
 
                 # Get symbol representing current tile
                 symbol = self.get_tile_symbol(
@@ -172,3 +174,21 @@ class DungeonMapRenderer:
 
         # Return completed map as a single string
         return "\n".join(lines)
+
+    # Render Viewport
+    # Displays a bounded window around the player, retaining world coordinates.
+    # Params: game_state - GameState; size - int - Window side length
+    # Returns: str - Rendered viewport
+    def render_viewport(self, game_state, size=11):
+        if not game_state.is_map_created():
+            raise ValueError("Map does not exist!")
+        player = game_state.get_player_info()
+        if player is None:
+            return self.render_map(game_state)
+        width, height = game_state.get_grid_dimensions()
+        x, y = player.position
+        x0 = max(0, min(x - size // 2, width - size))
+        y0 = max(0, min(y - size // 2, height - size))
+        return self.render_map(
+            game_state, (x0, y0, min(width, x0 + size), min(height, y0 + size))
+        )

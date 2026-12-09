@@ -35,6 +35,7 @@ class TestTurnSynchronization(unittest.TestCase):
                 if self.gs.is_tile_passable(x, y) and not self.gs.is_grid_tile_occupied(
                     x, y
                 ):
+                    self.gs.set_game_grid_tile(x, y, "floor")
                     eid = self.gs.spawn_entity(x, y, kind)
                     if speed is not None:
                         self.gs.update_single_entity_stat(eid, "speed", speed)

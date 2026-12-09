@@ -1793,12 +1793,15 @@ class CLI:
         # Display run information
         print(f"Floor Reached: {floor_info.floor_number}")
         print(f"Final Turn: {turn_number}")
+        print(f"Turns Survived: {max(0, turn_number - 1)}")
+        print(f"Enemies Defeated: {self.game_state.get_enemies_defeated()}")
 
         print("-" * 40)
         print("Available options:")
         print("undo - Undo the previous turn")
         print("load <filename> - Load a saved game")
         print("new game <width> <height> <class> - Start a new run")
+        print("quit - Exit game")
         print("=" * 40)
         print()
 
