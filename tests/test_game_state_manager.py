@@ -424,7 +424,8 @@ class TestGameStateManager(unittest.TestCase):
         save_data = self.manager.memento_to_data(memento)
 
         self.assertEqual(
-            save_data["entities"][0]["state_manager"], {"state_name": "Defending"}
+            save_data["entities"][0]["state_manager"],
+            {"state_name": "Defending", "can_retreat": True},
         )
 
     # Test Memento To Data - Goblin Attacking
@@ -468,7 +469,8 @@ class TestGameStateManager(unittest.TestCase):
         save_data = self.manager.memento_to_data(memento)
 
         self.assertEqual(
-            save_data["entities"][0]["state_manager"], {"state_name": None}
+            save_data["entities"][0]["state_manager"],
+            {"state_name": None, "can_retreat": True},
         )
 
     # Test Memento To Data - Mage
@@ -479,7 +481,8 @@ class TestGameStateManager(unittest.TestCase):
         save_data = self.manager.memento_to_data(memento)
 
         self.assertEqual(
-            save_data["entities"][0]["state_manager"], {"state_name": None}
+            save_data["entities"][0]["state_manager"],
+            {"state_name": None, "can_retreat": True},
         )
 
     # Test Memento To Data - JSON Serialization

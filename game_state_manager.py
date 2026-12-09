@@ -377,7 +377,10 @@ class GameStateManager:
                     else base_memento.attack_type
                 ),
                 "temp_buffs": copy.deepcopy(base_memento.temp_buffs.data),
-                "state_manager": {"state_name": base_memento.state_manager.state_name},
+                "state_manager": {
+                    "state_name": base_memento.state_manager.state_name,
+                    "can_retreat": base_memento.state_manager.can_retreat,
+                },
             }
 
             # Convert equipped inventory mementos
@@ -526,7 +529,8 @@ class GameStateManager:
                             if entity_type in ("goblin", "skeleton", "ogre")
                             else None
                         ),
-                    )
+                    ),
+                    can_retreat=state_manager_data.get("can_retreat", True),
                 ),
             )
 

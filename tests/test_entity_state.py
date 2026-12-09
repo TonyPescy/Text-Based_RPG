@@ -34,8 +34,6 @@ from entity_state import (
     AttackingState,
     FleeingState,
     DETECTION_RANGE,
-    FLEE_HEALTH_THRESHOLD,
-    RECOVERED_HEALTH_THRESHOLD,
 )
 
 
@@ -351,9 +349,11 @@ class TestFleeingState(unittest.TestCase):
     def test_flee_from_player(self):
         result = self.state.update(self.context)
 
-        self.assertEqual(result, "Fleeing")
+        self.assertEqual(result, "Fleeing -> Attacking")
         self.context.move_away_from_target.assert_called_once_with(self.player)
-        self.context.transition_to.assert_not_called()
+        self.assertIsInstance(
+            self.context.transition_to.call_args.args[0], AttackingState
+        )
 
     # Test Failed Flee Movement
     def test_flee_movement_fails(self):
@@ -361,7 +361,7 @@ class TestFleeingState(unittest.TestCase):
 
         result = self.state.update(self.context)
 
-        self.assertEqual(result, "Fleeing")
+        self.assertEqual(result, "Fleeing -> Attacking")
         self.context.move_away_from_target.assert_called_once_with(self.player)
 
     # Test No Player Found
@@ -370,9 +370,11 @@ class TestFleeingState(unittest.TestCase):
 
         result = self.state.update(self.context)
 
-        self.assertEqual(result, "Fleeing")
+        self.assertEqual(result, "Fleeing -> Defending")
         self.context.move_away_from_target.assert_not_called()
-        self.context.transition_to.assert_not_called()
+        self.assertIsInstance(
+            self.context.transition_to.call_args.args[0], DefendingState
+        )
 
     # Test Recovered Health With No Player
     def test_recovered_no_player(self):
@@ -418,8 +420,10 @@ class TestFleeingState(unittest.TestCase):
 
         result = self.state.update(self.context)
 
-        self.assertEqual(result, "Fleeing")
-        self.context.transition_to.assert_not_called()
+        self.assertEqual(result, "Fleeing -> Attacking")
+        self.assertIsInstance(
+            self.context.transition_to.call_args.args[0], AttackingState
+        )
         self.context.move_away_from_target.assert_called_once_with(self.player)
 
     # Test Health Below Recovery Threshold
@@ -429,8 +433,10 @@ class TestFleeingState(unittest.TestCase):
 
         result = self.state.update(self.context)
 
-        self.assertEqual(result, "Fleeing")
-        self.context.transition_to.assert_not_called()
+        self.assertEqual(result, "Fleeing -> Attacking")
+        self.assertIsInstance(
+            self.context.transition_to.call_args.args[0], AttackingState
+        )
         self.context.move_away_from_target.assert_called_once_with(self.player)
 
     # Test Zero Maximum Health
@@ -439,8 +445,10 @@ class TestFleeingState(unittest.TestCase):
 
         result = self.state.update(self.context)
 
-        self.assertEqual(result, "Fleeing")
-        self.context.transition_to.assert_not_called()
+        self.assertEqual(result, "Fleeing -> Attacking")
+        self.assertIsInstance(
+            self.context.transition_to.call_args.args[0], AttackingState
+        )
 
     # Test Recovered At Detection Boundary
     def test_recovered_at_detection_boundary(self):
@@ -449,8 +457,10 @@ class TestFleeingState(unittest.TestCase):
 
         result = self.state.update(self.context)
 
-        self.assertEqual(result, "Fleeing")
-        self.context.transition_to.assert_not_called()
+        self.assertEqual(result, "Fleeing -> Attacking")
+        self.assertIsInstance(
+            self.context.transition_to.call_args.args[0], AttackingState
+        )
 
 
 # Test state decisions and action exclusivity
@@ -589,12 +599,15 @@ class TestStateBoundaries(unittest.TestCase):
                             not present or distance is None or distance > 8
                         )
                         result = FleeingState().update(context)
-                        if recovered:
+                        if recovered or not present:
                             self.assertEqual(result, "Fleeing -> Defending")
                             self.assert_transition(context, DefendingState)
                         else:
-                            self.assertEqual(result, "Fleeing")
-                            context.transition_to.assert_not_called()
+                            self.assertEqual(result, "Fleeing -> Attacking")
+                            self.assertIsInstance(
+                                context.transition_to.call_args.args[0], AttackingState
+                            )
+                            context.set_retreat_available.assert_called_once_with(False)
                             if present:
                                 context.move_away_from_target.assert_called_once_with(
                                     player
@@ -613,9 +626,11 @@ class TestStateBoundaries(unittest.TestCase):
                 )
                 self.assert_transition(context, FleeingState)
                 context, player = self.make_context(maximum=maximum)
-                self.assertEqual(FleeingState().update(context), "Fleeing")
+                self.assertEqual(FleeingState().update(context), "Fleeing -> Attacking")
                 context.move_away_from_target.assert_called_once_with(player)
-                context.transition_to.assert_not_called()
+                self.assertIsInstance(
+                    context.transition_to.call_args.args[0], AttackingState
+                )
 
     def test_lifecycle_hooks_do_not_perform_actions(self):
         for state in (DefendingState(), AttackingState(), FleeingState()):

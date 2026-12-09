@@ -20,7 +20,6 @@ import tempfile
 from pathlib import Path
 from contextlib import redirect_stdout
 from unittest.mock import patch
-
 from command_line_interface import CLI
 from dungeon_population_manager import DungeonPopulationManager
 
@@ -131,6 +130,8 @@ class TestRogueliteIntegration(unittest.TestCase):
         cli = self.world()
         gs = cli.game_state
         enemy = self.adjacent_enemy(cli)
+        gs.set_game_grid_tile(*gs.get_player_info().position, "Floor")
+        gs.set_game_grid_tile(*gs.get_entity_info_from_list(enemy).position, "Floor")
         self.command(cli, "tick")  # Enemy detects player.
         gs.update_single_entity_stat(1, "health", 1)
         before = self.snapshot(cli)
@@ -145,6 +146,40 @@ class TestRogueliteIntegration(unittest.TestCase):
         self.assertEqual(self.snapshot(cli), after)
         self.command(cli, "undo")
         self.assertFalse(gs.is_game_over())
+
+    def test_retreat_reengagement_and_persistence(self):
+        from entity import Entity
+        from game_state import GameState
+        from command_manager import CommandManager
+        from game_state_manager import GameStateManager
+
+        for kind in ("Goblin", "Skeleton"):
+            with self.subTest(kind=kind):
+                gs = GameState()
+                gs.create_grid(15, 15)
+                gs.spawn_entity(7, 7, "Warrior")
+                gs.spawn_entity(6, 7, kind)
+                enemy = gs.get_entity_from_list(2)
+                enemy.restore_state_manager(Entity.StateManagerMemento("Attacking"), gs)
+                gs.update_single_entity_stat(2, "health", 1)
+                self.assertEqual(enemy.update_entity_state(), "Attacking -> Fleeing")
+                self.assertEqual(enemy.update_entity_state(), "Fleeing -> Attacking")
+                self.assertFalse(enemy.create_state_manager_memento().can_retreat)
+                x, y = enemy.get_info().position
+                self.assertEqual(abs(x - 6) + abs(y - 7), enemy.get_info().speed)
+                cm, sm = CommandManager(), GameStateManager()
+                data = sm.memento_to_data(gs.create_memento(cm))
+                gs.restore(sm.data_to_memento(json.loads(json.dumps(data))), cm, sm)
+                enemy = gs.get_entity_from_list(2)
+                self.assertFalse(enemy.create_state_manager_memento().can_retreat)
+                for _ in range(10):
+                    result = enemy.update_entity_state()
+                    self.assertNotEqual(result, "Attacking -> Fleeing")
+                    if result == "Attacking -> Attack Made":
+                        break
+                self.assertEqual(result, "Attacking -> Attack Made")
+                self.assertTrue(enemy.create_state_manager_memento().can_retreat)
+                self.assertEqual(enemy.update_entity_state(), "Attacking -> Fleeing")
 
     def test_equipment_consumable_and_floor_transition(self):
         for player in ("Warrior", "Mage"):

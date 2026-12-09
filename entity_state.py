@@ -10,8 +10,8 @@ Filename: entity_state.py
 Purpose: Houses all generic state classes and methods.
 """
 
+# Imports
 from abc import ABC, abstractmethod
-from copy import deepcopy
 
 # Constants
 DETECTION_RANGE = 8  # Entities will detect players up to 8 tiles away
@@ -130,7 +130,7 @@ class AttackingState(EntityState):
         )
 
         # Transition to fleeing when health is low
-        if health_percentage < FLEE_HEALTH_THRESHOLD:
+        if health_percentage < FLEE_HEALTH_THRESHOLD and context.can_retreat():
             context.transition_to(FleeingState())
             return "Attacking -> Fleeing"
 
@@ -148,10 +148,13 @@ class AttackingState(EntityState):
         # Attack if target is within attack range
         if context.is_target_within_attack_range(player):
             context.attack_target(player.id)
+            context.set_retreat_available(True)
             return "Attacking -> Attack Made"
 
         # Target is unreachable or outside detection range
-        if movement_distance is None or movement_distance > DETECTION_RANGE:
+        if movement_distance is None or (
+            movement_distance > DETECTION_RANGE and context.can_retreat()
+        ):
             context.transition_to(DefendingState())
             return "Attacking -> Defending"
 
@@ -221,13 +224,14 @@ class FleeingState(EntityState):
 
         # No player found
         if player is None:
-            return "Fleeing"
+            context.transition_to(DefendingState())
+            return "Fleeing -> Defending"
 
-        # Move away from player
-        if context.move_away_from_target(player):
-            return "Fleeing"
-
-        return "Fleeing"
+        # Retreat once, even if no escape tile is available
+        context.move_away_from_target(player)
+        context.set_retreat_available(False)
+        context.transition_to(AttackingState())
+        return "Fleeing -> Attacking"
 
     # Exit
     # Performs cleanup when the entity leaves the fleeing state

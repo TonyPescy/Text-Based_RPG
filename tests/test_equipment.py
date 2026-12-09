@@ -28,7 +28,6 @@ from unittest.mock import patch
 from dataclasses import replace
 from copy import deepcopy
 import equipment
-import domain_library as dl
 from game_state import GameState
 
 
@@ -927,10 +926,10 @@ class TestEquipmentEdgeCases(unittest.TestCase):
                     if rarity == "Common":
                         self.assertEqual(rolled, {})
                         continue
-                    self.assertEqual(len(rolled), 2 + min(n, 3))
+                    self.assertEqual(len(rolled), 1 + min(n, 3))
                     self.assertNotIn("Defence", rolled)
                     self.assertEqual(rolled["Attack"], bound)
-                    self.assertEqual(rolled["Speed"], bound)
+                    self.assertNotIn("Speed", rolled)
                     self.assertTrue(set(rolled) <= set(equipment.ROLLABLE_STATS))
                     self.assertTrue(all(v == bound for v in rolled.values()))
 

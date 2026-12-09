@@ -1390,7 +1390,7 @@ class TestGameState(unittest.TestCase):
 
         result = self.game_state.get_flee_position(entity_info, target_info)
 
-        self.assertEqual(result, [2, 3])
+        self.assertIn(result, [[0, 0], [0, 6]])
 
     # Test get_flee_position - flee right
     def test_get_flee_position_right(self):
@@ -1408,7 +1408,7 @@ class TestGameState(unittest.TestCase):
 
         result = self.game_state.get_flee_position(entity_info, target_info)
 
-        self.assertEqual(result, [4, 3])
+        self.assertIn(result, [[6, 0], [6, 6]])
 
     # Test get_flee_position - flee upward
     def test_get_flee_position_up(self):
@@ -1422,7 +1422,7 @@ class TestGameState(unittest.TestCase):
 
         result = self.game_state.get_flee_position(entity_info, target_info)
 
-        self.assertEqual(result, [3, 4])
+        self.assertIn(result, [[0, 6], [6, 6]])
 
     # Test get_flee_position - flee downward
     def test_get_flee_position_down(self):
@@ -1436,7 +1436,7 @@ class TestGameState(unittest.TestCase):
 
         result = self.game_state.get_flee_position(entity_info, target_info)
 
-        self.assertEqual(result, [3, 2])
+        self.assertIn(result, [[0, 0], [6, 0]])
 
     # Test get_flee_position - surrounded by walls
     def test_get_flee_position_surrounded_by_walls(self):
@@ -1495,7 +1495,7 @@ class TestGameState(unittest.TestCase):
         result = self.game_state.get_flee_position(entity_info, target_info)
 
         # Both vertical directions increase distance
-        self.assertIn(result, [[3, 2], [3, 4]])
+        self.assertIn(result, [[0, 0], [0, 6]])
 
     # Test get_flee_position - does not move closer
     def test_get_flee_position_no_better_tile(self):
@@ -1527,7 +1527,7 @@ class TestGameState(unittest.TestCase):
 
         result = self.game_state.get_flee_position(entity_info, target_info)
 
-        self.assertEqual(result, [0, 1])
+        self.assertEqual(result, [0, 6])
 
     # Test get_shortest_path_between_entities - no grid
     def test_get_shortest_path_between_entities_no_grid(self):

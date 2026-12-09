@@ -757,6 +757,11 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
     - All Rarity drop rates should be considered - Especially due to increase values  for testing purposes.
 - Terminal size may detract from UI and gameplay experience.
 - Future Additions:
+    - [ ] Better Enemy AI
+        - [x] Fleeing cannot reactivate until unit has attacked the player again
+    - [ ] Game Balance
+        - [x] Player Speed Nerf > Block random speed buffs on equipment
+        - [ ] Enemies act as walls to block movement through them
     - [ ] Additional player classes
         - [ ] Rogue
         - [ ] War Caster

@@ -717,13 +717,19 @@ class Entity:
     @dataclass(frozen=True)
     class StateManagerMemento:
         state_name: str | None
+        can_retreat: bool = True
 
     # Create State Manager Memento
     # Saves the current behavioral state of the entity
     # Params: None
     # Returns: StateManagerMemento
     def create_state_manager_memento(self):
-        return Entity.StateManagerMemento(state_name=self.get_entity_state_name())
+        return Entity.StateManagerMemento(
+            state_name=self.get_entity_state_name(),
+            can_retreat=(
+                self.__state_manager.can_retreat() if self.__state_manager else True
+            ),
+        )
 
     # Restore State Manager
     # Restores the entity's behavioral state
@@ -762,6 +768,7 @@ class Entity:
             state,
             restoring=True,
         )
+        self.__state_manager.set_retreat_available(memento.can_retreat)
 
     # Initialize Entity State Manager
     # Creates appropriate state manager for enemy entities

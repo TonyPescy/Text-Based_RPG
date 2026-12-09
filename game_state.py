@@ -12,6 +12,7 @@ Purpose: Record game state stats and house all functions and methods used by the
 
 # Imports
 from dataclasses import dataclass
+from collections import deque
 from action_log import ActionLog
 from grid import Grid
 from equipment import Consumable
@@ -1223,7 +1224,7 @@ class GameState:
         )
 
     # Get Flee Position
-    # Finds a neighboring tile that increases distance from a target
+    # Finds the farthest reachable tile from a target within movement speed
     # Params: entity_info - EntityInfo - fleeing entity
     #         target_info - EntityInfo - threatening entity
     # Returns: position - list/None - best escape position
@@ -1232,32 +1233,29 @@ class GameState:
         if self.__grid is None:
             return None
 
-        # Get neighboring tiles
-        neighbors = self.__grid.get_neighbors(entity_info.position)
-
-        # Current distance from player
-        current_distance = abs(entity_info.position[0] - target_info.position[0]) + abs(
-            entity_info.position[1] - target_info.position[1]
-        )
-
+        # Search reachable, unoccupied tiles within effective movement speed
+        start = tuple(entity_info.position)
+        target = target_info.position
+        speed = max(0, int(entity_info.speed))
+        queue = deque([(start, 0)])
+        visited = {start}
         best_position = None
-        best_distance = current_distance
+        best_distance = abs(start[0] - target[0]) + abs(start[1] - target[1])
 
-        # Check each neighboring tile
-        for x, y in neighbors:
-            # Skip occupied tiles
-            if self.__grid.is_occupied(x, y):
+        while queue:
+            position, steps = queue.popleft()
+            if steps >= speed:
                 continue
-
-            # Calculate distance from player
-            distance = abs(x - target_info.position[0]) + abs(
-                y - target_info.position[1]
-            )
-
-            # Check if tile increases distance
-            if distance > best_distance:
-                best_distance = distance
-                best_position = [x, y]
+            for x, y in self.__grid.get_neighbors(position):
+                neighbor = (x, y)
+                if neighbor in visited or self.__grid.is_occupied(x, y):
+                    continue
+                visited.add(neighbor)
+                queue.append((neighbor, steps + 1))
+                distance = abs(x - target[0]) + abs(y - target[1])
+                if distance > best_distance:
+                    best_distance = distance
+                    best_position = [x, y]
 
         return best_position
 

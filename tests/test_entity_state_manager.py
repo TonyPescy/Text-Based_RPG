@@ -887,7 +887,7 @@ class TestEntityStateManager(unittest.TestCase):
         allowed = {
             "Defending": ("Attacking", "Fleeing"),
             "Attacking": ("Defending", "Fleeing"),
-            "Fleeing": ("Defending",),
+            "Fleeing": ("Defending", "Attacking"),
         }
         for start, destinations in allowed.items():
             for destination in destinations:
@@ -905,7 +905,7 @@ class TestEntityStateManager(unittest.TestCase):
         allowed = {
             "Defending": {"Attacking", "Fleeing"},
             "Attacking": {"Defending", "Fleeing"},
-            "Fleeing": {"Defending"},
+            "Fleeing": {"Defending", "Attacking"},
         }
         for start in all_states:
             for destination in all_states:
@@ -1035,7 +1035,7 @@ class TestEntityStateManager(unittest.TestCase):
 
     def test_restore_previous_state_bypasses_transition_table(self):
         current = self.mock_state("Fleeing")
-        previous = self.mock_state("Attacking")
+        previous = self.mock_state("Fleeing")
         manager = EntityStateManager(
             self.entity, self.game_state, current, restoring=True
         )
@@ -1130,7 +1130,7 @@ class TestEntityStateManager(unittest.TestCase):
         manager, game, enemy, player = self.make_world(player_position=(2, 2))
         self.assertTrue(manager.move_away_from_target(player.get_info()))
         x, y = enemy.get_info().position
-        self.assertEqual(abs(x - 1) + abs(y - 2), 1)
+        self.assertEqual(abs(x - 1) + abs(y - 2), 5)
         self.assertGreater(abs(x - 2) + abs(y - 2), 1)
         for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
             if 0 <= nx < 7 and 0 <= ny < 7 and not game.is_grid_tile_occupied(nx, ny):

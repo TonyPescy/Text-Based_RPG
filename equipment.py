@@ -62,7 +62,6 @@ RARITY_CONFIG = {
 ROLLABLE_STATS = (
     "Attack",
     "Defence",
-    "Speed",
     "Spell_power",
     "Mana",
     "Health",
@@ -95,8 +94,8 @@ def roll_equipment_effects(base_effects, rarity):
     # Roll bonuses for existing positive effects
     for stat, effect in base_effects.items():
 
-        # Do not increase negative effects
-        if str(effect).startswith("-"):
+        # Do not increase negative effects or Speed
+        if stat == "Speed" or str(effect).startswith("-"):
             continue
 
         rolled_effects[stat] = rand.randint(

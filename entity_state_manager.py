@@ -29,7 +29,7 @@ class EntityStateManager:
     VALID_TRANSITIONS = {
         "Defending": ("Attacking", "Fleeing"),
         "Attacking": ("Defending", "Fleeing"),
-        "Fleeing": ("Defending",),
+        "Fleeing": ("Defending", "Attacking"),
     }
 
     # Initialize
@@ -46,10 +46,27 @@ class EntityStateManager:
         self.__entity = entity
         self.__game_state = game_state
         self.__current_state = initial_state
+        self.__can_retreat = True
 
         # Only enter state during normal initialization
         if not restoring:
             self.__current_state.enter(self)
+
+    # Can Retreat
+    # Checks whether the enemy can retreat again
+    # Params: None
+    # Returns: bool
+    def can_retreat(self):
+        return self.__can_retreat
+
+    # Set Retreat Available
+    # Updates retreat availability after fleeing or attacking
+    # Params: available - bool - retreat availability
+    # Returns: None
+    def set_retreat_available(self, available):
+        if type(available) is not bool:
+            raise ValueError("Invalid retreat availability!")
+        self.__can_retreat = available
 
     # Transition To
     # Transitions the entity from its current state to a new state
@@ -228,7 +245,7 @@ class EntityStateManager:
         return True
 
     # Move Away From Target
-    # Moves the entity one tile away from the target
+    # Moves the entity up to its effective speed away from the target
     # Uses GameState to find the best available escape position
     # Params: target_info - EntityInfo - threatening entity information
     # Returns: bool - True if movement was successful, False otherwise
