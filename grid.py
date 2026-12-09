@@ -688,7 +688,7 @@ class Tile:
                     t_type.value,
                     True,
                     [],
-                    {"Defence": "+5", "Speed": "-1"},
+                    {"Defence": "+5", "Speed": "-2"},
                 )
 
             # Invalid tile type

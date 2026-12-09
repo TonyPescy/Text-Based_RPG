@@ -1,6 +1,6 @@
 # Text-Based_RPG
 ## Description
-A single-player, text-based roguelite RPG where the player explores procedurally generated dungeons, fights enemies, collected randomized equipment, and progressively through progressively harder dungeon floors.
+A single-player, text-based roguelite RPG where the player explores procedurally generated dungeons, fights enemies, collected randomized equipment, and move through progressively harder dungeon floors.
 
 This game is played through a Command Line Interface (CLI) with a dynamic ASCII dashboard. The project utilizes many object-oreinted design principles and patterns, including encapsulation, polymorphism, the single responsibility principle, command patterns, memento pattern, and the state pattern.
 
@@ -122,7 +122,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 | Health         | 150 |
 | Attack      |  20    |
 | Defence      | 1 |
-| Speed        | 2 |
+| Speed        | 3 |
 | Attack Type | Melee |
 | Item Drop Chance| 70 |
 
@@ -655,7 +655,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### Game State Manager
 - Gathers all immutable read-only mementos that are required for saving, Game State, Entities within active entity list, active Equipment Grid, and Tiles, by using their classes create_memento methods. Then utilizes JSON to save them to a file that will be used to load them.
 - Handles loading mementos from files and uses the respective class method, restore, to restore to a game-ready object.
-- Classes that have stats that change such as entity, grid, and game state will need the momentos created, other than that new instances will be created for static valued instances (Example: Items will always have the same stat so they will be recreated when loading a save). These static instances can be created from their name so where they are saved will just be a name to recreate them.
+- Classes that have stats that change such as entity, grid, and game state will need the momentos created.
 - Cleans and validates save data before calling restore functions to ensure game state is restored correctly and completely.
 - Handles loading and saving from files as well as conversion to JSON from mementos. Calls other classes to create and to restore their own memento to follow Single Responsibility Principle.
 
@@ -757,21 +757,24 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
     - All Rarity drop rates should be considered - Especially due to increase values  for testing purposes.
 - Terminal size may detract from UI and gameplay experience.
 - Future Additions:
-    - [] Additional player classes
-    - [] Additional enemy types 
-        - [] Casters
-        - [] Martials
-    - [] Additional equipment
-        - [] Consumables
-        - [] Standard Equipment
-    - [] Additional spells
-        - [] Support
-        - [] Effect
-        - [] Offensive
-    - [] Additional terrain
-    - [] Weather/Environmental conditions
-    - [] Multiplayer gameplay
-        - [] Same terminal/device
-        - [] Different terminals/devices via piping
+    - [ ] Additional player classes
+        - [ ] Rogue
+        - [ ] War Caster
+        - [ ] Archer > Player Ranged attacker >> Player attack overhaul needed
+    - [ ] Additional enemy types 
+        - [ ] Casters
+        - [ ] Martials
+    - [ ] Additional equipment
+        - [ ] Consumables
+        - [ ] Standard Equipment
+    - [ ] Additional spells
+        - [ ] Support
+        - [ ] Effect
+        - [ ] Offensive
+    - [ ] Additional terrain
+    - [ ] Weather/Environmental conditions
+    - [ ] Multiplayer gameplay > Entity Overhaul Needed
+        - [ ] Same terminal/device
+        - [ ] Different terminals/devices via piping
 
 [Table of Contents](#table-of-contents)

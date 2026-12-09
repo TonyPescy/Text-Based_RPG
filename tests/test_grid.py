@@ -401,7 +401,7 @@ class TestGrid(unittest.TestCase):
             tile,
             "Forest",
             True,
-            {"Defence": "+5", "Speed": "-1"},
+            {"Defence": "+5", "Speed": "-2"},
         )
 
     # Tests for create_tile with invalid tile type
