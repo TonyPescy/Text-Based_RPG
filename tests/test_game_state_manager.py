@@ -79,12 +79,15 @@ class TestGameStateManager(unittest.TestCase):
             "game_state": {
                 "turn_number": 1,
                 "entity_ids_issued": 1,
+                "item_ids_issued": 0,
+                "is_saved": True,
                 "map_created": False,
             },
             "command_manager": {
                 "undo_history": [],
                 "redo_history": [],
             },
+            "dungeon_floor": None,
             "grid": None,
             "entities": [],
         }
@@ -119,6 +122,7 @@ class TestGameStateManager(unittest.TestCase):
             grid_memento=None,
             entity_mementos=(),
             entity_ids_issued=1,
+            item_ids_issued=0,
             map_created=False,
             turn_number=1,
             is_saved=True,
@@ -969,6 +973,7 @@ class TestGameStateManager(unittest.TestCase):
     # Test Equipment Memento Round Trip
     def test_equipment_memento_round_trip(self):
         original = equipment.EquipmentMemento(
+            item_id=1,
             name="IronSword",
             slot="Weapon",
             rarity="Rare",
@@ -984,6 +989,7 @@ class TestGameStateManager(unittest.TestCase):
     # Test Consumable Memento Round Trip
     def test_consumable_memento_round_trip(self):
         base = equipment.EquipmentMemento(
+            item_id=1,
             name="TurtleMasterPotion",
             slot="Consumable",
             rarity="Common",
@@ -1012,6 +1018,7 @@ class TestGameStateManager(unittest.TestCase):
     # Test Equipment Memento JSON Serialization
     def test_equipment_memento_json_serializable(self):
         memento = equipment.EquipmentMemento(
+            item_id=1,
             name="IronSword",
             slot="Weapon",
             rarity="Rare",
@@ -1026,12 +1033,13 @@ class TestGameStateManager(unittest.TestCase):
 
     # Equipment and Consumable Serialization Helpers
     def create_item_memento(self, name="IronSword", rarity="Rare", rolled_effects=None):
-        item = equipment.create_equipment(name)
+        item = equipment.create_equipment(name, 1)
         self.assertIsNotNone(item)
         original = item.create_memento()
         if rolled_effects is None:
             rolled_effects = (("Attack", 6), ("Speed", 2))
         base = equipment.EquipmentMemento(
+            item_id=1,
             name=(
                 original.name
                 if isinstance(original, equipment.EquipmentMemento)
@@ -1062,7 +1070,7 @@ class TestGameStateManager(unittest.TestCase):
         data = self.manager.equipment_memento_to_data(original)
         self.assertEqual(data["name"], "IronSword")
         self.assertEqual(data["rarity"], "Rare")
-        self.assertEqual(data["rolled_effects"], {"Attack": 6, "Speed": 2})
+        self.assertEqual(dict(data["rolled_effects"]), {"Attack": 6, "Speed": 2})
         self.assertEqual(data["item_type"], "Equipment")
         self.assertEqual(data["slot"], "Weapon")
 
@@ -1080,10 +1088,12 @@ class TestGameStateManager(unittest.TestCase):
         )
 
     def test_equipment_memento_to_data_none(self):
-        self.assertIsNone(self.manager.equipment_memento_to_data(None))
+        with self.assertRaises(TypeError):
+            self.manager.equipment_memento_to_data(None)
 
     def test_data_to_equipment_memento_none(self):
-        self.assertIsNone(self.manager.data_to_equipment_memento(None))
+        with self.assertRaises(TypeError):
+            self.manager.data_to_equipment_memento(None)
 
     def test_equipment_memento_to_data_rejects_invalid_type(self):
         with self.assertRaises(TypeError):
@@ -1104,10 +1114,14 @@ class TestGameStateManager(unittest.TestCase):
         self.assertEqual(data["rarity"], "Rare")
         self.assertEqual(data["slot"], "Consumable")
         self.assertEqual(data["duration"], 5)
-        self.assertEqual(data["instant_effects"]["Percent_modifiers"]["Health"], "10")
-        self.assertEqual(data["over_time_effects"]["Flat_modifiers"]["Speed"], "-3")
         self.assertEqual(
-            data["over_time_effects"]["Percent_modifiers"]["Defence"], "20"
+            dict(dict(data["instant_effects"])["Percent_modifiers"])["Health"], "10"
+        )
+        self.assertEqual(
+            dict(dict(data["over_time_effects"])["Flat_modifiers"])["Speed"], "-3"
+        )
+        self.assertEqual(
+            dict(dict(data["over_time_effects"])["Percent_modifiers"])["Defence"], "20"
         )
 
     def test_consumable_memento_json_round_trip_with_timed_effects(self):
@@ -1129,13 +1143,13 @@ class TestGameStateManager(unittest.TestCase):
         original = self.create_item_memento()
         before = original.rolled_effects
         data = self.manager.equipment_memento_to_data(original)
-        data["rolled_effects"]["Attack"] = 999
+        data["rolled_effects"] = (("Attack", 999),)
         self.assertEqual(original.rolled_effects, before)
 
     def test_consumable_serialization_does_not_modify_original_memento(self):
         original = self.create_item_memento("TurtleMasterPotion", "Rare", ())
         data = self.manager.equipment_memento_to_data(original)
-        data["instant_effects"]["Percent_modifiers"]["Health"] = "999"
+        data["instant_effects"] = (("Percent_modifiers", (("Health", "999"),)),)
         self.assertEqual(
             dict(dict(original.instant_effects)["Percent_modifiers"])["Health"],
             "10",
@@ -1147,8 +1161,8 @@ class TestGameStateManager(unittest.TestCase):
         game_state.create_grid(5, 5)
         entity_id = game_state.spawn_entity(1, 1, "warrior")
         entity = game_state.get_entity_from_list(entity_id)
-        entity.add_item_to_backpack(equipment.create_equipment("TurtleMasterPotion"))
-        entity.add_item_to_backpack(equipment.create_equipment("IronSword"))
+        entity.add_item_to_backpack(equipment.create_equipment("TurtleMasterPotion", 1))
+        entity.add_item_to_backpack(equipment.create_equipment("IronSword", 2))
         save_data = self.manager.memento_to_data(
             game_state.create_memento(self.command_manager)
         )
@@ -1164,7 +1178,7 @@ class TestGameStateManager(unittest.TestCase):
         game_state.create_grid(5, 5)
         entity_id = game_state.spawn_entity(1, 1, "warrior")
         entity = game_state.get_entity_from_list(entity_id)
-        entity.add_item_to_backpack(equipment.create_equipment("TurtleMasterPotion"))
+        entity.add_item_to_backpack(equipment.create_equipment("TurtleMasterPotion", 1))
         original = game_state.create_memento(self.command_manager)
         data = json.loads(json.dumps(self.manager.memento_to_data(original)))
         restored = self.manager.data_to_memento(data)
@@ -1172,6 +1186,99 @@ class TestGameStateManager(unittest.TestCase):
             restored.entity_mementos[0].backpack.items,
             original.entity_mementos[0].backpack.items,
         )
+
+    def snapshot_data(self, game, commands):
+        return json.loads(
+            json.dumps(self.manager.memento_to_data(game.create_memento(commands)))
+        )
+
+    def test_fresh_dungeon_file_roundtrip(self):
+        for player_type in ("warrior", "mage"):
+            with self.subTest(player_type=player_type):
+                game = GameState()
+                commands = CommandManager()
+                game.create_new_game(12, 12, player_type)
+                game.move_entity(1, *game.get_current_floor_info().exit)
+                game.advance_floor()
+                for name in ("IronSword", "IronSword", "TurtleMasterPotion"):
+                    game.add_item_to_backpack(1, game.create_item(name, "Rare"))
+                with patch.object(
+                    self.manager, "create_filepath", return_value=self.file_path
+                ):
+                    self.manager.save_game(game, "test", commands)
+                    fresh = GameState()
+                    fresh_commands = CommandManager()
+                    self.manager.load_game(fresh, "test", fresh_commands)
+                self.assertEqual(
+                    self.snapshot_data(game, commands),
+                    self.snapshot_data(fresh, fresh_commands),
+                )
+                self.assertEqual(fresh.get_current_floor_info().floor_number, 2)
+                self.assertIsNot(
+                    game.get_entity_from_list(1), fresh.get_entity_from_list(1)
+                )
+
+    def test_missing_required_fields(self):
+        for section in (None, "game_state", "command_manager"):
+            baseline = self.create_empty_save_data()
+            fields = baseline if section is None else baseline[section]
+            for field in fields:
+                with self.subTest(section=section, field=field):
+                    data = self.create_empty_save_data()
+                    del (data if section is None else data[section])[field]
+                    with self.assertRaises(ValueError):
+                        self.manager.validate_save_data(data)
+
+    def test_invalid_counter_boundaries(self):
+        for field, minimum in (
+            ("turn_number", 1),
+            ("entity_ids_issued", 1),
+            ("item_ids_issued", 0),
+        ):
+            for value in (minimum - 1, -10, True, False, 1.5, "1", None):
+                with self.subTest(field=field, value=value):
+                    data = self.create_empty_save_data()
+                    data["game_state"][field] = value
+                    with self.assertRaises(ValueError):
+                        self.manager.validate_save_data(data)
+
+    def test_invalid_item_ids_across_containers(self):
+        game = GameState()
+        game.create_grid(5, 5)
+        game.spawn_entity(1, 1, "warrior")
+        game.add_item_to_backpack(1, game.create_item("IronSword"))
+        game.spawn_loot(2, 2, "IronSword")
+        for value in (0, -1, True, "2", 3, 1):
+            with self.subTest(value=value):
+                data = self.snapshot_data(game, self.command_manager)
+                data["grid"]["tiles"][2][2]["items"][0]["item_id"] = value
+                with self.assertRaises(ValueError):
+                    self.manager.validate_save_data(data)
+
+    def test_failed_load_preserves_existing_game(self):
+        game = GameState()
+        game.create_grid(5, 5)
+        game.spawn_entity(1, 1, "mage")
+        before = self.snapshot_data(game, self.command_manager)
+        for content in ("{", "[]", "{}"):
+            with self.subTest(content=content):
+                with open(self.file_path, "w", encoding="utf-8") as stream:
+                    stream.write(content)
+                with patch.object(
+                    self.manager, "create_filepath", return_value=self.file_path
+                ):
+                    with self.assertRaises(ValueError):
+                        self.manager.load_game(game, "test", self.command_manager)
+                self.assertEqual(before, self.snapshot_data(game, self.command_manager))
+
+    def test_atomic_write_failure_preserves_previous_file(self):
+        data = self.create_empty_save_data()
+        self.manager.write_save_file(data, self.file_path)
+        with patch("game_state_manager.os.replace", side_effect=OSError("failed")):
+            with self.assertRaises(OSError):
+                self.manager.write_save_file({"replacement": True}, self.file_path)
+        self.assertEqual(self.manager.read_save_file(self.file_path), data)
+        self.assertEqual(os.listdir(self.temp_directory.name), ["test_save.json"])
 
 
 if __name__ == "__main__":

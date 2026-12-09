@@ -27,11 +27,19 @@ import unittest
 from unittest.mock import MagicMock
 from entity_state_manager import EntityStateManager
 from entity_state import DefendingState, AttackingState, FleeingState
-from domain_library import AttackTypes
+from domain_library import AttackTypes, MELEE_RANGE, RANGED_RANGE
+from game_state import GameState
+from ogre_state import OgreDefendingState, OgreAttackingState, RagingState
 
 
 # Class for testing entity state manager
 class TestEntityStateManager(unittest.TestCase):
+
+    def mock_state(self, name="Defending"):
+        state = EntityStateManager.create_state(name)
+        for hook in ("enter", "exit", "update"):
+            setattr(state, hook, MagicMock())
+        return state
 
     def setUp(self):
         self.entity = MagicMock()
@@ -91,8 +99,7 @@ class TestEntityStateManager(unittest.TestCase):
         self.assertEqual(self.manager.get_current_state_name(), "Attacking")
 
     def test_update(self):
-        mock_state = MagicMock()
-        mock_state.get_name.return_value = "Defending"
+        mock_state = self.mock_state("Defending")
 
         manager = EntityStateManager(None, None, mock_state)
 
@@ -103,11 +110,9 @@ class TestEntityStateManager(unittest.TestCase):
     # Test State Lifecycle
     # Verifies that enter and exit are called during state transitions
     def test_state_lifecycle(self):
-        old_state = MagicMock()
-        old_state.get_name.return_value = "Defending"
+        old_state = self.mock_state("Defending")
 
-        new_state = MagicMock()
-        new_state.get_name.return_value = "Attacking"
+        new_state = self.mock_state("Attacking")
 
         # Create manager using the entity and game state from setUp
         manager = EntityStateManager(self.entity, self.game_state, old_state)
@@ -131,8 +136,11 @@ class TestEntityStateManager(unittest.TestCase):
         if position is None:
             position = [1, 2]
 
-        # Create mock GameState
+        # Model range checks explicitly rather than relying on mock truthiness.
         game_state = MagicMock()
+        game_state.is_within_range.side_effect = (
+            lambda x, y, tx, ty, r: abs(x - tx) + abs(y - ty) <= r
+        )
 
         # Create mock entity information
         entity_info = MagicMock()
@@ -821,13 +829,13 @@ class TestEntityStateManager(unittest.TestCase):
 
     # Verify normal initialization enters the state once
     def test_initialization_enters_state_once(self):
-        state = MagicMock()
+        state = self.mock_state()
         manager = EntityStateManager(MagicMock(), MagicMock(), state)
         state.enter.assert_called_once_with(manager)
 
     # Verify restoration does not reapply state entry effects
     def test_restoring_skips_state_enter(self):
-        state = MagicMock()
+        state = self.mock_state()
         manager = EntityStateManager(MagicMock(), MagicMock(), state, restoring=True)
         state.enter.assert_not_called()
         self.assertIs(manager.get_current_state(), state)
@@ -835,8 +843,10 @@ class TestEntityStateManager(unittest.TestCase):
     # Verify manager exposes the same entity and game state
     def test_get_entity_and_game_state(self):
         entity = MagicMock()
-        game_state = MagicMock()
-        manager = EntityStateManager(entity, game_state, MagicMock(), restoring=True)
+        game_state = self.mock_state()
+        manager = EntityStateManager(
+            entity, game_state, self.mock_state(), restoring=True
+        )
         self.assertIs(manager.get_entity(), entity)
         self.assertIs(manager.get_game_state(), game_state)
 
@@ -845,7 +855,9 @@ class TestEntityStateManager(unittest.TestCase):
         entity = MagicMock()
         info = object()
         entity.get_info.return_value = info
-        manager = EntityStateManager(entity, MagicMock(), MagicMock(), restoring=True)
+        manager = EntityStateManager(
+            entity, MagicMock(), self.mock_state(), restoring=True
+        )
         self.assertIs(manager.get_entity_info(), info)
         entity.get_info.assert_called_once_with()
 
@@ -856,13 +868,15 @@ class TestEntityStateManager(unittest.TestCase):
         info = entity.get_info.return_value
         player = object()
         game_state.get_nearest_player.return_value = player
-        manager = EntityStateManager(entity, game_state, MagicMock(), restoring=True)
+        manager = EntityStateManager(
+            entity, game_state, self.mock_state(), restoring=True
+        )
         self.assertIs(manager.get_nearest_player(), player)
         game_state.get_nearest_player.assert_called_once_with(info)
 
     # Verify update returns the current state's result
     def test_update_returns_state_result(self):
-        state = MagicMock()
+        state = self.mock_state()
         state.update.return_value = "attacked"
         manager = EntityStateManager(MagicMock(), MagicMock(), state, restoring=True)
         self.assertEqual(manager.update(), "attacked")
@@ -871,18 +885,15 @@ class TestEntityStateManager(unittest.TestCase):
     # Verify every allowed transition in the transition table
     def test_all_allowed_transitions(self):
         allowed = {
-            "Defending": ("Attacking", "Raging", "Fleeing"),
-            "Attacking": ("Defending", "Fleeing", "Raging"),
+            "Defending": ("Attacking", "Fleeing"),
+            "Attacking": ("Defending", "Fleeing"),
             "Fleeing": ("Defending",),
-            "Raging": ("Attacking", "Defending"),
         }
         for start, destinations in allowed.items():
             for destination in destinations:
                 with self.subTest(start=start, destination=destination):
-                    current = MagicMock()
-                    current.get_name.return_value = start
-                    next_state = MagicMock()
-                    next_state.get_name.return_value = destination
+                    current = self.mock_state(start)
+                    next_state = self.mock_state(destination)
                     manager = EntityStateManager(
                         MagicMock(), MagicMock(), current, restoring=True
                     )
@@ -890,22 +901,19 @@ class TestEntityStateManager(unittest.TestCase):
 
     # Verify disallowed and same-state transitions
     def test_disallowed_and_same_state_transitions(self):
-        all_states = ("Defending", "Attacking", "Fleeing", "Raging")
+        all_states = ("Defending", "Attacking", "Fleeing")
         allowed = {
-            "Defending": {"Attacking", "Raging", "Fleeing"},
-            "Attacking": {"Defending", "Fleeing", "Raging"},
+            "Defending": {"Attacking", "Fleeing"},
+            "Attacking": {"Defending", "Fleeing"},
             "Fleeing": {"Defending"},
-            "Raging": {"Attacking", "Defending"},
         }
         for start in all_states:
             for destination in all_states:
                 if destination in allowed[start]:
                     continue
                 with self.subTest(start=start, destination=destination):
-                    current = MagicMock()
-                    current.get_name.return_value = start
-                    next_state = MagicMock()
-                    next_state.get_name.return_value = destination
+                    current = self.mock_state(start)
+                    next_state = self.mock_state(destination)
                     manager = EntityStateManager(
                         MagicMock(), MagicMock(), current, restoring=True
                     )
@@ -921,41 +929,21 @@ class TestEntityStateManager(unittest.TestCase):
         from unittest.mock import Mock, call
 
         events = Mock()
-        current = MagicMock()
-        current.get_name.return_value = "Defending"
+        current = self.mock_state("Defending")
         current.exit.side_effect = lambda manager: events.exit(manager)
-        next_state = MagicMock()
-        next_state.get_name.return_value = "Attacking"
+        next_state = self.mock_state("Attacking")
         next_state.enter.side_effect = lambda manager: events.enter(manager)
         manager = EntityStateManager(MagicMock(), MagicMock(), current, restoring=True)
         manager.transition_to(next_state)
         self.assertEqual(events.mock_calls, [call.exit(manager), call.enter(manager)])
         self.assertIs(manager.get_current_state(), next_state)
 
-    # Verify Ogre entities cannot flee even from an otherwise valid state
-    def test_ogre_cannot_transition_to_fleeing(self):
-        entity = MagicMock()
-        entity.get_info.return_value.e_type = "OgRe"
-        current = MagicMock()
-        current.get_name.return_value = "Attacking"
-        fleeing = MagicMock()
-        fleeing.get_name.return_value = "Fleeing"
-        manager = EntityStateManager(entity, MagicMock(), current, restoring=True)
-        self.assertTrue(manager.is_valid_transition(fleeing))
-        with self.assertRaisesRegex(ValueError, "Ogres cannot enter the Fleeing state"):
-            manager.transition_to(fleeing)
-        current.exit.assert_not_called()
-        fleeing.enter.assert_not_called()
-        self.assertIs(manager.get_current_state(), current)
-
     # Verify non-Ogres can flee from Attacking
     def test_non_ogre_can_transition_to_fleeing(self):
         entity = MagicMock()
         entity.get_info.return_value.e_type = "Goblin"
-        current = MagicMock()
-        current.get_name.return_value = "Attacking"
-        fleeing = MagicMock()
-        fleeing.get_name.return_value = "Fleeing"
+        current = self.mock_state("Attacking")
+        fleeing = self.mock_state("Fleeing")
         manager = EntityStateManager(entity, MagicMock(), current, restoring=True)
         manager.transition_to(fleeing)
         current.exit.assert_called_once_with(manager)
@@ -1012,3 +1000,140 @@ class TestEntityStateManager(unittest.TestCase):
         self.assertFalse(manager.move_away_from_target(target))
         game_state.get_flee_position.assert_called_once_with(info, target)
         game_state.move_entity.assert_not_called()
+
+    def test_factory_creates_independent_states(self):
+        for name, cls in (
+            ("Defending", DefendingState),
+            ("Attacking", AttackingState),
+            ("Fleeing", FleeingState),
+        ):
+            with self.subTest(name=name):
+                first = EntityStateManager.create_state(name)
+                self.assertIs(type(first), cls)
+                self.assertIsNot(first, EntityStateManager.create_state(name))
+        for name in ("", "defending", "Unknown", "Raging", None):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                EntityStateManager.create_state(name)
+
+    def test_foreign_states_rejected_without_lifecycle_calls(self):
+        for cls in (OgreDefendingState, OgreAttackingState, RagingState):
+            with self.subTest(cls=cls):
+                state = cls()
+                state.enter = MagicMock()
+                current = self.manager.get_current_state()
+                with self.assertRaisesRegex(ValueError, "Invalid initial entity state"):
+                    EntityStateManager(self.entity, self.game_state, state)
+                self.assertFalse(self.manager.is_valid_transition(state))
+                with self.assertRaisesRegex(ValueError, "Invalid state transition"):
+                    self.manager.transition_to(state)
+                with self.assertRaisesRegex(
+                    ValueError, "Invalid previous entity state"
+                ):
+                    self.manager.restore_previous_state(state)
+                self.assertIs(self.manager.get_current_state(), current)
+                state.enter.assert_not_called()
+
+    def test_restore_previous_state_bypasses_transition_table(self):
+        current = self.mock_state("Fleeing")
+        previous = self.mock_state("Attacking")
+        manager = EntityStateManager(
+            self.entity, self.game_state, current, restoring=True
+        )
+        self.assertFalse(manager.is_valid_transition(previous))
+        manager.restore_previous_state(previous)
+        current.exit.assert_called_once_with(manager)
+        previous.enter.assert_called_once_with(manager)
+        self.assertIs(manager.get_current_state(), previous)
+
+    def test_attack_range_delegation(self):
+        for attack_type, distance in (
+            (AttackTypes.MELEE, MELEE_RANGE),
+            (AttackTypes.RANGED, RANGED_RANGE),
+        ):
+            for result in (True, False):
+                with self.subTest(attack_type=attack_type, result=result):
+                    manager, game, _ = self.create_test_manager(attack_type=attack_type)
+                    target = MagicMock(position=(4, 5))
+                    game.is_within_range.side_effect = None
+                    game.is_within_range.return_value = result
+                    self.assertIs(manager.is_target_within_attack_range(target), result)
+                    game.is_within_range.assert_called_once_with(1, 2, 4, 5, distance)
+
+    def test_flee_speed_boundary(self):
+        for speed in (-1, 0, 0.99, 1, 1.01, 10):
+            with self.subTest(speed=speed):
+                manager, game, info = self.create_test_manager(speed=speed)
+                target = MagicMock()
+                game.get_flee_position.return_value = (0, 2)
+                self.assertEqual(manager.move_away_from_target(target), speed >= 1)
+                if speed < 1:
+                    game.get_flee_position.assert_not_called()
+                    game.move_entity.assert_not_called()
+                else:
+                    game.get_flee_position.assert_called_once_with(info, target)
+                    game.move_entity.assert_called_once_with(1, 0, 2)
+
+    def make_world(
+        self, enemy_type="Goblin", enemy_position=(1, 2), player_position=(5, 2)
+    ):
+        game = GameState()
+        game.create_grid(7, 7)
+        game.spawn_entity(*player_position, "Warrior")
+        game.spawn_entity(*enemy_position, enemy_type)
+        player = game.get_entity_from_list(1)
+        enemy = game.get_entity_from_list(2)
+        return EntityStateManager(enemy, game, DefendingState()), game, enemy, player
+
+    def test_real_world_attack_and_occupancy(self):
+        manager, game, enemy, player = self.make_world(player_position=(2, 2))
+        self.assertTrue(manager.is_target_within_attack_range(player.get_info()))
+        before = player.get_info().health
+        damage = manager.attack_target(1)
+        self.assertGreater(damage, 0)
+        self.assertEqual(player.get_info().health, before - damage)
+        self.assertEqual(enemy.get_info().position, (1, 2))
+        self.assertTrue(game.is_grid_tile_occupied(1, 2))
+
+    def test_real_world_movement_around_wall(self):
+        manager, game, enemy, player = self.make_world()
+        game.set_game_grid_tile(2, 2, "Wall")
+        before = manager.get_distance_to_player(player.get_info())
+        self.assertGreater(before, 4)
+        self.assertTrue(manager.move_toward_target(player.get_info()))
+        position = enemy.get_info().position
+        self.assertNotEqual(position, (1, 2))
+        self.assertNotEqual(position, player.get_info().position)
+        self.assertFalse(game.is_grid_tile_occupied(1, 2))
+        self.assertTrue(game.is_grid_tile_occupied(*position))
+        self.assertLess(manager.get_distance_to_player(player.get_info()), before)
+
+    def test_real_world_unreachable_player(self):
+        manager, game, enemy, player = self.make_world()
+        for y in range(7):
+            game.set_game_grid_tile(3, y, "Wall")
+        self.assertIsNone(manager.get_nearest_player())
+        self.assertIsNone(manager.get_distance_to_player(player.get_info()))
+        self.assertFalse(manager.move_toward_target(player.get_info()))
+        self.assertFalse(manager.is_target_within_attack_range(player.get_info()))
+        self.assertEqual(enemy.get_info().position, (1, 2))
+
+    def test_real_world_nearest_living_player(self):
+        manager, game, enemy, player = self.make_world()
+        game.spawn_entity(1, 3, "Mage")
+        self.assertEqual(manager.get_nearest_player().id, 3)
+        game.get_entity_from_list(3).handle_death()
+        self.assertEqual(manager.get_nearest_player().id, 1)
+        player.handle_death()
+        self.assertIsNone(manager.get_nearest_player())
+
+    def test_real_world_flee_and_trapped(self):
+        manager, game, enemy, player = self.make_world(player_position=(2, 2))
+        self.assertTrue(manager.move_away_from_target(player.get_info()))
+        x, y = enemy.get_info().position
+        self.assertEqual(abs(x - 1) + abs(y - 2), 1)
+        self.assertGreater(abs(x - 2) + abs(y - 2), 1)
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < 7 and 0 <= ny < 7 and not game.is_grid_tile_occupied(nx, ny):
+                game.set_game_grid_tile(nx, ny, "Wall")
+        self.assertFalse(manager.move_away_from_target(player.get_info()))
+        self.assertEqual(enemy.get_info().position, (x, y))

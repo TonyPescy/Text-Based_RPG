@@ -441,12 +441,6 @@ class CLI:
         elif not dl.are_valid_ints(entity_id):
             print("error: pickup_failed - Entity does not exist!")
             return
-        # Prevent controlling enemies during dungeon runs
-        elif (
-            self.game_state.get_current_floor_info() is not None and entity_info.id != 1
-        ):
-            print("error: pickup_failed - Cannot control enemy entities!")
-            return
 
         # Get entity
         entity_info = self.game_state.get_entity_info_from_list(int(entity_id))
@@ -458,7 +452,12 @@ class CLI:
         ):
             print("error: pickup_failed - Entity does not exist!")
             return
-
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None and entity_info.id != 1
+        ):
+            print("error: pickup_failed - Cannot control enemy entities!")
+            return
         # Ensure item ID is valid
         elif not dl.are_valid_ints(item_id) or int(item_id) <= 0:
             print("error: pickup_failed - Item ID is not valid!")
@@ -1033,13 +1032,6 @@ class CLI:
         if not dl.are_valid_ints(attacker_id, defender_id):
             print("error: attack_failed - entity ids are not valid integers!")
             return
-        # Prevent controlling enemies during dungeon runs
-        elif (
-            self.game_state.get_current_floor_info() is not None
-            and attacker_info.id != 1
-        ):
-            print("error: attack_failed - Cannot control enemy entities!")
-            return
 
         # Get entities
         attacker_info = self.game_state.get_entity_info_from_list(int(attacker_id))
@@ -1055,6 +1047,13 @@ class CLI:
             return
         elif not (defender_info is not None and defender_id == str(defender_info.id)):
             print("error: attack_failed - Defending entity does not exist!")
+            return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None
+            and attacker_info.id != 1
+        ):
+            print("error: attack_failed - Cannot control enemy entities!")
             return
         # assign grid positions
         attacker_x = attacker_info.position[0]
@@ -1131,12 +1130,6 @@ class CLI:
         if not dl.are_valid_ints(caster_id, target_id):
             print("error: cast_failed - entity ids are not valid integers!")
             return
-        # Prevent controlling enemies during dungeon runs
-        elif (
-            self.game_state.get_current_floor_info() is not None and caster_info.id != 1
-        ):
-            print("error: cast_failed - Cannot control enemy entities!")
-            return
 
         # Get entities
         caster_info = self.game_state.get_entity_info_from_list(int(caster_id))
@@ -1153,6 +1146,12 @@ class CLI:
             return
         elif not (target_info is not None and target_id == str(target_info.id)):
             print("error: cast_failed - Targeted entity does not exist!")
+            return
+        # Prevent controlling enemies during dungeon runs
+        elif (
+            self.game_state.get_current_floor_info() is not None and caster_info.id != 1
+        ):
+            print("error: cast_failed - Cannot control enemy entities!")
             return
         # Check for spell name within enums
         elif dl.is_valid_spell(spell_name):

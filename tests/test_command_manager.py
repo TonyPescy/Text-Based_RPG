@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import MagicMock, patch, call
 from dataclasses import FrozenInstanceError
 from game_state_manager import GameStateManager
+from game_state import GameState
 from command_manager import CommandManager, create_command_from_memento
 from command import (
     Command,
@@ -35,6 +36,7 @@ from command import (
     LoadCommand,
     SimulateCommand,
     ForceStateCommand,
+    PlayerTurnCommand,
 )
 
 
@@ -533,7 +535,9 @@ class TestCommandManager(unittest.TestCase):
         game_state_manager = GameStateManager()
         command_manager = CommandManager()
 
-        old_state = {"turn_number": 3}
+        world = self.make_world()
+        snapshot = world.create_memento(command_manager, include_command_history=False)
+        old_state = game_state_manager.memento_to_data(snapshot)
 
         command_memento = Command.Memento(
             command_type="SimulateCommand",
@@ -558,7 +562,10 @@ class TestCommandManager(unittest.TestCase):
 
         self.assertEqual(restored_memento.command_type, "SimulateCommand")
         self.assertEqual(restored_memento.data["entity_id"], 1)
-        self.assertEqual(restored_memento.data["old_state"], old_state)
+        self.assertEqual(
+            game_state_manager.memento_to_data(restored_memento.data["old_state"]),
+            old_state,
+        )
         self.assertTrue(restored_memento.data["executed"])
 
     # Test Create Simulate Command Before Execution
@@ -602,7 +609,10 @@ class TestCommandManager(unittest.TestCase):
         game_state_manager = GameStateManager()
         command_manager = CommandManager()
 
-        old_state = {"entities": [{"id": 1, "health": 100}]}
+        world = self.make_world()
+        snapshot = world.create_memento(command_manager, include_command_history=False)
+        old_state = game_state_manager.memento_to_data(snapshot)
+        original_health = old_state["entities"][0]["health"]
 
         command_memento = Command.Memento(
             command_type="SimulateCommand",
@@ -627,8 +637,8 @@ class TestCommandManager(unittest.TestCase):
 
         # Restored command should retain the original health
         self.assertEqual(
-            restored_memento.data["old_state"]["entities"][0]["health"],
-            100,
+            restored_memento.data["old_state"].entity_mementos[0].health,
+            original_health,
         )
 
     # Test Restore History With AI Commands
@@ -899,6 +909,117 @@ class TestCommandManager(unittest.TestCase):
         self.assertEqual(self.manager.get_history_info(), (0, 1))
         command.redo.side_effect = None
         self.assertEqual(self.manager.redo_last_command(), (True, command))
+
+    def make_world(self):
+        world = GameState()
+        world.create_grid(7, 7)
+        world.spawn_entity(1, 1, "Warrior")
+        return world
+
+    def test_player_turn_history_roundtrip(self):
+        world = self.make_world()
+        storage = GameStateManager()
+        manager = CommandManager()
+        start = world.create_memento(manager, include_command_history=False).turn_number
+        turns = [PlayerTurnCommand(world, manager, storage) for _ in range(3)]
+        for turn in turns:
+            manager.execute_command(turn)
+        self.assertEqual(manager.get_history_info(), (3, 0))
+        self.assertEqual(manager.undo_last_command(), (True, turns[2]))
+        self.assertEqual(manager.undo_last_command(), (True, turns[1]))
+        saved = manager.create_memento()
+        fresh = CommandManager()
+        fresh.restore(saved, world, storage, fresh)
+        self.assertEqual(fresh.create_memento(), saved)
+        self.assertEqual(fresh.get_history_info(), (1, 2))
+        with patch.object(world, "process_turn", side_effect=AssertionError("reroll")):
+            for expected in (start + 2, start + 3):
+                success, command = fresh.redo_last_command()
+                self.assertTrue(success)
+                self.assertIsInstance(command, PlayerTurnCommand)
+                self.assertEqual(
+                    world.create_memento(
+                        fresh, include_command_history=False
+                    ).turn_number,
+                    expected,
+                )
+            for expected in (start + 2, start + 1, start):
+                self.assertTrue(fresh.undo_last_command()[0])
+                self.assertEqual(
+                    world.create_memento(
+                        fresh, include_command_history=False
+                    ).turn_number,
+                    expected,
+                )
+        self.assertEqual(fresh.get_history_info(), (0, 3))
+
+    def test_player_turn_failed_action_preserves_history(self):
+        world = self.make_world()
+        storage = GameStateManager()
+        manager = CommandManager()
+        for _ in range(2):
+            manager.execute_command(PlayerTurnCommand(world, manager, storage))
+        manager.undo_last_command()
+        before = manager.create_memento()
+        turn_before = world.create_memento(
+            manager, include_command_history=False
+        ).turn_number
+        action = MagicMock()
+        action.get_name.return_value = "Failed action"
+
+        def fail():
+            world.move_entity(1, 2, 1)
+            raise RuntimeError("action failed")
+
+        action.execute.side_effect = fail
+        with self.assertRaisesRegex(RuntimeError, "action failed"):
+            manager.execute_command(PlayerTurnCommand(world, manager, storage, action))
+        self.assertEqual(manager.create_memento(), before)
+        self.assertEqual(world.get_entity_info_from_list(1).position, (1, 1))
+        self.assertEqual(
+            world.create_memento(manager, include_command_history=False).turn_number,
+            turn_before,
+        )
+
+    def test_restore_failure_in_redo_preserves_both_stacks(self):
+        manager = self.manager
+        first, second = self.make_command(), self.make_command()
+        manager.execute_command(first)
+        manager.execute_command(second)
+        manager.undo_last_command()
+        saved = manager.create_memento()
+        with patch(
+            "command_manager.create_command_from_memento",
+            side_effect=[self.make_command(), ValueError("bad redo")],
+        ):
+            with self.assertRaisesRegex(ValueError, "bad redo"):
+                manager.restore(
+                    saved, self.game_state, self.game_state_manager, manager
+                )
+        self.assertEqual(manager.get_history_info(), (1, 1))
+        self.assertEqual(manager.redo_last_command(), (True, second))
+        self.assertEqual(manager.undo_last_command(), (True, second))
+        self.assertEqual(manager.undo_last_command(), (True, first))
+
+    def test_player_turn_serialized_factory(self):
+        world = self.make_world()
+        storage = GameStateManager()
+        manager = CommandManager()
+        command = PlayerTurnCommand(world, manager, storage)
+        manager.execute_command(command)
+        saved = command.create_memento()
+        data = dict(saved.data)
+        for key in ("old_state", "new_state"):
+            data[key] = storage.memento_to_data(data[key])
+        restored = create_command_from_memento(
+            Command.Memento("PlayerTurnCommand", data), world, storage, manager
+        )
+        result = restored.create_memento()
+        self.assertEqual(result.command_type, saved.command_type)
+        normalized = dict(result.data)
+        for key in ("old_state", "new_state"):
+            normalized[key] = storage.memento_to_data(normalized[key])
+        self.assertEqual(normalized, data)
 
 
 if __name__ == "__main__":

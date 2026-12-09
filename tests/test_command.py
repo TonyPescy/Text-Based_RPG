@@ -16,7 +16,6 @@ from unittest.mock import MagicMock, Mock, patch
 from types import SimpleNamespace
 from entity import Entity
 from io import StringIO
-from entity_state import FleeingState, AttackingState, DefendingState, RagingState
 from command import (
     Command,
     MoveCommand,
@@ -47,7 +46,6 @@ from command import (
 )
 
 
-# Test Command
 class TestCommand(unittest.TestCase):
 
     def setUp(self):
@@ -76,16 +74,10 @@ class TestCommand(unittest.TestCase):
             self.game_state_manager,
         )
 
-    # Test Abstract Command
-    # Verify that Command cannot be instantiated directly
-    # Returns: None
     def test_command_is_abstract(self):
         with self.assertRaises(TypeError):
             Command()
 
-    # Test Move Command Initialization
-    # Verify that MoveCommand stores the entity and destination
-    # Returns: None
     def test_move_command_initialization(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -98,9 +90,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.get_entity_info_from_list.assert_called_once_with(1)
 
-    # Test Move Command With Invalid Entity
-    # Verify that MoveCommand raises an error if the entity does not exist
-    # Returns: None
     def test_move_command_invalid_entity(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = None
@@ -108,9 +97,6 @@ class TestCommand(unittest.TestCase):
         with self.assertRaises(ValueError):
             MoveCommand(test_game_state, 999, 5, 6)
 
-    # Test Move Command Execute
-    # Verify that executing the command moves the entity to its destination
-    # Returns: None
     def test_move_command_execute(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -123,9 +109,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.move_entity.assert_called_once_with(1, 5, 6)
 
-    # Test Move Command Undo
-    # Verify that undo moves the entity back to its original position
-    # Returns: None
     def test_move_command_undo(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -138,10 +121,7 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.move_entity.assert_called_once_with(1, 2, 3)
 
-    # Test Move Command Execute And Undo
-    # Verify that executing and undoing a command calls move_entity
     # with the destination and then the original position
-    # Returns: None
     def test_move_command_execute_and_undo(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -158,9 +138,6 @@ class TestCommand(unittest.TestCase):
             [unittest.mock.call(1, 5, 6), unittest.mock.call(1, 2, 3)],
         )
 
-    # Test Move Command Redo
-    # Verify that redo moves the entity to its original destination
-    # Returns: None
     def test_move_command_redo(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -173,9 +150,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.move_entity.assert_called_once_with(1, 5, 6)
 
-    # Test Move Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_move_command_get_name(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -186,9 +160,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Move")
 
-    # Test Spawn Command Initialization
-    # Verify that SpawnCommand stores the entity type and position
-    # Returns: None
     def test_spawn_command_initialization(self):
         test_game_state = MagicMock()
 
@@ -196,9 +167,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Spawn")
 
-    # Test Spawn Command Execute
-    # Verify that executing the command spawns an entity at the specified position
-    # Returns: None
     def test_spawn_command_execute(self):
         test_game_state = MagicMock()
         test_game_state.spawn_entity.return_value = 10
@@ -209,9 +177,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.spawn_entity.assert_called_once_with(3, 4, "Warrior")
 
-    # Test Spawn Command Undo
-    # Verify that undo removes the spawned entity
-    # Returns: None
     def test_spawn_command_undo(self):
         test_game_state = MagicMock()
         test_game_state.spawn_entity.return_value = 10
@@ -223,9 +188,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.undo_spawn.assert_called_once_with(10)
 
-    # Test Spawn Command Undo Before Execute
-    # Verify that undo raises an error if the entity has not been spawned
-    # Returns: None
     def test_spawn_command_undo_before_execute(self):
         test_game_state = MagicMock()
 
@@ -236,9 +198,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.undo_spawn.assert_not_called()
 
-    # Test Spawn Command Redo
-    # Verify that redo spawns the entity at its original position
-    # Returns: None
     def test_spawn_command_redo(self):
         test_game_state = MagicMock()
         test_game_state.spawn_entity.return_value = 10
@@ -249,9 +208,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.spawn_entity.assert_called_once_with(3, 4, "Warrior")
 
-    # Test Spawn Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_spawn_command_get_name(self):
         test_game_state = MagicMock()
 
@@ -259,59 +215,18 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Spawn")
 
-    # Test Spawn Loot Command Initialization
     def test_spawn_loot_command_initialization(self):
         test_game_state = MagicMock()
         test_command = SpawnLootCommand(test_game_state, "IronSword", 3, 4)
 
         self.assertEqual(test_command.get_name(), "Spawn Loot")
 
-    # Test Spawn Loot Command Execute
-    def test_spawn_loot_command_execute(self):
-        test_game_state = MagicMock()
-        test_command = SpawnLootCommand(test_game_state, "IronSword", 3, 4)
-
-        test_command.execute()
-
-        test_game_state.spawn_loot.assert_called_once_with(3, 4, "IronSword")
-
-    # Test Spawn Loot Command Undo
-    def test_spawn_loot_command_undo(self):
-        test_game_state = MagicMock()
-        test_command = SpawnLootCommand(test_game_state, "IronSword", 3, 4)
-
-        test_command.undo()
-
-        test_game_state.remove_item_from_tile.assert_called_once_with(3, 4, "IronSword")
-
-    # Test Spawn Loot Command Execute And Undo
-    def test_spawn_loot_command_execute_and_undo(self):
-        test_game_state = MagicMock()
-        test_command = SpawnLootCommand(test_game_state, "IronSword", 3, 4)
-
-        test_command.execute()
-        test_command.undo()
-
-        test_game_state.spawn_loot.assert_called_once_with(3, 4, "IronSword")
-        test_game_state.remove_item_from_tile.assert_called_once_with(3, 4, "IronSword")
-
-    # Test Spawn Loot Command Redo
-    def test_spawn_loot_command_redo(self):
-        test_game_state = MagicMock()
-        test_command = SpawnLootCommand(test_game_state, "IronSword", 3, 4)
-
-        test_command.redo()
-
-        test_game_state.spawn_loot.assert_called_once_with(3, 4, "IronSword")
-
-    # Test Spawn Loot Command Get Name
     def test_spawn_loot_command_get_name(self):
         test_game_state = MagicMock()
         test_command = SpawnLootCommand(test_game_state, "IronSword", 3, 4)
 
         self.assertEqual(test_command.get_name(), "Spawn Loot")
 
-    # Test Attack Command Initialization
     def test_attack_command_initialization(self):
         test_game_state = MagicMock()
 
@@ -320,7 +235,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(test_command.get_name(), "Attack")
         self.assertIsNone(test_command.get_damage())
 
-    # Test Attack Command Execute
     def test_attack_command_execute(self):
         test_game_state = MagicMock()
         test_game_state.attack_entity.return_value = 15
@@ -331,18 +245,6 @@ class TestCommand(unittest.TestCase):
         test_game_state.attack_entity.assert_called_once_with(1, 2)
         self.assertEqual(test_command.get_damage(), 15)
 
-    # Test Attack Command Undo
-    def test_attack_command_undo(self):
-        test_game_state = MagicMock()
-        test_game_state.attack_entity.return_value = 15
-
-        test_command = AttackCommand(test_game_state, 1, 2)
-        test_command.execute()
-        test_command.undo()
-
-        test_game_state.restore_entity_health.assert_called_once_with(2, 15)
-
-    # Test Attack Command Undo Before Execute
     def test_attack_command_undo_before_execute(self):
         test_game_state = MagicMock()
         test_command = AttackCommand(test_game_state, 1, 2)
@@ -352,7 +254,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.restore_entity_health.assert_not_called()
 
-    # Test Attack Command Redo
     def test_attack_command_redo(self):
         test_game_state = MagicMock()
         test_game_state.attack_entity.return_value = 15
@@ -365,7 +266,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.attack_entity.assert_called_once_with(1, 2)
 
-    # Test Attack Command Redo Before Execute
     def test_attack_command_redo_before_execute(self):
         test_game_state = MagicMock()
         test_command = AttackCommand(test_game_state, 1, 2)
@@ -375,14 +275,12 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.attack_entity.assert_not_called()
 
-    # Test Attack Command Get Name
     def test_attack_command_get_name(self):
         test_game_state = MagicMock()
         test_command = AttackCommand(test_game_state, 1, 2)
 
         self.assertEqual(test_command.get_name(), "Attack")
 
-    # Test Attack Command Get Damage
     def test_attack_command_get_damage(self):
         test_game_state = MagicMock()
         test_game_state.attack_entity.return_value = 12
@@ -392,58 +290,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_damage(), 12)
 
-    # Test Attack Command Execute And Undo
-    def test_attack_command_execute_and_undo(self):
-        test_game_state = MagicMock()
-        test_game_state.attack_entity.return_value = 10
-
-        test_command = AttackCommand(test_game_state, 1, 2)
-        test_command.execute()
-        test_command.undo()
-
-        test_game_state.attack_entity.assert_called_once_with(1, 2)
-        test_game_state.restore_entity_health.assert_called_once_with(2, 10)
-        self.assertEqual(test_command.get_damage(), 10)
-
-    # Test Attack Command Undo Removes Dead Status
-    def test_attack_command_undo_removes_dead_status(self):
-        game_state = MagicMock()
-        entity = MagicMock()
-        entity_info = MagicMock()
-
-        entity_info.temp_buffs = ((("Name", "Dead"), ("Effects", []), ("Turns", 0)),)
-        entity.get_info.return_value = entity_info
-        game_state.get_entity_from_list.return_value = entity
-
-        command = AttackCommand(game_state, 1, 2)
-        command.execute()
-        command.undo()
-
-        entity.remove_temp_buffs.assert_called_once_with(["Dead"])
-        game_state.restore_entity_health.assert_called_once_with(
-            2, command.get_damage()
-        )
-
-    # Test Attack Command Undo Without Dead Status
-    def test_attack_command_undo_without_dead_status(self):
-        game_state = MagicMock()
-        entity = MagicMock()
-        entity_info = MagicMock()
-
-        entity_info.temp_buffs = ()
-        entity.get_info.return_value = entity_info
-        game_state.get_entity_from_list.return_value = entity
-
-        command = AttackCommand(game_state, 1, 2)
-        command.execute()
-        command.undo()
-
-        entity.remove_temp_buffs.assert_not_called()
-        game_state.restore_entity_health.assert_called_once_with(
-            2, command.get_damage()
-        )
-
-    # Test Attack Command Undo Before Execute
     def test_attack_command_undo_before_execute(self):
         game_state = MagicMock()
         command = AttackCommand(game_state, 1, 2)
@@ -454,7 +300,6 @@ class TestCommand(unittest.TestCase):
         game_state.get_entity_from_list.assert_not_called()
         game_state.restore_entity_health.assert_not_called()
 
-    # Test Cast Spell Command Execute
     def test_cast_spell_command_execute(self):
         test_game_state = MagicMock()
         caster = MagicMock()
@@ -477,7 +322,6 @@ class TestCommand(unittest.TestCase):
             "Dealt 15 damage to 2!",
         )
 
-    # Test Cast Spell Command Undo
     def test_cast_spell_command_undo(self):
         test_game_state = MagicMock()
         caster = MagicMock()
@@ -498,7 +342,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.undo_cast.assert_called_once_with(1, 2, 100, 70)
 
-    # Test Cast Spell Command Undo Before Execute
     def test_cast_spell_command_undo_before_execute(self):
         test_game_state = MagicMock()
         test_command = CastSpellCommand(test_game_state, 1, 2, "Fireball")
@@ -509,7 +352,6 @@ class TestCommand(unittest.TestCase):
         test_game_state.get_entity_from_list.assert_not_called()
         test_game_state.undo_cast.assert_not_called()
 
-    # Test Cast Spell Command Redo
     def test_cast_spell_command_redo(self):
         test_game_state = MagicMock()
         caster = MagicMock()
@@ -531,7 +373,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.cast_spell.assert_called_once_with(1, 2, "Fireball")
 
-    # Test Cast Spell Command Redo Before Execute
     def test_cast_spell_command_redo_before_execute(self):
         test_game_state = MagicMock()
         test_command = CastSpellCommand(test_game_state, 1, 2, "Fireball")
@@ -541,14 +382,12 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.cast_spell.assert_not_called()
 
-    # Test Cast Spell Command Get Name
     def test_cast_spell_command_get_name(self):
         test_game_state = MagicMock()
         test_command = CastSpellCommand(test_game_state, 1, 2, "Fireball")
 
         self.assertEqual(test_command.get_name(), "Cast")
 
-    # Test Cast Spell Command Get Spell Result
     def test_cast_spell_command_get_spell_result(self):
         test_game_state = MagicMock()
         caster = MagicMock()
@@ -570,7 +409,6 @@ class TestCommand(unittest.TestCase):
             "Dealt 15 damage to 2!",
         )
 
-    # Test Cast Spell Command Execute And Undo
     def test_cast_spell_command_execute_and_undo(self):
         test_game_state = MagicMock()
         caster = MagicMock()
@@ -592,31 +430,6 @@ class TestCommand(unittest.TestCase):
         test_game_state.cast_spell.assert_called_once_with(1, 2, "Fireball")
         test_game_state.undo_cast.assert_called_once_with(1, 2, 80, 50)
 
-    # Test Cast Spell Command Undo Removes Dead Status
-    def test_cast_spell_command_undo_removes_dead_status(self):
-        test_game_state = MagicMock()
-        caster = MagicMock()
-        target = MagicMock()
-
-        caster.get_info.return_value.mana = 100
-        target_info = MagicMock()
-        target_info.health = 0
-        target_info.temp_buffs = ((("Name", "Dead"), ("Effects", []), ("Turns", 0)),)
-        target.get_info.return_value = target_info
-
-        test_game_state.get_entity_from_list.side_effect = lambda entity_id: (
-            caster if entity_id == 1 else target
-        )
-        test_game_state.cast_spell.return_value = "Target died!"
-
-        test_command = CastSpellCommand(test_game_state, 1, 2, "Fireball")
-        test_command.execute()
-        test_command.undo()
-
-        target.remove_temp_buffs.assert_called_once_with(["Dead"])
-        test_game_state.undo_cast.assert_called_once_with(1, 2, 100, 0)
-
-    # Test Cast Spell Command Undo Without Dead Status
     def test_cast_spell_command_undo_without_dead_status(self):
         test_game_state = MagicMock()
         caster = MagicMock()
@@ -638,36 +451,6 @@ class TestCommand(unittest.TestCase):
         test_command.undo()
 
         target.remove_temp_buffs.assert_not_called()
-        test_game_state.undo_cast.assert_called_once_with(1, 2, 100, 50)
-
-    # Test Cast Spell Command Undo Removes Spell Effect
-    def test_cast_spell_command_undo_removes_spell_effect(self):
-        test_game_state = MagicMock()
-        caster = MagicMock()
-        target = MagicMock()
-
-        caster.get_info.return_value.mana = 100
-        target_info = MagicMock()
-        target_info.health = 50
-        target_info.temp_buffs = (
-            (
-                ("Name", "Frostbolt"),
-                ("Effects", []),
-                ("Turns", 1),
-            ),
-        )
-        target.get_info.return_value = target_info
-
-        test_game_state.get_entity_from_list.side_effect = lambda entity_id: (
-            caster if entity_id == 1 else target
-        )
-        test_game_state.cast_spell.return_value = "Applied Frostbolt effect!"
-
-        test_command = CastSpellCommand(test_game_state, 1, 2, "Frostbolt")
-        test_command.execute()
-        test_command.undo()
-
-        target.remove_temp_buffs.assert_called_once_with(["Frostbolt"])
         test_game_state.undo_cast.assert_called_once_with(1, 2, 100, 50)
 
     # Success
@@ -855,362 +638,30 @@ class TestCommand(unittest.TestCase):
         game_state.set_game_grid_tile.assert_called_once_with(1, 2, "ShallowWater")
 
     # Success
-    def test_pickup_command_execute(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info
-        tile_info = MagicMock()
-        tile_info.item_list = ["SmallHealthPotion"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Create removed item
-        removed_item = MagicMock()
-        removed_item.name = "SmallHealthPotion"
-        game_state.remove_item_from_tile.return_value = removed_item
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check tile item was removed
-        game_state.remove_item_from_tile.assert_called_once_with(
-            1, 2, "SmallHealthPotion"
-        )
-
-        # Check item was added to backpack
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Failure
-    def test_pickup_command_execute_item_not_on_tile(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info without the requested item
-        tile_info = MagicMock()
-        tile_info.item_list = ["IronSword"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Check execute raises an error
-        with self.assertRaisesRegex(ValueError, "Item not found on tile!"):
-            command.execute()
-
-        # Check item was not removed
-        game_state.remove_item_from_tile.assert_not_called()
-
-        # Check item was not added to backpack
-        game_state.add_item_to_backpack_based_on_info.assert_not_called()
 
     # Failure
-    def test_pickup_command_execute_item_removal_fails(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info
-        tile_info = MagicMock()
-        tile_info.item_list = ["SmallHealthPotion"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Simulate failed item removal
-        game_state.remove_item_from_tile.return_value = None
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Check execute raises an error
-        with self.assertRaisesRegex(ValueError, "Item could not be removed from tile!"):
-            command.execute()
-
-        # Check item was not added to backpack
-        game_state.add_item_to_backpack_based_on_info.assert_not_called()
 
     # Success
-    def test_pickup_command_execute_case_insensitive_item_name(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info
-        tile_info = MagicMock()
-        tile_info.item_list = ["SmallHealthPotion"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Create removed item
-        removed_item = MagicMock()
-        removed_item.name = "SmallHealthPotion"
-        game_state.remove_item_from_tile.return_value = removed_item
-
-        # Create command with different capitalization
-        command = PickupCommand(game_state, 1, "smallhealthpotion")
-
-        # Execute command
-        command.execute()
-
-        # Check actual tile item was removed
-        game_state.remove_item_from_tile.assert_called_once_with(
-            1, 2, "SmallHealthPotion"
-        )
-
-        # Check item was added to backpack
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Success
-    def test_pickup_command_undo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info
-        tile_info = MagicMock()
-        tile_info.item_list = ["SmallHealthPotion"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Create removed item
-        removed_item = MagicMock()
-        removed_item.name = "SmallHealthPotion"
-        game_state.remove_item_from_tile.return_value = removed_item
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Reset mock call history
-        game_state.set_game_grid_tile.reset_mock()
-
-        # Undo command
-        command.undo()
-
-        # Check item was removed from backpack
-        game_state.remove_item_from_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
-
-        # Check item was returned to original tile
-        game_state.add_item_to_tile.assert_called_once_with(1, 2, "SmallHealthPotion")
 
     # Failure
-    def test_pickup_command_undo_before_execute(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Check undo raises an error
-        with self.assertRaisesRegex(ValueError, "Item has not been picked up!"):
-            command.undo()
-
-        # Check item was not returned to tile
-        game_state.add_item_to_tile.assert_not_called()
-
-        # Check item was not removed from backpack
-        game_state.remove_item_from_backpack_based_on_info.assert_not_called()
 
     # Success
-    def test_pickup_command_redo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info
-        tile_info = MagicMock()
-        tile_info.item_list = ["SmallHealthPotion"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Create removed item
-        removed_item = MagicMock()
-        removed_item.name = "SmallHealthPotion"
-        game_state.remove_item_from_tile.return_value = removed_item
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Undo command
-        command.undo()
-
-        # Reset mock call history
-        game_state.add_item_to_backpack_based_on_info.reset_mock()
-        game_state.remove_item_from_tile.reset_mock()
-
-        # Redo command
-        command.redo()
-
-        # Check item was removed from tile again
-        game_state.remove_item_from_tile.assert_called_once_with(
-            1, 2, "SmallHealthPotion"
-        )
-
-        # Check item was added to backpack again
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Failure
-    def test_pickup_command_redo_before_undo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info
-        tile_info = MagicMock()
-        tile_info.item_list = ["SmallHealthPotion"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Create removed item
-        removed_item = MagicMock()
-        removed_item.name = "SmallHealthPotion"
-        game_state.remove_item_from_tile.return_value = removed_item
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check redo raises an error
-        with self.assertRaisesRegex(ValueError, "Item has already been picked up!"):
-            command.redo()
 
     # Success
-    def test_pickup_command_get_name(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = PickupCommand(game_state, 1, "SmallHealthPotion")
-
-        # Check command name
-        self.assertEqual(command.get_name(), "Pickup")
 
     # Success
-    def test_pickup_command_converts_entity_id_to_integer(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create tile info
-        tile_info = MagicMock()
-        tile_info.item_list = ["SmallHealthPotion"]
-        game_state.get_game_tile_info.return_value = tile_info
-
-        # Create removed item
-        removed_item = MagicMock()
-        removed_item.name = "SmallHealthPotion"
-        game_state.remove_item_from_tile.return_value = removed_item
-
-        # Create command with string entity ID
-        command = PickupCommand(game_state, "1", "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check entity ID was converted to integer
-        game_state.get_entity_info_from_list.assert_called_with(1)
-
-        # Check item was added to correct backpack
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Success
-    def test_give_item_command_execute(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = GiveItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check item was added to backpack
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Success
-    def test_give_item_command_execute_converts_entity_id_to_integer(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command with string entity ID
-        command = GiveItemCommand(game_state, "1", "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check item was added using integer entity ID
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Success
-    def test_give_item_command_undo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = GiveItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Undo command
-        command.undo()
-
-        # Check item was removed from backpack
-        game_state.remove_item_from_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Failure
     def test_give_item_command_undo_before_execute(self):
@@ -1228,49 +679,8 @@ class TestCommand(unittest.TestCase):
         game_state.remove_item_from_backpack_based_on_info.assert_not_called()
 
     # Success
-    def test_give_item_command_redo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = GiveItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Undo command
-        command.undo()
-
-        # Reset mock call history
-        game_state.add_item_to_backpack_based_on_info.reset_mock()
-
-        # Redo command
-        command.redo()
-
-        # Check item was added again
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Failure
-    def test_give_item_command_redo_before_undo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = GiveItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check redo raises an error
-        with self.assertRaisesRegex(ValueError, "Item has already been given!"):
-            command.redo()
-
-        # Check item was only added once
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Success
     def test_give_item_command_get_name(self):
@@ -1284,817 +694,64 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(command.get_name(), "Give")
 
     # Success
-    def test_drop_item_command_execute(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create item info
-        item_info = MagicMock()
-        item_info.name = "SmallHealthPotion"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        entity_info.backpack = (item_info,)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create command
-        command = DropItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check item was added to tile
-        game_state.add_item_to_tile.assert_called_once_with(1, 2, "SmallHealthPotion")
-
-        # Check item was removed from backpack
-        game_state.remove_item_from_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
-
-        # Check inventory was updated
-        game_state.update_inventory_based_on_info.assert_called_once_with(1)
-
-        # Check entity was updated
-        game_state.update_entity.assert_called_once_with(1)
 
     # Failure
-    def test_drop_item_command_execute_item_not_in_backpack(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create entity info without the requested item
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        entity_info.backpack = ()
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create command
-        command = DropItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Check execute raises an error
-        with self.assertRaisesRegex(ValueError, "Item not found in backpack!"):
-            command.execute()
-
-        # Check item was not added to tile
-        game_state.add_item_to_tile.assert_not_called()
-
-        # Check item was not removed from backpack
-        game_state.remove_item_from_backpack_based_on_info_based_on_info.assert_not_called()
 
     # Success
-    def test_drop_item_command_execute_case_insensitive_item_name(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create item info
-        item_info = MagicMock()
-        item_info.name = "SmallHealthPotion"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        entity_info.backpack = (item_info,)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create command with different capitalization
-        command = DropItemCommand(game_state, 1, "smallhealthpotion")
-
-        # Execute command
-        command.execute()
-
-        # Check actual item name was used
-        game_state.add_item_to_tile.assert_called_once_with(1, 2, "SmallHealthPotion")
-
-        # Check item was removed from backpack
-        game_state.remove_item_from_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
 
     # Success
-    def test_drop_item_command_undo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create item info
-        item_info = MagicMock()
-        item_info.name = "SmallHealthPotion"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        entity_info.backpack = (item_info,)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create command
-        command = DropItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Reset mock call history
-        game_state.remove_item_from_tile.reset_mock()
-        game_state.add_item_to_backpack_based_on_info.reset_mock()
-
-        # Undo command
-        command.undo()
-
-        # Check item was removed from tile
-        game_state.remove_item_from_tile.assert_called_once_with(
-            1, 2, "SmallHealthPotion"
-        )
-
-        # Check item was returned to backpack
-        game_state.add_item_to_backpack_based_on_info.assert_called_once_with(
-            1, "SmallHealthPotion"
-        )
-
-        # Check inventory and entity were updated
-        self.assertEqual(game_state.update_inventory_based_on_info.call_count, 2)
-        self.assertEqual(game_state.update_entity.call_count, 2)
 
     # Failure
-    def test_drop_item_command_undo_before_execute(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = DropItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Check undo raises an error
-        with self.assertRaisesRegex(ValueError, "Item has not been dropped!"):
-            command.undo()
-
-        # Check item was not removed from tile
-        game_state.remove_item_from_tile.assert_not_called()
-
-        # Check item was not added to backpack
-        game_state.add_item_to_backpack_based_on_info.assert_not_called()
 
     # Success
-    def test_drop_item_command_redo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create item info
-        item_info = MagicMock()
-        item_info.name = "SmallHealthPotion"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        entity_info.backpack = (item_info,)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create command
-        command = DropItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Undo command
-        command.undo()
-
-        # Reset mock call history
-        game_state.add_item_to_tile.reset_mock()
-        game_state.remove_item_from_backpack_based_on_info_based_on_info.reset_mock()
-
-        # Redo command
-        command.redo()
-
-        # Check item was added to tile again
-        game_state.add_item_to_tile.assert_called_once_with(1, 2, "SmallHealthPotion")
 
     # Failure
-    def test_drop_item_command_redo_before_undo(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create item info
-        item_info = MagicMock()
-        item_info.name = "SmallHealthPotion"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        entity_info.backpack = (item_info,)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create command
-        command = DropItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check redo raises an error
-        with self.assertRaisesRegex(ValueError, "Item has already been dropped!"):
-            command.redo()
-
-        # Check item was only dropped once
-        game_state.add_item_to_tile.assert_called_once_with(1, 2, "SmallHealthPotion")
 
     # Success
-    def test_drop_item_command_get_name(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create command
-        command = DropItemCommand(game_state, 1, "SmallHealthPotion")
-
-        # Check command name
-        self.assertEqual(command.get_name(), "Drop")
 
     # Success
-    def test_drop_item_command_converts_entity_id_to_integer(self):
-        # Create mock game state
-        game_state = MagicMock()
-
-        # Create item info
-        item_info = MagicMock()
-        item_info.name = "SmallHealthPotion"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.position = (1, 2)
-        entity_info.backpack = (item_info,)
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create command with string entity ID
-        command = DropItemCommand(game_state, "1", "SmallHealthPotion")
-
-        # Execute command
-        command.execute()
-
-        # Check entity ID was converted to integer
-        game_state.get_entity_info_from_list.assert_called_with(1)
-
-        # Check correct entity was updated
-        game_state.update_entity.assert_called_once_with(1)
 
     # Success
-    def test_swap_item_command_execute(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create backpack item
-        backpack_item = MagicMock()
-        backpack_item.name = "Iron Sword"
-        backpack_item.slot = "Weapon"
-
-        # Create previously equipped item
-        old_item = MagicMock()
-        old_item.name = "None"
-        old_item.slot = "Weapon"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.backpack = [backpack_item]
-
-        # Mock GameState methods
-        test_game_state.get_entity_info_from_list.return_value = entity_info
-        test_game_state.get_equipped_item_info.return_value = old_item
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "Iron Sword")
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify results
-        test_game_state.get_entity_info_from_list.assert_called_once_with(1)
-        test_game_state.get_equipped_item_info.assert_called_once_with(1, "Weapon")
-        test_game_state.equip_item_based_on_info.assert_called_once_with(
-            1, "Iron Sword", "Weapon"
-        )
-        test_game_state.update_entity.assert_called_once_with(1)
 
     # Success
-    def test_swap_item_command_converts_entity_id_to_integer(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, "1", "Weapon", "Iron Sword")
-
-        # Verify entity ID conversion
-        self.assertEqual(test_command._SwapItemCommand__entity_id, 1)
 
     # Failure
-    def test_swap_item_command_execute_item_not_in_backpack(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.backpack = []
-
-        # Mock GameState method
-        test_game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "Iron Sword")
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Item not found in backpack!"):
-            test_command.execute()
-
-        # Verify item was not equipped
-        test_game_state.equip_item_based_on_info.assert_not_called()
-        test_game_state.update_entity.assert_not_called()
 
     # Success
-    def test_swap_item_command_execute_finds_item_case_insensitive(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create backpack item
-        backpack_item = MagicMock()
-        backpack_item.name = "Iron Sword"
-        backpack_item.slot = "Weapon"
-
-        # Create previously equipped item
-        old_item = MagicMock()
-        old_item.name = "None"
-        old_item.slot = "Weapon"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.backpack = [backpack_item]
-
-        # Mock GameState methods
-        test_game_state.get_entity_info_from_list.return_value = entity_info
-        test_game_state.get_equipped_item_info.return_value = old_item
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "iron sword")
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify matching item was equipped
-        test_game_state.equip_item_based_on_info.assert_called_once_with(
-            1, "Iron Sword", "Weapon"
-        )
 
     # Success
-    def test_swap_item_command_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create backpack item
-        backpack_item = MagicMock()
-        backpack_item.name = "Iron Sword"
-        backpack_item.slot = "Weapon"
-
-        # Create previously equipped item
-        old_item = MagicMock()
-        old_item.name = "None"
-        old_item.slot = "Weapon"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.backpack = [backpack_item]
-
-        # Mock GameState methods
-        test_game_state.get_entity_info_from_list.return_value = entity_info
-        test_game_state.get_equipped_item_info.return_value = old_item
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "Iron Sword")
-
-        # Execute Command
-        test_command.execute()
-
-        # Reset method call history
-        test_game_state.equip_item_based_on_info.reset_mock()
-        test_game_state.update_entity.reset_mock()
-
-        # Undo Command
-        test_command.undo()
-
-        # Verify previous item was restored
-        test_game_state.equip_item_based_on_info.assert_called_once_with(
-            1, "None", "Weapon"
-        )
-        test_game_state.update_entity.assert_called_once_with(1)
 
     # Failure
-    def test_swap_item_command_undo_before_execute(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "Iron Sword")
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Item has not been swapped!"):
-            test_command.undo()
 
     # Success
-    def test_swap_item_command_redo_after_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create backpack item
-        backpack_item = MagicMock()
-        backpack_item.name = "Iron Sword"
-        backpack_item.slot = "Weapon"
-
-        # Create previously equipped item
-        old_item = MagicMock()
-        old_item.name = "None"
-        old_item.slot = "Weapon"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.backpack = [backpack_item]
-
-        # Mock GameState methods
-        test_game_state.get_entity_info_from_list.return_value = entity_info
-        test_game_state.get_equipped_item_info.return_value = old_item
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "Iron Sword")
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Reset call history
-        test_game_state.equip_item_based_on_info.reset_mock()
-        test_game_state.update_entity.reset_mock()
-
-        # Redo Command
-        test_command.redo()
-
-        # Verify item was equipped again
-        test_game_state.equip_item_based_on_info.assert_called_once_with(
-            1, "Iron Sword", "Weapon"
-        )
-        test_game_state.update_entity.assert_called_once_with(1)
 
     # Failure
-    def test_swap_item_command_redo_before_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create backpack item
-        backpack_item = MagicMock()
-        backpack_item.name = "Iron Sword"
-        backpack_item.slot = "Weapon"
-
-        # Create entity info
-        entity_info = MagicMock()
-        entity_info.backpack = [backpack_item]
-
-        # Mock GameState method
-        test_game_state.get_entity_info_from_list.return_value = entity_info
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "Iron Sword")
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Item has already been swapped!"):
-            test_command.redo()
 
     # Success
-    def test_swap_item_command_get_name(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Swap Item Command
-        test_command = SwapItemCommand(test_game_state, 1, "Weapon", "Iron Sword")
-
-        # Verify command name
-        self.assertEqual(test_command.get_name(), "Swap")
 
     # Success
-    def test_use_item_command_execute(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        old_state = MagicMock()
-        test_game_state.create_memento.return_value = old_state
-
-        # Create Use Item Command
-        test_command = UseItemCommand(
-            test_game_state,
-            1,
-            "Small Health Potion",
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify results
-        test_game_state.create_memento.assert_called_once_with(self.command_manager)
-        test_game_state.use_consumable.assert_called_once_with(1, "Small Health Potion")
 
     # Success
-    def test_use_item_command_converts_entity_id_to_integer(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Use Item Command
-        test_command = UseItemCommand(
-            test_game_state,
-            "1",
-            "Small Health Potion",
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Verify entity ID conversion
-        self.assertEqual(test_command._UseItemCommand__entity_id, 1)
 
     # Success
-    def test_use_item_command_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        old_state = MagicMock()
-        test_game_state.create_memento.return_value = old_state
-
-        # Create Use Item Command
-        test_command = UseItemCommand(
-            test_game_state,
-            1,
-            "Small Health Potion",
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Reset restore method call history
-        test_game_state.restore.reset_mock()
-
-        # Undo Command
-        test_command.undo()
-
-        # Verify state was restored
-        test_game_state.restore.assert_called_once_with(
-            old_state, self.command_manager, self.game_state_manager
-        )
 
     # Failure
-    def test_use_item_command_undo_before_execute(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Use Item Command
-        test_command = UseItemCommand(
-            test_game_state,
-            1,
-            "Small Health Potion",
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Item has not been used!"):
-            test_command.undo()
-
-        # Verify state was not restored
-        test_game_state.restore.assert_not_called()
 
     # Success
-    def test_use_item_command_redo_after_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        old_state = MagicMock()
-        test_game_state.create_memento.return_value = old_state
-
-        # Create Use Item Command
-        test_command = UseItemCommand(
-            test_game_state,
-            1,
-            "Small Health Potion",
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Reset method call history
-        test_game_state.create_memento.reset_mock()
-        test_game_state.use_consumable.reset_mock()
-
-        # Redo Command
-        test_command.redo()
-
-        # Verify command was executed again
-        test_game_state.create_memento.assert_called_once_with(self.command_manager)
-        test_game_state.use_consumable.assert_called_once_with(1, "Small Health Potion")
 
     # Failure
-    def test_use_item_command_redo_before_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        test_game_state.create_memento.return_value = MagicMock()
-
-        # Create Use Item Command
-        test_command = UseItemCommand(
-            test_game_state,
-            1,
-            "Small Health Potion",
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Item has already been used!"):
-            test_command.redo()
-
-        # Verify consumable was not used a second time
-        test_game_state.use_consumable.assert_called_once_with(1, "Small Health Potion")
 
     # Success
-    def test_use_item_command_get_name(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Use Item Command
-        test_command = UseItemCommand(
-            test_game_state,
-            1,
-            "Small Health Potion",
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Verify command name
-        self.assertEqual(test_command.get_name(), "Use")
 
     # Success
-    def test_tick_command_execute_with_entities(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        old_state = MagicMock()
-        test_game_state.create_memento.return_value = old_state
-
-        # Mock entity updates
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = []
-
-        # Create Tick Command
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify AI behavior was processed
-        test_game_state.process_ai_for_all_entities.assert_called_once_with()
-
-        # Verify entity updates
-        test_game_state.create_memento.assert_called_once_with(self.command_manager)
-        test_game_state.entities_exists.assert_called_once_with()
-        test_game_state.process_tick_for_all_entities.assert_called_once_with()
-
-        # Verify game state updates
-        test_game_state.mark_as_unsaved.assert_called_once_with()
-        test_game_state.advance_turn.assert_called_once_with()
 
     # Success
-    def test_tick_command_execute_without_entities(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        test_game_state.create_memento.return_value = MagicMock()
-
-        # Mock entity existence
-        test_game_state.entities_exists.return_value = False
-
-        # Create Tick Command
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify AI was not processed
-        test_game_state.process_ai_for_all_entities.assert_not_called()
-
-        # Verify entities were not updated
-        test_game_state.process_tick_for_all_entities.assert_not_called()
-        test_game_state.remove_entity_from_game.assert_not_called()
-
-        # Verify turn still advances
-        test_game_state.mark_as_unsaved.assert_called_once_with()
-        test_game_state.advance_turn.assert_called_once_with()
 
     # Success
-    def test_tick_command_execute_removes_entities(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        test_game_state.create_memento.return_value = MagicMock()
-
-        # Mock entities to remove
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = [1, 2, 3]
-
-        # Create Tick Command
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify entities were removed
-        test_game_state.remove_entity_from_game.assert_any_call(1)
-        test_game_state.remove_entity_from_game.assert_any_call(2)
-        test_game_state.remove_entity_from_game.assert_any_call(3)
-        self.assertEqual(test_game_state.remove_entity_from_game.call_count, 3)
-
-        # Verify turn advances
-        test_game_state.advance_turn.assert_called_once_with()
 
     # Success
-    def test_tick_command_execute_with_no_entities_to_remove(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        test_game_state.create_memento.return_value = MagicMock()
-
-        # Mock entity updates
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = []
-
-        # Create Tick Command
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify no entities were removed
-        test_game_state.remove_entity_from_game.assert_not_called()
-
-        # Verify turn advances
-        test_game_state.advance_turn.assert_called_once_with()
 
     # Success
-    def test_tick_command_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        old_state = MagicMock()
-        test_game_state.create_memento.return_value = old_state
-
-        # Mock entity updates
-        test_game_state.entities_exists.return_value = False
-
-        # Create Tick Command
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Reset restore method call history
-        test_game_state.restore.reset_mock()
-
-        # Undo Command
-        test_command.undo()
-
-        # Verify game state was restored
-        test_game_state.restore.assert_called_once_with(
-            old_state, self.command_manager, self.game_state_manager
-        )
 
     # Failure
     def test_tick_command_undo_before_execute(self):
@@ -2106,47 +763,12 @@ class TestCommand(unittest.TestCase):
             test_game_state, self.command_manager, self.game_state_manager
         )
 
-        # Verify error is raised
         with self.assertRaisesRegex(ValueError, "Tick has not been executed!"):
             test_command.undo()
 
-        # Verify state was not restored
         test_game_state.restore.assert_not_called()
 
     # Success
-    def test_tick_command_redo_after_undo(self):
-        # Create GameState
-        test_game_state = MagicMock()
-
-        # Create Memento
-        test_game_state.create_memento.return_value = MagicMock()
-
-        # Mock entity updates
-        test_game_state.entities_exists.return_value = False
-
-        # Create Tick Command
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Reset call history
-        test_game_state.create_memento.reset_mock()
-        test_game_state.advance_turn.reset_mock()
-        test_game_state.mark_as_unsaved.reset_mock()
-
-        # Redo Command
-        test_command.redo()
-
-        # Verify tick was executed again
-        test_game_state.create_memento.assert_called_once_with(self.command_manager)
-        test_game_state.advance_turn.assert_called_once_with()
-        test_game_state.mark_as_unsaved.assert_called_once_with()
 
     # Failure
     def test_tick_command_redo_before_undo(self):
@@ -2170,11 +792,9 @@ class TestCommand(unittest.TestCase):
         # Reset advance turn call history
         test_game_state.advance_turn.reset_mock()
 
-        # Verify error is raised
         with self.assertRaisesRegex(ValueError, "Tick has already been executed!"):
             test_command.redo()
 
-        # Verify turn did not advance again
         test_game_state.advance_turn.assert_not_called()
 
     # Success
@@ -2187,28 +807,22 @@ class TestCommand(unittest.TestCase):
             test_game_state, self.command_manager, self.game_state_manager
         )
 
-        # Verify command name
         self.assertEqual(test_command.get_name(), "Tick")
 
     # Execute Tests
 
     # Success
-    # Test initializing a map when one does not already exist
     def test_execute_creates_map_when_map_does_not_exist(self):
         # Execute command
         self.command.execute()
 
-        # Test grid was created
         self.game_state.create_grid.assert_called_once_with(25, 25)
 
-        # Test map was checked
         self.game_state.is_map_created.assert_called_once()
 
-        # Test map was not reset
         self.game_state.reset_map.assert_not_called()
 
     # Success
-    # Test resetting an existing map before creating a new map
     def test_execute_resets_existing_map_before_creating_new_map(self):
         # Mock map already exists
         self.game_state.is_map_created.return_value = True
@@ -2216,14 +830,11 @@ class TestCommand(unittest.TestCase):
         # Execute command
         self.command.execute()
 
-        # Test map was reset
         self.game_state.reset_map.assert_called_once()
 
-        # Test new grid was created
         self.game_state.create_grid.assert_called_once_with(25, 25)
 
     # Success
-    # Test creating a map with string dimensions
     def test_execute_converts_dimensions_to_integers(self):
         # Create command with string dimensions
         command = InitCommand(
@@ -2233,39 +844,20 @@ class TestCommand(unittest.TestCase):
         # Execute command
         command.execute()
 
-        # Test grid was created with integer dimensions
         self.game_state.create_grid.assert_called_once_with(10, 15)
 
     # Undo Tests
 
     # Success
-    # Test undoing map initialization restores previous game state
-    def test_undo_restores_previous_game_state(self):
-        # Execute command
-        self.command.execute()
-
-        # Undo command
-        self.command.undo()
-
-        # Test previous state was restored
-        self.game_state.restore.assert_called_once_with(
-            self.game_state.create_memento.return_value,
-            self.command_manager,
-            self.game_state_manager,
-        )
 
     # Failure
-    # Test undoing map initialization before executing command
     def test_undo_before_execute_raises_error(self):
-        # Test undo raises ValueError
         with self.assertRaisesRegex(ValueError, "Map has not been initialized!"):
             self.command.undo()
 
-        # Test game state was not restored
         self.game_state.restore.assert_not_called()
 
     # Success
-    # Test undoing map initialization only restores state once
     def test_undo_can_only_be_performed_once(self):
         # Execute command
         self.command.execute()
@@ -2277,13 +869,11 @@ class TestCommand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Map has not been initialized!"):
             self.command.undo()
 
-        # Test state was restored only once
         self.game_state.restore.assert_called_once()
 
     # Redo Tests
 
     # Success
-    # Test redoing map initialization after undo
     def test_redo_after_undo_reinitializes_map(self):
         # Execute command
         self.command.execute()
@@ -2297,29 +887,23 @@ class TestCommand(unittest.TestCase):
         # Redo command
         self.command.redo()
 
-        # Test grid was recreated
         self.game_state.create_grid.assert_called_once_with(25, 25)
 
     # Failure
-    # Test redoing map initialization before undoing it
     def test_redo_before_undo_raises_error(self):
         # Execute command
         self.command.execute()
 
-        # Test redo raises ValueError
         with self.assertRaisesRegex(ValueError, "Map has already been initialized!"):
             self.command.redo()
 
-        # Test grid was only created once
         self.game_state.create_grid.assert_called_once_with(25, 25)
 
     # Success
-    # Test getting the command name
     def test_get_name_returns_init_map(self):
         # Get command name
         name = self.command.get_name()
 
-        # Test command name
         self.assertEqual(name, "Init Map")
 
     # Tests SaveCommand execute saves the current game state
@@ -2339,166 +923,9 @@ class TestCommand(unittest.TestCase):
         # Execute Command
         test_command.execute()
 
-        # Verify game state was saved
         test_game_state_manager.save_game.assert_called_once_with(
             test_game_state, "test_save", test_command_manager
         )
-
-    # Tests SaveCommand undo deletes the created save file
-    def test_save_command_undo(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create Save Command
-        test_command = SaveCommand(
-            test_game_state, test_game_state_manager, "test_save", test_command_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Verify save file was deleted
-        test_game_state_manager.delete_save.assert_called_once_with("test_save")
-
-    # Tests SaveCommand undo raises an error before execution
-    def test_save_command_undo_before_execute(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create Save Command
-        test_command = SaveCommand(
-            test_game_state, test_game_state_manager, "test_save", test_command_manager
-        )
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Game has not been saved!"):
-            test_command.undo()
-
-        # Verify save file was not deleted
-        test_game_state_manager.delete_save.assert_not_called()
-
-    # Tests SaveCommand undo cannot be performed twice
-    def test_save_command_undo_twice(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create Save Command
-        test_command = SaveCommand(
-            test_game_state, test_game_state_manager, "test_save", test_command_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Game has not been saved!"):
-            test_command.undo()
-
-        # Verify save file was deleted only once
-        test_game_state_manager.delete_save.assert_called_once_with("test_save")
-
-    # Tests SaveCommand redo saves the game again after undo
-    def test_save_command_redo(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create Save Command
-        test_command = SaveCommand(
-            test_game_state, test_game_state_manager, "test_save", test_command_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Reset save game call history
-        test_game_state_manager.save_game.reset_mock()
-
-        # Redo Command
-        test_command.redo()
-
-        # Verify game was saved again
-        test_game_state_manager.save_game.assert_called_once_with(
-            test_game_state, "test_save", test_command_manager
-        )
-
-    # Tests SaveCommand redo raises an error while already executed
-    def test_save_command_redo_before_undo(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create Save Command
-        test_command = SaveCommand(
-            test_game_state, test_game_state_manager, "test_save", test_command_manager
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Game has already been saved!"):
-            test_command.redo()
-
-        # Verify game was only saved once
-        test_game_state_manager.save_game.assert_called_once_with(
-            test_game_state, "test_save", test_command_manager
-        )
-
-    # Tests SaveCommand execution failure prevents undo
-    def test_save_command_execute_failure(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Simulate save failure
-        test_game_state_manager.save_game.side_effect = OSError("Unable to save game!")
-
-        # Create Save Command
-        test_command = SaveCommand(
-            test_game_state, test_game_state_manager, "test_save", test_command_manager
-        )
-
-        # Verify execution raises an error
-        with self.assertRaises(OSError):
-            test_command.execute()
-
-        # Verify undo is not allowed
-        with self.assertRaisesRegex(ValueError, "Game has not been saved!"):
-            test_command.undo()
-
-        # Verify save file was not deleted
-        test_game_state_manager.delete_save.assert_not_called()
 
     # Tests SaveCommand get_name returns the command name
     def test_save_command_get_name(self):
@@ -2514,23 +941,14 @@ class TestCommand(unittest.TestCase):
             test_game_state, test_game_state_manager, "test_save", test_command_manager
         )
 
-        # Verify command name
         self.assertEqual(test_command.get_name(), "Save")
 
     # Tests LoadCommand execute loads the saved game state
     def test_load_command_execute(self):
-        # Create mock GameState
         test_game_state = MagicMock()
-
-        # Create mock GameStateManager
         test_game_state_manager = MagicMock()
         test_command_manager = MagicMock()
 
-        # Create mock Memento
-        test_memento = MagicMock()
-        test_game_state.create_memento.return_value = test_memento
-
-        # Create Load Command
         test_command = LoadCommand(
             test_game_state,
             test_game_state_manager,
@@ -2538,210 +956,13 @@ class TestCommand(unittest.TestCase):
             test_command_manager,
         )
 
-        # Execute Command
         test_command.execute()
 
-        # Verify current game state was saved
-        test_game_state.create_memento.assert_called_once()
+        test_game_state.create_memento.assert_not_called()
 
-        # Verify saved game was loaded
         test_game_state_manager.load_game.assert_called_once_with(
             test_game_state, "test_save.json", test_command_manager
         )
-
-    # Tests LoadCommand undo restores the previous game state
-    def test_load_command_undo(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create mock Memento
-        test_memento = MagicMock()
-        test_game_state.create_memento.return_value = test_memento
-
-        # Create Load Command
-        test_command = LoadCommand(
-            test_game_state,
-            test_game_state_manager,
-            "test_save.json",
-            test_command_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Verify previous game state was restored
-        test_game_state.restore.assert_called_once_with(
-            test_memento, test_command_manager, test_game_state_manager
-        )
-
-    # Tests LoadCommand undo raises an error before execution
-    def test_load_command_undo_before_execute(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create Load Command
-        test_command = LoadCommand(
-            test_game_state,
-            test_game_state_manager,
-            "test_save.json",
-            test_command_manager,
-        )
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Game has not been loaded!"):
-            test_command.undo()
-
-        # Verify game state was not restored
-        test_game_state.restore.assert_not_called()
-
-    # Tests LoadCommand undo cannot be performed twice
-    def test_load_command_undo_twice(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create mock Memento
-        test_memento = MagicMock()
-        test_game_state.create_memento.return_value = test_memento
-
-        # Create Load Command
-        test_command = LoadCommand(
-            test_game_state,
-            test_game_state_manager,
-            "test_save.json",
-            test_command_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Game has not been loaded!"):
-            test_command.undo()
-
-        # Verify previous game state was restored only once
-        test_game_state.restore.assert_called_once_with(
-            test_memento, test_command_manager, test_game_state_manager
-        )
-
-    # Tests LoadCommand redo loads the saved game again after undo
-    def test_load_command_redo(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create mock Memento
-        test_memento = MagicMock()
-        test_game_state.create_memento.return_value = test_memento
-
-        # Create Load Command
-        test_command = LoadCommand(
-            test_game_state,
-            test_game_state_manager,
-            "test_save.json",
-            test_command_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Undo Command
-        test_command.undo()
-
-        # Reset load game call history
-        test_game_state_manager.load_game.reset_mock()
-
-        # Redo Command
-        test_command.redo()
-
-        # Verify saved game was loaded again
-        test_game_state_manager.load_game.assert_called_once_with(
-            test_game_state, "test_save.json", test_command_manager
-        )
-
-    # Tests LoadCommand redo raises an error while already executed
-    def test_load_command_redo_before_undo(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Create mock Memento
-        test_memento = MagicMock()
-        test_game_state.create_memento.return_value = test_memento
-
-        # Create Load Command
-        test_command = LoadCommand(
-            test_game_state,
-            test_game_state_manager,
-            "test_save.json",
-            test_command_manager,
-        )
-
-        # Execute Command
-        test_command.execute()
-
-        # Verify error is raised
-        with self.assertRaisesRegex(ValueError, "Game has already been loaded!"):
-            test_command.redo()
-
-        # Verify game was only loaded once
-        test_game_state_manager.load_game.assert_called_once_with(
-            test_game_state, "test_save.json", test_command_manager
-        )
-
-    # Tests LoadCommand execution failure prevents undo
-    def test_load_command_execute_failure(self):
-        # Create mock GameState
-        test_game_state = MagicMock()
-
-        # Create mock GameStateManager
-        test_game_state_manager = MagicMock()
-        test_command_manager = MagicMock()
-
-        # Simulate load failure
-        test_game_state_manager.load_game.side_effect = OSError("Unable to load game!")
-
-        # Create Load Command
-        test_command = LoadCommand(
-            test_game_state,
-            test_game_state_manager,
-            "test_save.json",
-            test_command_manager,
-        )
-
-        # Verify execution raises an error
-        with self.assertRaises(OSError):
-            test_command.execute()
-
-        # Verify undo is not allowed
-        with self.assertRaisesRegex(ValueError, "Game has not been loaded!"):
-            test_command.undo()
-
-        # Verify game state was not restored
-        test_game_state.restore.assert_not_called()
 
     # Tests LoadCommand get_name returns the command name
     def test_load_command_get_name(self):
@@ -2760,12 +981,8 @@ class TestCommand(unittest.TestCase):
             test_command_manager,
         )
 
-        # Verify command name
         self.assertEqual(test_command.get_name(), "Load")
 
-    # Test Inspect Command Initialization
-    # Verify that InspectCommand stores the entity ID and command name
-    # Returns: None
     def test_inspect_command_initialization(self):
         test_game_state = MagicMock()
 
@@ -2773,12 +990,8 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Inspect")
 
-        # Verify that initialization does not retrieve the entity
         test_game_state.get_entity_info_from_list.assert_not_called()
 
-    # Test Inspect Command With Invalid Entity
-    # Verify that InspectCommand raises an error if the entity does not exist
-    # Returns: None
     def test_inspect_command_invalid_entity(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = None
@@ -2790,44 +1003,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.get_entity_info_from_list.assert_called_once_with(999)
 
-    # Test Inspect Command Execute
-    # Verify that executing the command displays the entity information
-    # Returns: None
-    def test_inspect_command_execute(self):
-        test_game_state = MagicMock()
-        test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
-            id=1,
-            e_type="warrior",
-            position=(2, 3),
-            health=120,
-            max_health=120,
-            attack=15,
-            defence=10,
-            speed=5,
-            active_modifiers=("strength",),
-        )
-
-        test_command = InspectCommand(test_game_state, 1)
-
-        with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-            test_command.execute()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Id: 1", output)
-        self.assertIn("Type: warrior", output)
-        self.assertIn("Position: (2, 3)", output)
-        self.assertIn("Health: 120/120", output)
-        self.assertIn("Attack: 15", output)
-        self.assertIn("Defence: 10", output)
-        self.assertIn("Speed: 5", output)
-        self.assertIn("Active Modifiers: ('strength',)", output)
-
-        test_game_state.get_entity_info_from_list.assert_called_once_with(1)
-
-    # Test Inspect Command Undo
-    # Verify that undo does not modify the game state
-    # Returns: None
     def test_inspect_command_undo(self):
         test_game_state = MagicMock()
 
@@ -2837,63 +1012,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.assert_not_called()
 
-    # Test Inspect Command Execute And Undo
-    # Verify that executing and undoing an inspect command does not modify game state
-    # Returns: None
-    def test_inspect_command_execute_and_undo(self):
-        test_game_state = MagicMock()
-        test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
-            id=1,
-            e_type="warrior",
-            position=(2, 3),
-            health=120,
-            max_health=120,
-            attack=15,
-            defence=10,
-            speed=5,
-            active_modifiers=(),
-        )
-
-        test_command = InspectCommand(test_game_state, 1)
-
-        with patch("sys.stdout", new_callable=StringIO):
-            test_command.execute()
-            test_command.undo()
-
-        test_game_state.get_entity_info_from_list.assert_called_once_with(1)
-
-    # Test Inspect Command Redo
-    # Verify that redo displays the entity information again
-    # Returns: None
-    def test_inspect_command_redo(self):
-        test_game_state = MagicMock()
-        test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
-            id=1,
-            e_type="warrior",
-            position=(2, 3),
-            health=120,
-            max_health=120,
-            attack=15,
-            defence=10,
-            speed=5,
-            active_modifiers=(),
-        )
-
-        test_command = InspectCommand(test_game_state, 1)
-
-        with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-            test_command.redo()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Id: 1", output)
-        self.assertIn("Health: 120/120", output)
-
-        test_game_state.get_entity_info_from_list.assert_called_once_with(1)
-
-    # Test Inspect Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_inspect_command_get_name(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -2912,9 +1030,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Inspect")
 
-    # Test Inspect Command Is Not Undoable
-    # Verify that InspectCommand cannot be undone
-    # Returns: None
     def test_inspect_command_not_undoable(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -2933,9 +1048,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertFalse(test_command.is_undoable())
 
-    # Test Inventory Command Initialization
-    # Verify that InventoryCommand stores the entity ID and command name
-    # Returns: None
     def test_inventory_command_initialization(self):
         test_game_state = MagicMock()
 
@@ -2943,12 +1055,8 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Inventory")
 
-        # Verify that initialization does not retrieve the entity
         test_game_state.get_entity_info_from_list.assert_not_called()
 
-    # Test Inventory Command With Invalid Entity
-    # Verify that InventoryCommand raises an error if the entity does not exist
-    # Returns: None
     def test_inventory_command_invalid_entity(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = None
@@ -2960,58 +1068,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.get_entity_info_from_list.assert_called_once_with(999)
 
-    # Test Inventory Command With Dead Entity
-    # Verify that InventoryCommand raises an error if the entity is dead
-    # Returns: None
-    def test_inventory_command_dead_entity(self):
-        test_game_state = MagicMock()
-        test_entity = MagicMock()
-        test_entity.is_alive.return_value = False
-
-        test_game_state.get_entity_from_list.return_value = test_entity
-        test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
-            inventory=(None, None, None), backpack=()
-        )
-
-        test_command = InventoryCommand(test_game_state, 1)
-
-        with self.assertRaisesRegex(ValueError, "Player entity is dead!"):
-            test_command.execute()
-
-        test_game_state.get_entity_from_list.assert_called_once_with(1)
-        test_entity.is_alive.assert_called_once()
-
-    # Test Inventory Command Execute
-    # Verify that executing the command displays the entity inventory
-    # Returns: None
-    def test_inventory_command_execute(self):
-        test_game_state = MagicMock()
-        test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
-            health=120,
-            inventory=("IronSword", "LeatherTunic", "RingOfHaste"),
-            backpack=("HealthPotion", "IronShield"),
-        )
-
-        test_command = InventoryCommand(test_game_state, 1)
-
-        with patch.object(Entity, "is_alive_from_info", return_value=True):
-            with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-                test_command.execute()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Weapon: IronSword", output)
-        self.assertIn("Armor: LeatherTunic", output)
-        self.assertIn("Accessory: RingOfHaste", output)
-        self.assertIn("Backpack Slots:", output)
-        self.assertIn("1. HealthPotion", output)
-        self.assertIn("2. IronShield", output)
-
-        test_game_state.get_entity_info_from_list.assert_called_once_with(1)
-
-    # Test Inventory Command With Empty Slots
-    # Verify that empty equipment and backpack slots are displayed correctly
-    # Returns: None
     def test_inventory_command_empty_slots(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -3031,13 +1087,9 @@ class TestCommand(unittest.TestCase):
         self.assertIn("Accessory: None", output)
         self.assertIn("Backpack Slots:", output)
 
-        # Verify all backpack slots are displayed as empty
         for index in range(Entity.BACKPACK_SIZE):
             self.assertIn(f"{index + 1}. Empty", output)
 
-    # Test Inventory Command Undo
-    # Verify that undo does not modify the game state
-    # Returns: None
     def test_inventory_command_undo(self):
         test_game_state = MagicMock()
 
@@ -3047,9 +1099,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.assert_not_called()
 
-    # Test Inventory Command Execute And Undo
-    # Verify that executing and undoing inventory does not modify game state
-    # Returns: None
     def test_inventory_command_execute_and_undo(self):
         test_game_state = MagicMock()
         test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
@@ -3065,35 +1114,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.get_entity_info_from_list.assert_called_once_with(1)
 
-    # Test Inventory Command Redo
-    # Verify that redo displays the inventory again
-    # Returns: None
-    def test_inventory_command_redo(self):
-        test_game_state = MagicMock()
-        test_game_state.get_entity_info_from_list.return_value = SimpleNamespace(
-            health=120,
-            inventory=("IronSword", "LeatherTunic", "RingOfHaste"),
-            backpack=("HealthPotion",),
-        )
-
-        test_command = InventoryCommand(test_game_state, 1)
-
-        with patch.object(Entity, "is_alive_from_info", return_value=True):
-            with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-                test_command.redo()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Weapon: IronSword", output)
-        self.assertIn("Armor: LeatherTunic", output)
-        self.assertIn("Accessory: RingOfHaste", output)
-        self.assertIn("1. HealthPotion", output)
-
-        test_game_state.get_entity_info_from_list.assert_called_once_with(1)
-
-    # Test Inventory Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_inventory_command_get_name(self):
         test_game_state = MagicMock()
 
@@ -3101,9 +1121,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Inventory")
 
-    # Test Inventory Command Is Not Undoable
-    # Verify that InventoryCommand cannot be undone
-    # Returns: None
     def test_inventory_command_not_undoable(self):
         test_game_state = MagicMock()
 
@@ -3111,9 +1128,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertFalse(test_command.is_undoable())
 
-    # Test Tile Command Initialization
-    # Verify that TileCommand stores the coordinates and command name
-    # Returns: None
     def test_tile_command_initialization(self):
         test_game_state = MagicMock()
 
@@ -3123,9 +1137,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.is_map_created.assert_not_called()
 
-    # Test Tile Command With Missing Map
-    # Verify that TileCommand raises an error if the map does not exist
-    # Returns: None
     def test_tile_command_invalid_map(self):
         test_game_state = MagicMock()
         test_game_state.is_map_created.return_value = False
@@ -3137,9 +1148,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.is_map_created.assert_called_once()
 
-    # Test Tile Command With Invalid Coordinates
-    # Verify that TileCommand raises an error if coordinates are not integers
-    # Returns: None
     def test_tile_command_invalid_coordinates(self):
         test_game_state = MagicMock()
         test_game_state.is_map_created.return_value = True
@@ -3152,9 +1160,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.is_valid_grid_position.assert_not_called()
 
-    # Test Tile Command With Out Of Bounds Coordinates
-    # Verify that TileCommand raises an error if coordinates exceed grid bounds
-    # Returns: None
     def test_tile_command_out_of_bounds(self):
         test_game_state = MagicMock()
         test_game_state.is_map_created.return_value = True
@@ -3170,9 +1175,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.is_valid_grid_position.assert_called_once_with("99", "99")
 
-    # Test Tile Command With Missing Tile
-    # Verify that TileCommand raises an error if no tile exists at the position
-    # Returns: None
     def test_tile_command_missing_tile(self):
         test_game_state = MagicMock()
         test_game_state.is_map_created.return_value = True
@@ -3188,77 +1190,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.get_game_tile_info.assert_called_once_with(2, 3)
 
-    # Test Tile Command Execute
-    # Verify that executing the command displays the tile information
-    # Returns: None
-    def test_tile_command_execute(self):
-        test_game_state = MagicMock()
-        test_game_state.is_map_created.return_value = True
-        test_game_state.is_valid_grid_position.return_value = True
-        test_game_state.get_game_tile_info.return_value = SimpleNamespace(
-            tile_type="floor", passable=True, occupants=(1,)
-        )
-
-        test_command = TileCommand(test_game_state, "2", "3")
-
-        with patch("command.are_valid_ints", return_value=True):
-            with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-                test_command.execute()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Coordinate: 2, 3", output)
-        self.assertIn("Type: Floor", output)
-        self.assertIn("Passable: True", output)
-        self.assertIn("Occupants: 1", output)
-
-        test_game_state.get_game_tile_info.assert_called_once_with(2, 3)
-
-    # Test Tile Command Shallow Water
-    # Verify that ShallowWater is capitalized correctly
-    # Returns: None
-    def test_tile_command_shallow_water(self):
-        test_game_state = MagicMock()
-        test_game_state.is_map_created.return_value = True
-        test_game_state.is_valid_grid_position.return_value = True
-        test_game_state.get_game_tile_info.return_value = SimpleNamespace(
-            tile_type="shallowwater", passable=True, occupants=()
-        )
-
-        test_command = TileCommand(test_game_state, 2, 3)
-
-        with patch("command.are_valid_ints", return_value=True):
-            with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-                test_command.execute()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Type: ShallowWater", output)
-
-    # Test Tile Command With No Occupants
-    # Verify that TileCommand displays None when a tile has no occupants
-    # Returns: None
-    def test_tile_command_no_occupants(self):
-        test_game_state = MagicMock()
-        test_game_state.is_map_created.return_value = True
-        test_game_state.is_valid_grid_position.return_value = True
-        test_game_state.get_game_tile_info.return_value = SimpleNamespace(
-            tile_type="floor", passable=True, occupants=()
-        )
-
-        test_command = TileCommand(test_game_state, 2, 3)
-
-        with patch("command.are_valid_ints", return_value=True):
-            with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-                test_command.execute()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Occupants: None", output)
-
-    # Test Tile Command Undo
-    # Verify that undo does not modify the game state
-    # Returns: None
     def test_tile_command_undo(self):
         test_game_state = MagicMock()
 
@@ -3268,34 +1199,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.assert_not_called()
 
-    # Test Tile Command Redo
-    # Verify that redo displays the tile information again
-    # Returns: None
-    def test_tile_command_redo(self):
-        test_game_state = MagicMock()
-        test_game_state.is_map_created.return_value = True
-        test_game_state.is_valid_grid_position.return_value = True
-        test_game_state.get_game_tile_info.return_value = SimpleNamespace(
-            tile_type="wall", passable=False, occupants=()
-        )
-
-        test_command = TileCommand(test_game_state, 2, 3)
-
-        with patch("command.are_valid_ints", return_value=True):
-            with patch("sys.stdout", new_callable=StringIO) as mock_stdout:
-                test_command.redo()
-
-        output = mock_stdout.getvalue()
-
-        self.assertIn("Coordinate: 2, 3", output)
-        self.assertIn("Type: Wall", output)
-        self.assertIn("Passable: False", output)
-
-        test_game_state.get_game_tile_info.assert_called_once_with(2, 3)
-
-    # Test Tile Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_tile_command_get_name(self):
         test_game_state = MagicMock()
 
@@ -3303,9 +1206,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "Tile")
 
-    # Test Tile Command Is Not Undoable
-    # Verify that TileCommand cannot be undone
-    # Returns: None
     def test_tile_command_not_undoable(self):
         test_game_state = MagicMock()
 
@@ -3313,9 +1213,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertFalse(test_command.is_undoable())
 
-    # Test State Info Command Initialization
-    # Verify that StateInfoCommand stores the command name
-    # Returns: None
     def test_state_info_command_initialization(self):
         test_game_state = MagicMock()
 
@@ -3325,9 +1222,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.game_state_is_active.assert_not_called()
 
-    # Test State Info Command With Inactive Game State
-    # Verify that StateInfoCommand raises an error if the game state is not active
-    # Returns: None
     def test_state_info_command_inactive_game_state(self):
         test_game_state = MagicMock()
         test_game_state.game_state_is_active.return_value = False
@@ -3341,9 +1235,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.get_game_state_info.assert_not_called()
 
-    # Test State Info Command Execute
-    # Verify that executing the command displays the current game state information
-    # Returns: None
     def test_state_info_command_execute(self):
         test_game_state = MagicMock()
         test_game_state.game_state_is_active.return_value = True
@@ -3361,9 +1252,6 @@ class TestCommand(unittest.TestCase):
         test_game_state.game_state_is_active.assert_called_once()
         test_game_state.get_game_state_info.assert_called_once()
 
-    # Test State Info Command With Unsaved Game State
-    # Verify that the saved status displays false when the game is unsaved
-    # Returns: None
     def test_state_info_command_unsaved_game_state(self):
         test_game_state = MagicMock()
         test_game_state.game_state_is_active.return_value = True
@@ -3378,9 +1266,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertIn("ok: turn 2, entities: 4, saved: false", output)
 
-    # Test State Info Command With Invalid Game State Information
-    # Verify that StateInfoCommand propagates errors retrieving game state information
-    # Returns: None
     def test_state_info_command_invalid_game_state_info(self):
         test_game_state = MagicMock()
         test_game_state.game_state_is_active.return_value = True
@@ -3391,9 +1276,6 @@ class TestCommand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid state!"):
             test_command.execute()
 
-    # Test State Info Command Undo
-    # Verify that undo does not modify the game state
-    # Returns: None
     def test_state_info_command_undo(self):
         test_game_state = MagicMock()
 
@@ -3403,9 +1285,6 @@ class TestCommand(unittest.TestCase):
 
         test_game_state.assert_not_called()
 
-    # Test State Info Command Execute And Undo
-    # Verify that executing and undoing state-info does not modify game state
-    # Returns: None
     def test_state_info_command_execute_and_undo(self):
         test_game_state = MagicMock()
         test_game_state.game_state_is_active.return_value = True
@@ -3420,9 +1299,6 @@ class TestCommand(unittest.TestCase):
         test_game_state.game_state_is_active.assert_called_once()
         test_game_state.get_game_state_info.assert_called_once()
 
-    # Test State Info Command Redo
-    # Verify that redo displays the current game state information again
-    # Returns: None
     def test_state_info_command_redo(self):
         test_game_state = MagicMock()
         test_game_state.game_state_is_active.return_value = True
@@ -3440,9 +1316,6 @@ class TestCommand(unittest.TestCase):
         test_game_state.game_state_is_active.assert_called_once()
         test_game_state.get_game_state_info.assert_called_once()
 
-    # Test State Info Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_state_info_command_get_name(self):
         test_game_state = MagicMock()
 
@@ -3450,9 +1323,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(test_command.get_name(), "State-Info")
 
-    # Test State Info Command Is Not Undoable
-    # Verify that StateInfoCommand cannot be undone
-    # Returns: None
     def test_state_info_command_not_undoable(self):
         test_game_state = MagicMock()
 
@@ -3468,9 +1338,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(test_command.get_name(), "History")
         test_command_manager.get_history_info.assert_not_called()
 
-    # Test History Command Execution
-    # Verify that HistoryCommand displays the undo and redo counts
-    # Returns: None
     def test_history_command_execute(self):
         test_command_manager = MagicMock()
         test_command_manager.get_history_info.return_value = (3, 2)
@@ -3485,9 +1352,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(output, "ok: undo_stack: 3, redo_stack: 2\n")
         test_command_manager.get_history_info.assert_called_once()
 
-    # Test History Command Empty History
-    # Verify that HistoryCommand displays zero when both histories are empty
-    # Returns: None
     def test_history_command_empty_history(self):
         test_command_manager = MagicMock()
         test_command_manager.get_history_info.return_value = (0, 0)
@@ -3501,9 +1365,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(output, "ok: undo_stack: 0, redo_stack: 0\n")
 
-    # Test History Command Undo
-    # Verify that undo does not change the history
-    # Returns: None
     def test_history_command_undo(self):
         test_command_manager = MagicMock()
         test_command = HistoryCommand(test_command_manager)
@@ -3512,9 +1373,6 @@ class TestCommand(unittest.TestCase):
 
         test_command_manager.get_history_info.assert_not_called()
 
-    # Test History Command Redo
-    # Verify that redo displays the history information again
-    # Returns: None
     def test_history_command_redo(self):
         test_command_manager = MagicMock()
         test_command_manager.get_history_info.return_value = (2, 1)
@@ -3529,17 +1387,11 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(output, "ok: undo_stack: 2, redo_stack: 1\n")
         test_command_manager.get_history_info.assert_called_once()
 
-    # Test History Command Name
-    # Verify that the command returns its correct name
-    # Returns: None
     def test_history_command_get_name(self):
         test_command = HistoryCommand(MagicMock())
 
         self.assertEqual(test_command.get_name(), "History")
 
-    # Test History Command Is Not Undoable
-    # Verify that HistoryCommand cannot be added to undo history
-    # Returns: None
     def test_history_command_is_not_undoable(self):
         test_command = HistoryCommand(MagicMock())
 
@@ -3553,9 +1405,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(test_command.get_name(), "Undo")
         test_command_manager.undo_last_command.assert_not_called()
 
-    # Test Undo Command Execute
-    # Verify that UndoCommand undoes the last command and displays its name
-    # Returns: None
     def test_undo_command_execute(self):
         test_command_manager = MagicMock()
         test_command = MagicMock()
@@ -3574,9 +1423,6 @@ class TestCommand(unittest.TestCase):
         test_command_manager.undo_last_command.assert_called_once()
         test_command.get_name.assert_called_once()
 
-    # Test Undo Command Empty History
-    # Verify that UndoCommand displays an error when there are no commands to undo
-    # Returns: None
     def test_undo_command_empty_history(self):
         test_command_manager = MagicMock()
         test_command_manager.undo_last_command.return_value = (False, None)
@@ -3591,9 +1437,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(output, "error: undo_failed - No commands to undo!\n")
         test_command_manager.undo_last_command.assert_called_once()
 
-    # Test Undo Command Undo
-    # Verify that undoing an UndoCommand does not modify command history
-    # Returns: None
     def test_undo_command_undo(self):
         test_command_manager = MagicMock()
 
@@ -3603,9 +1446,6 @@ class TestCommand(unittest.TestCase):
 
         test_command_manager.undo_last_command.assert_not_called()
 
-    # Test Undo Command Redo
-    # Verify that redo repeats the undo operation
-    # Returns: None
     def test_undo_command_redo(self):
         test_command_manager = MagicMock()
         test_command = MagicMock()
@@ -3623,9 +1463,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(output, "ok: undone Move!\n")
         test_command_manager.undo_last_command.assert_called_once()
 
-    # Test Undo Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_undo_command_get_name(self):
         test_command_manager = MagicMock()
 
@@ -3633,9 +1470,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(undo_command.get_name(), "Undo")
 
-    # Test Undo Command Is Not Undoable
-    # Verify that UndoCommand cannot be added to undo history
-    # Returns: None
     def test_undo_command_not_undoable(self):
         test_command_manager = MagicMock()
 
@@ -3651,9 +1485,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(test_command.get_name(), "Redo")
         test_command_manager.redo_last_command.assert_not_called()
 
-    # Test Redo Command Execute
-    # Verify that RedoCommand re-executes the last undone command and displays its name
-    # Returns: None
     def test_redo_command_execute(self):
         test_command_manager = MagicMock()
         test_command = MagicMock()
@@ -3672,9 +1503,6 @@ class TestCommand(unittest.TestCase):
         test_command_manager.redo_last_command.assert_called_once()
         test_command.get_name.assert_called_once()
 
-    # Test Redo Command Empty History
-    # Verify that RedoCommand displays an error when there are no commands to redo
-    # Returns: None
     def test_redo_command_empty_history(self):
         test_command_manager = MagicMock()
         test_command_manager.redo_last_command.return_value = (False, None)
@@ -3689,9 +1517,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(output, "error: redo_failed - No commands to redo!\n")
         test_command_manager.redo_last_command.assert_called_once()
 
-    # Test Redo Command Undo
-    # Verify that undoing a RedoCommand does not modify command history
-    # Returns: None
     def test_redo_command_undo(self):
         test_command_manager = MagicMock()
 
@@ -3701,9 +1526,6 @@ class TestCommand(unittest.TestCase):
 
         test_command_manager.redo_last_command.assert_not_called()
 
-    # Test Redo Command Redo
-    # Verify that redo repeats the redo operation
-    # Returns: None
     def test_redo_command_redo(self):
         test_command_manager = MagicMock()
         test_command = MagicMock()
@@ -3721,9 +1543,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(output, "ok: redone Move!\n")
         test_command_manager.redo_last_command.assert_called_once()
 
-    # Test Redo Command Get Name
-    # Verify that get_name returns the command name
-    # Returns: None
     def test_redo_command_get_name(self):
         test_command_manager = MagicMock()
 
@@ -3731,9 +1550,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(redo_command.get_name(), "Redo")
 
-    # Test Redo Command Is Not Undoable
-    # Verify that RedoCommand cannot be added to undo history
-    # Returns: None
     def test_redo_command_not_undoable(self):
         test_command_manager = MagicMock()
 
@@ -3764,10 +1580,7 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.data["old_x"], 1)
         self.assertEqual(restored.data["old_y"], 2)
 
-    # Test Spawn Command Memento
-    # Verify that SpawnCommand saves and restores its entity information
     # Params: None
-    # Returns: None
     def test_spawn_command_memento(self):
         game_state = Mock()
         game_state.spawn_entity.return_value = 10
@@ -3788,10 +1601,7 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.data["y"], 3)
         self.assertEqual(restored.data["entity_id"], 10)
 
-    # Test Spawn Loot Command Memento
-    # Verify that SpawnLootCommand saves and restores its information
     # Params: None
-    # Returns: None
     def test_spawn_loot_command_memento(self):
         game_state = Mock()
 
@@ -3808,66 +1618,11 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.data["x"], 3)
         self.assertEqual(restored.data["y"], 4)
 
-    # Test Attack Command Memento
-    # Verify that AttackCommand saves and restores its damage information
     # Params: None
-    # Returns: None
-    def test_attack_command_memento(self):
-        game_state = Mock()
-        game_state.attack_entity.return_value = 15
 
-        command = AttackCommand(game_state, 1, 2)
-        command.execute()
-
-        memento = command.create_memento()
-
-        new_command = AttackCommand.__new__(AttackCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["attacker_id"], 1)
-        self.assertEqual(restored.data["target_id"], 2)
-        self.assertEqual(restored.data["damage"], 15)
-
-    # Test Cast Spell Command Memento
-    # Verify that CastSpellCommand saves and restores spell information
     # Params: None
-    # Returns: None
-    def test_cast_spell_command_memento(self):
-        game_state = Mock()
 
-        caster = Mock()
-        caster.get_info.return_value = SimpleNamespace(mana=80)
-
-        target = Mock()
-        target.get_info.return_value = SimpleNamespace(health=50)
-
-        game_state.get_entity_from_list.side_effect = [caster, target]
-        game_state.cast_spell.return_value = {"damage": 20}
-
-        command = CastSpellCommand(game_state, 1, 2, "Fire")
-        command.execute()
-
-        memento = command.create_memento()
-
-        new_command = CastSpellCommand.__new__(CastSpellCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["caster_id"], 1)
-        self.assertEqual(restored.data["target_id"], 2)
-        self.assertEqual(restored.data["spell_name"], "Fire")
-        self.assertEqual(restored.data["old_health"], 50)
-        self.assertEqual(restored.data["old_mana"], 80)
-
-    # Test Set Tile Command Memento
-    # Verify that SetTileCommand saves and restores its original tile type
     # Params: None
-    # Returns: None
     def test_set_tile_command_memento(self):
         game_state = Mock()
 
@@ -3888,41 +1643,9 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.data["tile_type"], "wall")
         self.assertTrue(restored.data["executed"])
 
-    # Test Pickup Command Memento
-    # Verify that PickupCommand saves and restores its item information
     # Params: None
-    # Returns: None
-    def test_pickup_command_memento(self):
-        game_state = Mock()
 
-        item = SimpleNamespace(name="Potion")
-        entity_info = SimpleNamespace(backpack=[item])
-        game_state.get_entity_info_from_list.return_value = entity_info
-
-        command = PickupCommand(game_state, 1, "Potion")
-
-        command._PickupCommand__old_position = (2, 3)
-        command._PickupCommand__removed_item = item
-        command._PickupCommand__executed = True
-
-        memento = command.create_memento()
-
-        new_command = PickupCommand.__new__(PickupCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["entity_id"], 1)
-        self.assertEqual(restored.data["item_name"], "Potion")
-        self.assertEqual(restored.data["old_position"], (2, 3))
-        self.assertEqual(restored.data["removed_item_name"], "Potion")
-        self.assertTrue(restored.data["executed"])
-
-    # Test Give Item Command Memento
-    # Verify that GiveItemCommand saves and restores its information
     # Params: None
-    # Returns: None
     def test_give_item_command_memento(self):
         game_state = Mock()
 
@@ -3941,149 +1664,17 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.data["item_name"], "Potion")
         self.assertTrue(restored.data["executed"])
 
-    # Test Drop Item Command Memento
-    # Verify that DropItemCommand saves and restores its information
     # Params: None
-    # Returns: None
-    def test_drop_item_command_memento(self):
-        game_state = Mock()
 
-        command = DropItemCommand(game_state, 1, "Potion")
-        command._DropItemCommand__old_position = (3, 4)
-        command._DropItemCommand__executed = True
-
-        memento = command.create_memento()
-
-        new_command = DropItemCommand.__new__(DropItemCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["entity_id"], 1)
-        self.assertEqual(restored.data["item_name"], "Potion")
-        self.assertEqual(restored.data["old_position"], (3, 4))
-        self.assertTrue(restored.data["executed"])
-
-    # Test Swap Item Command Memento
-    # Verify that SwapItemCommand saves and restores its old equipped item
     # Params: None
-    # Returns: None
-    def test_swap_item_command_memento(self):
-        game_state = Mock()
 
-        old_item = SimpleNamespace(name="IronSword")
-        new_item = SimpleNamespace(name="SteelSword")
-
-        game_state.get_entity_info_from_list.return_value = SimpleNamespace(
-            backpack=[old_item]
-        )
-
-        command = SwapItemCommand(game_state, 1, "Weapon", "SteelSword")
-
-        command._SwapItemCommand__old_item = old_item
-        command._SwapItemCommand__executed = True
-
-        memento = command.create_memento()
-
-        new_command = SwapItemCommand.__new__(SwapItemCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["entity_id"], 1)
-        self.assertEqual(restored.data["item_slot"], "Weapon")
-        self.assertEqual(restored.data["item_name"], "SteelSword")
-        self.assertEqual(restored.data["old_item_name"], "IronSword")
-        self.assertTrue(restored.data["executed"])
-
-    # Test Use Item Command Memento
-    # Verify that UseItemCommand saves and restores its previous game state
     # Params: None
-    # Returns: None
-    def test_use_item_command_memento(self):
-        game_state = Mock()
 
-        old_state = {"turn": 1, "health": 100}
-        game_state.create_memento.return_value = old_state
-
-        command = UseItemCommand(
-            game_state, 1, "Potion", self.command_manager, self.game_state_manager
-        )
-        command.execute()
-
-        memento = command.create_memento()
-
-        new_command = UseItemCommand.__new__(UseItemCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["entity_id"], 1)
-        self.assertEqual(restored.data["item_name"], "Potion")
-        self.assertEqual(restored.data["old_state"], old_state)
-        self.assertTrue(restored.data["executed"])
-
-    # Test Tick Command Memento
-    # Verify that TickCommand saves and restores its previous game state
     # Params: None
-    # Returns: None
-    def test_tick_command_memento(self):
-        game_state = Mock()
 
-        old_state = {"turn": 1}
-        game_state.create_memento.return_value = old_state
-        game_state.entities_exists.return_value = False
-
-        command = TickCommand(game_state, self.command_manager, self.game_state_manager)
-        command.execute()
-
-        memento = command.create_memento()
-
-        new_command = TickCommand.__new__(TickCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["old_state"], old_state)
-        self.assertTrue(restored.data["executed"])
-
-    # Test Init Command Memento
-    # Verify that InitCommand saves and restores its previous game state
     # Params: None
-    # Returns: None
-    def test_init_command_memento(self):
-        game_state = Mock()
 
-        old_state = {"map_created": False}
-        game_state.create_memento.return_value = old_state
-        game_state.is_map_created.return_value = False
-
-        command = InitCommand(
-            game_state, 10, 12, self.command_manager, self.game_state_manager
-        )
-        command.execute()
-
-        memento = command.create_memento()
-
-        new_command = InitCommand.__new__(InitCommand)
-        new_command.restore(memento, game_state)
-
-        restored = new_command.create_memento()
-
-        self.assertEqual(memento.data, restored.data)
-        self.assertEqual(restored.data["width"], 10)
-        self.assertEqual(restored.data["height"], 12)
-        self.assertEqual(restored.data["old_state"], old_state)
-        self.assertTrue(restored.data["executed"])
-
-    # Test Save Command Memento
-    # Verify that SaveCommand saves and restores its filename
     # Params: None
-    # Returns: None
     def test_save_command_memento(self):
         game_state = Mock()
         game_state_manager = Mock()
@@ -4107,17 +1698,11 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.data["filename"], "save1.json")
         self.assertTrue(restored.data["executed"])
 
-    # Test Load Command Memento
-    # Verify that LoadCommand saves and restores its previous game state
-    # Params: None
-    # Returns: None
+    # Tests LoadCommand Memento round-trip
     def test_load_command_memento(self):
         game_state = Mock()
         game_state_manager = Mock()
         command_manager = MagicMock()
-
-        old_state = {"turn": 5}
-        game_state.create_memento.return_value = old_state
 
         command = LoadCommand(
             game_state, game_state_manager, "save1.json", command_manager
@@ -4133,11 +1718,9 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(memento.data, restored.data)
         self.assertEqual(restored.data["filename"], "save1.json")
-        self.assertEqual(restored.data["memento"], old_state)
-        self.assertTrue(restored.data["executed"])
+        self.assertIsNone(restored.data["memento"])
+        game_state.create_memento.assert_not_called()
 
-    # Test State Command Execute
-    # Verify that the current behavioral state is displayed
     def test_state_command_execute(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4156,8 +1739,6 @@ class TestCommand(unittest.TestCase):
             mock_stdout.getvalue().strip(), "ok: entity 1 state: Defending!"
         )
 
-    # Test State Command With Different States
-    # Verify that all behavioral state names display correctly
     def test_state_command_all_states(self):
         for state_name in ("Defending", "Attacking", "Fleeing"):
             with self.subTest(state=state_name):
@@ -4176,8 +1757,6 @@ class TestCommand(unittest.TestCase):
                     output.getvalue().strip(), f"ok: entity 2 state: {state_name}!"
                 )
 
-    # Test State Command Invalid Entity
-    # Verify that nonexistent entities raise an error
     def test_state_command_invalid_entity(self):
         game_state = MagicMock()
         game_state.get_entity_from_list.return_value = None
@@ -4187,8 +1766,6 @@ class TestCommand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Entity does not exist!"):
             command.execute()
 
-    # Test State Command Without Behavioral State
-    # Verify that player entities cannot query AI states
     def test_state_command_no_behavioral_state(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4203,8 +1780,6 @@ class TestCommand(unittest.TestCase):
         ):
             command.execute()
 
-    # Test State Command Redo
-    # Verify that redo executes the state query again
     def test_state_command_redo(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4219,8 +1794,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(output.getvalue().strip(), "ok: entity 1 state: Attacking!")
 
-    # Test State Command Undo
-    # Verify that undo does not modify the game state
     def test_state_command_undo(self):
         game_state = MagicMock()
 
@@ -4229,20 +1802,16 @@ class TestCommand(unittest.TestCase):
 
         game_state.assert_not_called()
 
-    # Test State Command Get Name
     def test_state_command_get_name(self):
         command = StateCommand(MagicMock(), 1)
 
         self.assertEqual(command.get_name(), "State")
 
-    # Test State Command Is Undoable
     def test_state_command_is_undoable(self):
         command = StateCommand(MagicMock(), 1)
 
         self.assertFalse(command.is_undoable())
 
-    # Test State Command String Entity ID
-    # Verify that string IDs are converted into integers
     def test_state_command_string_entity_id(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4257,65 +1826,6 @@ class TestCommand(unittest.TestCase):
 
         game_state.get_entity_from_list.assert_called_once_with(5)
 
-    # Test Force State Command Execute
-    # Verify that an entity is forced into the requested state
-    def test_force_state_command_execute(self):
-        game_state = MagicMock()
-        entity = MagicMock()
-
-        entity.get_entity_state_name.return_value = "Defending"
-        entity.create_state_manager_memento.return_value = Entity.StateManagerMemento(
-            "Defending"
-        )
-        game_state.get_entity_from_list.return_value = entity
-
-        command = ForceStateCommand(game_state, 1, "Attacking")
-
-        with patch("sys.stdout", new_callable=StringIO) as output:
-            command.execute()
-
-        entity.transition_entity_state.assert_called_once()
-        self.assertIsInstance(
-            entity.transition_entity_state.call_args.args[0], AttackingState
-        )
-        entity.create_state_manager_memento.assert_called_once()
-        game_state.mark_as_unsaved.assert_called_once()
-
-        self.assertEqual(
-            output.getvalue().strip(), "ok: entity 1 transitioned to Attacking!"
-        )
-
-    # Test Force State Command All States
-    # Verify that each supported state can be forced
-    def test_force_state_command_all_states(self):
-        for state_name in ("Defending", "Attacking", "Fleeing"):
-            with self.subTest(state=state_name):
-                game_state = MagicMock()
-                entity = MagicMock()
-
-                entity.get_entity_state_name.return_value = "Defending"
-                entity.create_state_manager_memento.return_value = (
-                    Entity.StateManagerMemento("Defending")
-                )
-                game_state.get_entity_from_list.return_value = entity
-
-                command = ForceStateCommand(game_state, 1, state_name)
-
-                with patch("sys.stdout", new_callable=StringIO):
-                    command.execute()
-
-                entity.transition_entity_state.assert_called_once()
-                self.assertIsInstance(
-                    entity.transition_entity_state.call_args.args[0],
-                    {
-                        "Defending": DefendingState,
-                        "Attacking": AttackingState,
-                        "Fleeing": FleeingState,
-                    }[state_name],
-                )
-
-    # Test Force State Command Invalid Entity
-    # Verify that nonexistent entities raise an error
     def test_force_state_command_invalid_entity(self):
         game_state = MagicMock()
         game_state.get_entity_from_list.return_value = None
@@ -4327,8 +1837,6 @@ class TestCommand(unittest.TestCase):
 
         game_state.mark_as_unsaved.assert_not_called()
 
-    # Test Force State Command Without Behavioral State
-    # Verify that player entities cannot be forced into AI states
     def test_force_state_command_no_behavioral_state(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4346,34 +1854,6 @@ class TestCommand(unittest.TestCase):
         entity.transition_entity_state.assert_not_called()
         game_state.mark_as_unsaved.assert_not_called()
 
-    # Test Force State Command Undo
-    # Verify that undo restores the original behavioral state
-    def test_force_state_command_undo(self):
-        game_state = MagicMock()
-        entity = MagicMock()
-
-        old_memento = Entity.StateManagerMemento("Defending")
-        entity.get_entity_state_name.return_value = "Defending"
-        entity.create_state_manager_memento.return_value = old_memento
-        game_state.get_entity_from_list.return_value = entity
-
-        command = ForceStateCommand(game_state, 1, "Fleeing")
-
-        with patch("sys.stdout", new_callable=StringIO):
-            command.execute()
-
-        entity.transition_entity_state.reset_mock()
-        game_state.mark_as_unsaved.reset_mock()
-
-        command.undo()
-
-        entity.transition_entity_state.assert_called()
-        self.assertIsInstance(
-            entity.transition_entity_state.call_args.args[0], DefendingState
-        )
-        game_state.mark_as_unsaved.assert_called_once()
-
-    # Test Force State Command Undo Before Execute
     def test_force_state_command_undo_before_execute(self):
         game_state = MagicMock()
         command = ForceStateCommand(game_state, 1, "Attacking")
@@ -4383,7 +1863,6 @@ class TestCommand(unittest.TestCase):
 
         game_state.get_entity_from_list.assert_not_called()
 
-    # Test Force State Command Undo Missing Entity
     def test_force_state_command_undo_missing_entity(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4404,35 +1883,6 @@ class TestCommand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Entity does not exist!"):
             command.undo()
 
-    # Test Force State Command Redo
-    # Verify that redo forces the requested state again
-    def test_force_state_command_redo(self):
-        game_state = MagicMock()
-        entity = MagicMock()
-
-        entity.get_entity_state_name.return_value = "Defending"
-        entity.create_state_manager_memento.return_value = Entity.StateManagerMemento(
-            "Defending"
-        )
-        game_state.get_entity_from_list.return_value = entity
-
-        command = ForceStateCommand(game_state, 1, "Attacking")
-
-        with patch("sys.stdout", new_callable=StringIO):
-            command.execute()
-
-        command.undo()
-        entity.transition_entity_state.reset_mock()
-
-        with patch("sys.stdout", new_callable=StringIO):
-            command.redo()
-
-        entity.transition_entity_state.assert_called_once()
-        self.assertIsInstance(
-            entity.transition_entity_state.call_args.args[0], AttackingState
-        )
-
-    # Test Force State Command Redo Before Undo
     def test_force_state_command_redo_before_undo(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4451,13 +1901,11 @@ class TestCommand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "State has already been forced!"):
             command.redo()
 
-    # Test Force State Command Get Name
     def test_force_state_command_get_name(self):
         command = ForceStateCommand(MagicMock(), 1, "Fleeing")
 
         self.assertEqual(command.get_name(), "Force State")
 
-    # Test Force State Command Create Memento
     def test_force_state_command_create_memento(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4482,7 +1930,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(memento.data["old_state"], "Defending")
         self.assertTrue(memento.data["executed"])
 
-    # Test Force State Command Memento Before Execute
     def test_force_state_command_memento_before_execute(self):
         command = ForceStateCommand(MagicMock(), 1, "Fleeing")
 
@@ -4491,8 +1938,6 @@ class TestCommand(unittest.TestCase):
         self.assertIsNone(memento.data["old_state"])
         self.assertFalse(memento.data["executed"])
 
-    # Test Force State Command Restore
-    # Verify that command information is reconstructed
     def test_force_state_command_restore(self):
         game_state = MagicMock()
         original = ForceStateCommand(game_state, 2, "Fleeing")
@@ -4505,40 +1950,12 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.get_name(), "Force State")
         self.assertEqual(restored.create_memento().data, memento.data)
 
-    # Test Force State Command Restore With Previous State
-    def test_force_state_command_restore_previous_state(self):
-        game_state = MagicMock()
-        entity = MagicMock()
-
-        entity.get_entity_state_name.return_value = "Defending"
-        entity.create_state_manager_memento.return_value = Entity.StateManagerMemento(
-            "Defending"
-        )
-        game_state.get_entity_from_list.return_value = entity
-
-        command = ForceStateCommand(game_state, 1, "Attacking")
-
-        with patch("sys.stdout", new_callable=StringIO):
-            command.execute()
-
-        memento = command.create_memento()
-
-        restored = ForceStateCommand.__new__(ForceStateCommand)
-        restored.restore(memento, game_state)
-        restored.undo()
-
-        self.assertIsInstance(
-            entity.transition_entity_state.call_args.args[0], DefendingState
-        )
-
-    # Test Force State Command Restore Invalid Memento
     def test_force_state_command_restore_invalid_memento(self):
         command = ForceStateCommand(MagicMock(), 1, "Attacking")
 
         with self.assertRaises(TypeError):
             command.restore("invalid", MagicMock())
 
-    # Test Force State Command Restore Wrong Type
     def test_force_state_command_restore_wrong_type(self):
         command = ForceStateCommand(MagicMock(), 1, "Attacking")
 
@@ -4549,34 +1966,6 @@ class TestCommand(unittest.TestCase):
         ):
             command.restore(memento, MagicMock())
 
-    # Test Simulate Command Execute
-    # Verify that AI behavior is evaluated
-    def test_simulate_command_execute(self):
-        game_state = MagicMock()
-        command_manager = MagicMock()
-        game_state_manager = MagicMock()
-        entity = MagicMock()
-
-        entity.get_entity_state_name.return_value = "Attacking"
-        entity.update_entity_state.return_value = "Attack"
-        game_state.get_entity_from_list.return_value = entity
-
-        command = SimulateCommand(game_state, 1, command_manager, game_state_manager)
-
-        with patch("sys.stdout", new_callable=StringIO) as output:
-            command.execute()
-
-        game_state.get_entity_from_list.assert_called_once_with(1)
-        game_state.create_memento.assert_called_once_with(command_manager)
-        entity.update_entity_state.assert_called_once()
-        game_state.mark_as_unsaved.assert_called_once()
-
-        self.assertEqual(
-            output.getvalue().strip(), "ok: simulated for 1 command: Attack!"
-        )
-
-    # Test Simulate Command Different Results
-    # Verify that the AI result is displayed correctly
     def test_simulate_command_results(self):
         for result in ("Attack", "Move", "Defend", "Flee"):
             with self.subTest(result=result):
@@ -4596,7 +1985,6 @@ class TestCommand(unittest.TestCase):
                     output.getvalue().strip(), f"ok: simulated for 1 command: {result}!"
                 )
 
-    # Test Simulate Command Invalid Entity
     def test_simulate_command_invalid_entity(self):
         game_state = MagicMock()
         game_state.get_entity_from_list.return_value = None
@@ -4608,7 +1996,6 @@ class TestCommand(unittest.TestCase):
 
         game_state.create_memento.assert_not_called()
 
-    # Test Simulate Command Without AI
     def test_simulate_command_no_behavioral_state(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4626,57 +2013,6 @@ class TestCommand(unittest.TestCase):
         entity.update_entity_state.assert_not_called()
         game_state.create_memento.assert_not_called()
 
-    # Test Simulate Command Execution Failure
-    # Verify that a failed simulation restores the previous game state
-    def test_simulate_command_execute_failure(self):
-        game_state = MagicMock()
-        command_manager = MagicMock()
-        game_state_manager = MagicMock()
-        entity = MagicMock()
-
-        old_state = {"turn": 5}
-        game_state.create_memento.return_value = old_state
-        game_state.get_entity_from_list.return_value = entity
-
-        entity.get_entity_state_name.return_value = "Attacking"
-        entity.update_entity_state.side_effect = ValueError("AI failed!")
-
-        command = SimulateCommand(game_state, 1, command_manager, game_state_manager)
-
-        with self.assertRaisesRegex(ValueError, "AI failed!"):
-            command.execute()
-
-        game_state.restore.assert_called_once_with(
-            old_state, command_manager, game_state_manager
-        )
-        game_state.mark_as_unsaved.assert_not_called()
-
-    # Test Simulate Command Undo
-    # Verify that the previous game state is restored
-    def test_simulate_command_undo(self):
-        game_state = MagicMock()
-        command_manager = MagicMock()
-        game_state_manager = MagicMock()
-        entity = MagicMock()
-
-        old_state = {"turn": 5}
-        game_state.create_memento.return_value = old_state
-        game_state.get_entity_from_list.return_value = entity
-        entity.get_entity_state_name.return_value = "Defending"
-        entity.update_entity_state.return_value = "Move"
-
-        command = SimulateCommand(game_state, 1, command_manager, game_state_manager)
-
-        with patch("sys.stdout", new_callable=StringIO):
-            command.execute()
-
-        command.undo()
-
-        game_state.restore.assert_called_once_with(
-            old_state, command_manager, game_state_manager
-        )
-
-    # Test Simulate Command Undo Before Execute
     def test_simulate_command_undo_before_execute(self):
         game_state = MagicMock()
 
@@ -4687,8 +2023,6 @@ class TestCommand(unittest.TestCase):
 
         game_state.restore.assert_not_called()
 
-    # Test Simulate Command Redo
-    # Verify that AI is evaluated again after undo
     def test_simulate_command_redo(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4709,7 +2043,6 @@ class TestCommand(unittest.TestCase):
 
         self.assertEqual(entity.update_entity_state.call_count, 2)
 
-    # Test Simulate Command Redo Before Undo
     def test_simulate_command_redo_before_undo(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4727,13 +2060,11 @@ class TestCommand(unittest.TestCase):
         ):
             command.redo()
 
-    # Test Simulate Command Get Name
     def test_simulate_command_get_name(self):
         command = SimulateCommand(MagicMock(), 1, MagicMock(), MagicMock())
 
         self.assertEqual(command.get_name(), "Simulate")
 
-    # Test Simulate Command Create Memento
     def test_simulate_command_create_memento(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4757,7 +2088,6 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(memento.data["old_state"], old_state)
         self.assertTrue(memento.data["executed"])
 
-    # Test Simulate Command Memento Before Execute
     def test_simulate_command_memento_before_execute(self):
         command = SimulateCommand(MagicMock(), 1, MagicMock(), MagicMock())
 
@@ -4766,7 +2096,6 @@ class TestCommand(unittest.TestCase):
         self.assertIsNone(memento.data["old_state"])
         self.assertFalse(memento.data["executed"])
 
-    # Test Simulate Command Restore
     def test_simulate_command_restore(self):
         game_state = MagicMock()
         command_manager = MagicMock()
@@ -4782,43 +2111,12 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(restored.get_name(), "Simulate")
         self.assertEqual(restored.create_memento().data, memento.data)
 
-    # Test Simulate Command Restore And Undo
-    # Verify that a restored command retains its previous snapshot
-    def test_simulate_command_restore_and_undo(self):
-        game_state = MagicMock()
-        command_manager = MagicMock()
-        game_state_manager = MagicMock()
-        entity = MagicMock()
-
-        old_state = {"turn": 5}
-        game_state.create_memento.return_value = old_state
-        game_state.get_entity_from_list.return_value = entity
-        entity.get_entity_state_name.return_value = "Defending"
-
-        command = SimulateCommand(game_state, 1, command_manager, game_state_manager)
-
-        with patch("sys.stdout", new_callable=StringIO):
-            command.execute()
-
-        memento = command.create_memento()
-
-        restored = SimulateCommand.__new__(SimulateCommand)
-        restored.restore(memento, game_state, game_state_manager, command_manager)
-
-        restored.undo()
-
-        game_state.restore.assert_called_once_with(
-            old_state, command_manager, game_state_manager
-        )
-
-    # Test Simulate Command Restore Invalid Memento
     def test_simulate_command_restore_invalid_memento(self):
         command = SimulateCommand(MagicMock(), 1, MagicMock(), MagicMock())
 
         with self.assertRaises(TypeError):
             command.restore("invalid", MagicMock())
 
-    # Test Simulate Command Restore Wrong Type
     def test_simulate_command_restore_wrong_type(self):
         command = SimulateCommand(MagicMock(), 1, MagicMock(), MagicMock())
 
@@ -4827,7 +2125,6 @@ class TestCommand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Incorrect Simulate Command memento!"):
             command.restore(memento, MagicMock())
 
-    # Test Simulate Command String Entity ID
     def test_simulate_command_string_entity_id(self):
         game_state = MagicMock()
         entity = MagicMock()
@@ -4842,175 +2139,11 @@ class TestCommand(unittest.TestCase):
 
         game_state.get_entity_from_list.assert_called_once_with(5)
 
-    # Test Tick Command Processes AI
-    # Verify that AI behavior is processed once per tick
-    # Returns: None
-    def test_tick_command_processes_ai(self):
-        test_game_state = MagicMock()
-
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = []
-
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        test_command.execute()
-
-        test_game_state.process_ai_for_all_entities.assert_called_once_with()
-        test_game_state.advance_turn.assert_called_once_with()
-
-    # Test Tick Command Skips AI Without Entities
-    # Verify that AI is not processed when no entities exist
-    # Returns: None
-    def test_tick_command_skips_ai_without_entities(self):
-        test_game_state = MagicMock()
-
-        test_game_state.entities_exists.return_value = False
-
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        test_command.execute()
-
-        test_game_state.process_ai_for_all_entities.assert_not_called()
-        test_game_state.process_tick_for_all_entities.assert_not_called()
-
-        test_game_state.advance_turn.assert_called_once_with()
-
-    # Test Tick Command AI After Entity Removal
-    # Verify that expired entities are removed before AI processing
-    # Returns: None
-    def test_tick_command_ai_after_entity_removal(self):
-        test_game_state = MagicMock()
-
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = [2, 3]
-
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        test_command.execute()
-
-        # Verify expired entities were removed
-        test_game_state.remove_entity_from_game.assert_any_call(2)
-        test_game_state.remove_entity_from_game.assert_any_call(3)
-
-        self.assertEqual(test_game_state.remove_entity_from_game.call_count, 2)
-
-        # Verify AI was processed once
-        test_game_state.process_ai_for_all_entities.assert_called_once_with()
-
-        # Verify removal happened before AI processing
-        method_calls = test_game_state.mock_calls
-
-        remove_2_index = method_calls.index(
-            unittest.mock.call.remove_entity_from_game(2)
-        )
-
-        remove_3_index = method_calls.index(
-            unittest.mock.call.remove_entity_from_game(3)
-        )
-
-        ai_index = method_calls.index(unittest.mock.call.process_ai_for_all_entities())
-
-        self.assertLess(remove_2_index, ai_index)
-        self.assertLess(remove_3_index, ai_index)
-
-    # Test Tick Command AI Before Turn Advancement
-    # Verify that AI is processed before advancing the turn
-    # Returns: None
-    def test_tick_command_ai_before_turn_advance(self):
-        test_game_state = MagicMock()
-
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = []
-
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        test_command.execute()
-
-        method_calls = test_game_state.mock_calls
-
-        ai_index = method_calls.index(unittest.mock.call.process_ai_for_all_entities())
-
-        advance_index = method_calls.index(unittest.mock.call.advance_turn())
-
-        self.assertLess(ai_index, advance_index)
-
-    # Test Tick Command AI Undo
-    # Verify that undo restores the state before AI processing
-    # Returns: None
-    def test_tick_command_ai_undo(self):
-        test_game_state = MagicMock()
-        old_state = MagicMock()
-
-        test_game_state.create_memento.return_value = old_state
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = []
-
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        test_command.execute()
-        test_command.undo()
-
-        # Verify the original state was restored
-        test_game_state.restore.assert_called_once_with(
-            old_state,
-            self.command_manager,
-            self.game_state_manager,
-        )
-
-        # Verify AI was processed once during execution
-        test_game_state.process_ai_for_all_entities.assert_called_once_with()
-
-    # Test Tick Command AI Redo
-    # Verify that AI is processed again after undo and redo
-    # Returns: None
-    def test_tick_command_ai_redo(self):
-        test_game_state = MagicMock()
-
-        test_game_state.entities_exists.return_value = True
-        test_game_state.process_tick_for_all_entities.return_value = []
-
-        test_command = TickCommand(
-            test_game_state, self.command_manager, self.game_state_manager
-        )
-
-        test_command.execute()
-        test_command.undo()
-        test_command.redo()
-
-        # Verify AI ran once per execution
-        self.assertEqual(test_game_state.process_ai_for_all_entities.call_count, 2)
-
-        # Verify turn advanced once per execution
-        self.assertEqual(test_game_state.advance_turn.call_count, 2)
-
-        # Verify undo restored the previous state
-        test_game_state.restore.assert_called_once()
-
     def force(self, state="Raging"):
         return ForceStateCommand(self.game, 1, state)
 
     def simulate(self):
         return SimulateCommand(self.game, 1, self.manager, self.state_manager)
-
-    def test_force_undo_transitions_back_to_original_state(self):
-        command = self.force()
-        command.execute()
-        command.undo()
-        self.assertEqual(self.entity.transition_entity_state.call_count, 2)
-        self.assertIsInstance(
-            self.entity.transition_entity_state.call_args.args[0], DefendingState
-        )
-        self.assertEqual(command.create_memento().data["old_state"], "Defending")
 
     def test_force_redo_preserves_first_state_snapshot(self):
         command = self.force()
@@ -5023,75 +2156,10 @@ class TestCommand(unittest.TestCase):
         self.assertEqual(self.entity.create_state_manager_memento.call_count, 1)
         self.assertEqual(command.create_memento().data["old_state"], "Defending")
 
-    def test_force_all_states_transition_to_correct_class(self):
-        for name, state_class in (
-            ("Defending", DefendingState),
-            ("Attacking", AttackingState),
-            ("Fleeing", FleeingState),
-            ("Raging", RagingState),
-        ):
-            with self.subTest(state=name):
-                self.entity.reset_mock()
-                self.entity.get_entity_state_name.return_value = "Defending"
-                self.force(name).execute()
-                self.assertIsInstance(
-                    self.entity.transition_entity_state.call_args.args[0], state_class
-                )
-
-    def test_force_invalid_state_does_not_transition(self):
-        with self.assertRaisesRegex(ValueError, "Invalid entity state"):
-            self.force("Unknown").execute()
-        self.entity.transition_entity_state.assert_not_called()
-        self.game.mark_as_unsaved.assert_not_called()
-
     def test_force_transition_failure_does_not_mark_unsaved(self):
         self.entity.transition_entity_state.side_effect = ValueError("Blocked")
         with self.assertRaisesRegex(ValueError, "Blocked"):
             self.force().execute()
-        self.game.mark_as_unsaved.assert_not_called()
-
-    def test_force_undo_uses_original_raging_state(self):
-        self.entity.create_state_manager_memento.return_value = SimpleNamespace(
-            state_name="Raging"
-        )
-        command = self.force("Defending")
-        command.execute()
-        command.undo()
-        self.assertIsInstance(
-            self.entity.transition_entity_state.call_args.args[0], RagingState
-        )
-
-    def test_simulate_saves_snapshot_before_ai_update(self):
-        snapshot = SimpleNamespace(turn_number=3)
-        self.game.create_memento.return_value = snapshot
-        command = self.simulate()
-        command.execute()
-        self.game.create_memento.assert_called_once_with(self.manager)
-        self.entity.update_entity_state.assert_called_once_with()
-        saved_snapshot = command.create_memento().data["old_state"]
-        self.assertEqual(saved_snapshot, snapshot)
-        self.assertIsNot(saved_snapshot, snapshot)
-
-    def test_simulate_undo_restores_full_game_snapshot(self):
-        snapshot = SimpleNamespace(turn_number=3)
-        self.game.create_memento.return_value = snapshot
-        command = self.simulate()
-        command.execute()
-        command.undo()
-        self.game.restore.assert_called_once_with(
-            snapshot, self.manager, self.state_manager
-        )
-        self.assertFalse(command.create_memento().data["executed"])
-
-    def test_simulate_failure_rolls_back_snapshot(self):
-        snapshot = SimpleNamespace(turn_number=3)
-        self.game.create_memento.return_value = snapshot
-        self.entity.update_entity_state.side_effect = RuntimeError("AI error")
-        with self.assertRaisesRegex(RuntimeError, "AI error"):
-            self.simulate().execute()
-        self.game.restore.assert_called_once_with(
-            snapshot, self.manager, self.state_manager
-        )
         self.game.mark_as_unsaved.assert_not_called()
 
     def test_simulate_redo_after_undo(self):
@@ -5115,6 +2183,539 @@ class TestCommand(unittest.TestCase):
         with self.assertRaises(ValueError):
             command.redo()
         self.assertEqual(self.entity.update_entity_state.call_count, 1)
+
+
+import unittest
+from unittest.mock import MagicMock, call
+from command import PlayerTurnCommand, Command
+
+
+class TestPlayerTurnCommand(unittest.TestCase):
+    def setUp(self):
+        self.game = MagicMock()
+        self.manager = MagicMock()
+        self.storage = MagicMock()
+        self.action = MagicMock()
+        self.action.get_name.return_value = "Move"
+        self.game.is_game_over.return_value = False
+        self.game.create_memento.side_effect = ["before", "after"]
+
+    def make_command(self, action=None):
+        return PlayerTurnCommand(self.game, self.manager, self.storage, action)
+
+    def assert_restored(self, snapshot):
+        self.game.restore.assert_called_with(
+            snapshot, self.manager, self.storage, restore_command_history=False
+        )
+
+    def test_wait(self):
+        command = self.make_command()
+        self.assertEqual(command.get_name(), "Wait")
+        command.execute()
+        self.game.process_turn.assert_called_once_with()
+        self.assertEqual(
+            self.game.create_memento.call_args_list,
+            [call(self.manager, include_command_history=False)] * 2,
+        )
+
+    def test_action_order(self):
+        trace = MagicMock()
+        trace.attach_mock(self.game, "game")
+        trace.attach_mock(self.action, "action")
+        command = self.make_command(self.action)
+        trace.reset_mock()
+        command.execute()
+        self.assertEqual(
+            trace.mock_calls,
+            [
+                call.game.is_game_over(),
+                call.game.create_memento(self.manager, include_command_history=False),
+                call.action.execute(),
+                call.game.process_turn(),
+                call.game.create_memento(self.manager, include_command_history=False),
+            ],
+        )
+
+    def test_undo_redo_no_reexecution(self):
+        command = self.make_command(self.action)
+        command.execute()
+        for _ in range(3):
+            command.undo()
+            self.assert_restored("before")
+            command.redo()
+            self.assert_restored("after")
+        self.action.execute.assert_called_once_with()
+        self.game.process_turn.assert_called_once_with()
+
+    def test_game_over(self):
+        self.game.is_game_over.return_value = True
+        with self.assertRaisesRegex(ValueError, "Game is over!"):
+            self.make_command(self.action).execute()
+        self.game.create_memento.assert_not_called()
+        self.action.execute.assert_not_called()
+        self.game.process_turn.assert_not_called()
+
+    def test_failed_action_rollback(self):
+        self.action.execute.side_effect = RuntimeError("action failed")
+        command = self.make_command(self.action)
+        with self.assertRaisesRegex(RuntimeError, "action failed"):
+            command.execute()
+        self.assert_restored("before")
+        self.game.process_turn.assert_not_called()
+        self.assertFalse(command.create_memento().data["executed"])
+
+    def test_failed_turn_rollback(self):
+        self.game.process_turn.side_effect = RuntimeError("turn failed")
+        command = self.make_command(self.action)
+        with self.assertRaisesRegex(RuntimeError, "turn failed"):
+            command.execute()
+        self.assert_restored("before")
+        self.assertFalse(command.create_memento().data["executed"])
+
+    def test_failed_final_snapshot_rollback(self):
+        self.game.create_memento.side_effect = [
+            "before",
+            RuntimeError("snapshot failed"),
+        ]
+        command = self.make_command(self.action)
+        with self.assertRaisesRegex(RuntimeError, "snapshot failed"):
+            command.execute()
+        self.assert_restored("before")
+        self.assertFalse(command.create_memento().data["executed"])
+
+    def test_invalid_lifecycle(self):
+        command = self.make_command()
+        for method in (command.undo, command.redo):
+            with self.assertRaisesRegex(
+                ValueError, "Player turn has not been executed!"
+            ):
+                method()
+        command.execute()
+        for method in (command.execute, command.redo):
+            with self.assertRaisesRegex(
+                ValueError, "Player turn has already been executed!"
+            ):
+                method()
+        command.undo()
+        with self.assertRaisesRegex(ValueError, "Player turn has not been executed!"):
+            command.undo()
+
+    def test_memento_round_trip(self):
+        command = self.make_command(self.action)
+        command.execute()
+        restored = self.make_command()
+        restored.restore(
+            command.create_memento(), self.game, self.storage, self.manager
+        )
+        self.assertEqual(restored.get_name(), "Move")
+        restored.undo()
+        self.assert_restored("before")
+        restored.redo()
+        self.assert_restored("after")
+        self.action.execute.assert_called_once_with()
+
+    def test_invalid_memento(self):
+        with self.assertRaisesRegex(ValueError, "Invalid PlayerTurnCommand memento!"):
+            self.make_command().restore(Command.Memento("MoveCommand", {}), self.game)
+
+    def test_serialized_snapshots(self):
+        self.storage.data_to_memento.side_effect = ["before", "after"]
+        command = self.make_command()
+        command.restore(
+            Command.Memento(
+                "PlayerTurnCommand",
+                {
+                    "name": "Wait",
+                    "executed": True,
+                    "old_state": {"a": 1},
+                    "new_state": {"a": 2},
+                },
+            ),
+            self.game,
+            self.storage,
+            self.manager,
+        )
+        self.assertEqual(
+            self.storage.data_to_memento.call_args_list,
+            [call({"a": 1}), call({"a": 2})],
+        )
+        command.undo()
+        self.assert_restored("before")
+        command.redo()
+        self.assert_restored("after")
+
+
+from contextlib import redirect_stdout
+from game_state import GameState
+from game_state_manager import GameStateManager
+from command_manager import CommandManager, create_command_from_memento
+from command import MapCommand, DisplayUICommand
+
+
+class TestCommandIntegration(unittest.TestCase):
+    def setUp(self):
+        self.game = GameState()
+        self.game.create_grid(7, 7)
+        self.game.spawn_entity(2, 2, "Mage")
+        self.game.spawn_entity(3, 2, "Goblin")
+        self.manager = CommandManager()
+        self.storage = GameStateManager()
+        self.addCleanup(self.output.stop)
+        self.output.start()
+
+    @property
+    def output(self):
+        if not hasattr(self, "_output"):
+            self._output = patch("sys.stdout", new_callable=StringIO)
+        return self._output
+
+    def info(self, entity_id=1):
+        return self.game.get_entity_info_from_list(entity_id)
+
+    def item(self, name="IronSword", backpack=True):
+        item = self.game.create_item(name, "Rare")
+        if backpack:
+            self.game.add_item_to_backpack(1, item)
+        else:
+            self.game.add_item_to_tile(2, 2, item)
+        return item
+
+    def tile_ids(self):
+        return [i.item_id for i in self.game.get_game_tile_info(2, 2).item_list]
+
+    def backpack_ids(self):
+        return [i.item_id for i in self.info().backpack]
+
+    def snapshot(self):
+        return self.game.create_memento(self.manager, include_command_history=False)
+
+    def restored(self, command):
+        m = command.create_memento()
+        other = create_command_from_memento(m, self.game, self.storage, self.manager)
+        self.assertEqual(other.create_memento(), m)
+        return other
+
+    def test_pickup_drop_identity_and_roundtrip(self):
+        a = self.item(backpack=False)
+        b = self.item(backpack=False)
+        pickup = PickupCommand(self.game, "1", str(b.item_id))
+        pickup.execute()
+        self.assertEqual(self.tile_ids(), [a.item_id])
+        self.assertIs(self.game.get_item_from_backpack(1, b.item_id), b)
+        pickup = self.restored(pickup)
+        pickup.undo()
+        self.assertCountEqual(self.tile_ids(), [a.item_id, b.item_id])
+        pickup.redo()
+        drop = DropItemCommand(self.game, "1", str(b.item_id))
+        drop.execute()
+        self.assertCountEqual(self.tile_ids(), [a.item_id, b.item_id])
+        drop = self.restored(drop)
+        drop.undo()
+        self.assertIs(self.game.get_item_from_backpack(1, b.item_id), b)
+        drop.redo()
+        self.assertNotIn(b.item_id, self.backpack_ids())
+
+    def test_missing_items_and_undo_before_execute(self):
+        for cmd in (
+            PickupCommand(self.game, 1, 999),
+            DropItemCommand(self.game, 1, 999),
+            SwapItemCommand(self.game, 1, "Weapon", 999),
+            UseItemCommand(self.game, 1, 999, self.manager, self.storage),
+        ):
+            with self.subTest(command=cmd.get_name()):
+                before = self.snapshot()
+                with self.assertRaises(ValueError):
+                    cmd.undo()
+                with self.assertRaises(ValueError):
+                    cmd.execute()
+                self.assertEqual(self.snapshot(), before)
+
+    def test_pickup_full_backpack(self):
+        for _ in range(5):
+            self.item()
+        item = self.item(backpack=False)
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "Backpack is full!"):
+            PickupCommand(self.game, 1, item.item_id).execute()
+        self.assertEqual(self.snapshot(), before)
+
+    def test_pickup_transfer_failure(self):
+        item = self.item(backpack=False)
+        cmd = PickupCommand(self.game, 1, item.item_id)
+        with patch.object(
+            self.game, "add_item_to_backpack", side_effect=RuntimeError("transfer")
+        ):
+            with self.assertRaisesRegex(RuntimeError, "transfer"):
+                cmd.execute()
+        self.assertIn(item.item_id, self.tile_ids())
+        self.assertNotIn(item.item_id, self.backpack_ids())
+        self.assertFalse(cmd.create_memento().data["executed"])
+
+    def test_drop_transfer_failure(self):
+        item = self.item()
+        cmd = DropItemCommand(self.game, 1, item.item_id)
+        with patch.object(
+            self.game, "add_item_to_tile", side_effect=RuntimeError("transfer")
+        ):
+            with self.assertRaisesRegex(RuntimeError, "transfer"):
+                cmd.execute()
+        self.assertIs(self.game.get_item_from_backpack(1, item.item_id), item)
+        self.assertFalse(cmd.create_memento().data["executed"])
+
+    def test_spawn_loot_and_give_preserve_rolls(self):
+        for cmd, ids in (
+            (SpawnLootCommand(self.game, "IronSword", 2, 2, "Rare"), self.tile_ids),
+            (GiveItemCommand(self.game, "1", "IronSword", "Rare"), self.backpack_ids),
+        ):
+            with self.subTest(command=cmd.get_name()):
+                cmd.execute()
+                m = cmd.create_memento()
+                item_id = m.data["item_id"]
+                self.assertIn(item_id, ids())
+                with self.assertRaises(ValueError):
+                    cmd.execute()
+                cmd = self.restored(cmd)
+                cmd.undo()
+                self.assertNotIn(item_id, ids())
+                with self.assertRaises(ValueError):
+                    cmd.undo()
+                with patch.object(
+                    self.game, "create_item", side_effect=AssertionError("reroll")
+                ):
+                    cmd.redo()
+                self.assertIn(item_id, ids())
+                self.assertEqual(cmd.create_memento(), m)
+
+    def test_swap_roundtrip(self):
+        a = self.item()
+        b = self.item()
+        first = SwapItemCommand(self.game, 1, "Weapon", a.item_id)
+        first.execute()
+        cmd = SwapItemCommand(self.game, "1", "Weapon", str(b.item_id))
+        cmd.execute()
+        self.assertEqual(self.info().inventory[0].item_id, b.item_id)
+        self.assertIn(a.item_id, self.backpack_ids())
+        cmd = self.restored(cmd)
+        cmd.undo()
+        self.assertEqual(self.info().inventory[0].item_id, a.item_id)
+        self.assertIn(b.item_id, self.backpack_ids())
+        cmd.redo()
+        self.assertEqual(self.info().inventory[0].item_id, b.item_id)
+
+    def test_swap_empty_slot_undo(self):
+        item = self.item()
+        cmd = SwapItemCommand(self.game, 1, "Weapon", item.item_id)
+        cmd.execute()
+        cmd.undo()
+        self.assertEqual(self.info().inventory[0].item_id, 0)
+        self.assertIn(item.item_id, self.backpack_ids())
+
+    def test_swap_rejects_wrong_slot_and_consumable(self):
+        for name, slot in [("IronSword", "Armor"), ("SmallHealthPotion", "Weapon")]:
+            item = self.item(name)
+            before = self.snapshot()
+            with self.assertRaises(ValueError):
+                SwapItemCommand(self.game, 1, slot, item.item_id).execute()
+            self.assertEqual(self.snapshot(), before)
+
+    def test_use_consumable_roundtrip(self):
+        item = self.item("SmallHealthPotion")
+        self.game.get_entity_from_list(1).update_single_stat("Health", 1)
+        cmd = UseItemCommand(
+            self.game, "1", str(item.item_id), self.manager, self.storage
+        )
+        cmd.execute()
+        healed = self.info().health
+        self.assertGreater(healed, 1)
+        self.assertNotIn(item.item_id, self.backpack_ids())
+        cmd = self.restored(cmd)
+        cmd.undo()
+        self.assertEqual(self.info().health, 1)
+        self.assertIn(item.item_id, self.backpack_ids())
+        cmd.redo()
+        self.assertEqual(self.info().health, healed)
+
+    def test_use_weapon_rejected(self):
+        item = self.item()
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "Item is not a consumable!"):
+            UseItemCommand(
+                self.game, 1, item.item_id, self.manager, self.storage
+            ).execute()
+        self.assertEqual(self.snapshot(), before)
+
+    def test_attack_undo_lethal_and_nonlethal(self):
+        for health in (1, self.info(2).max_health):
+            target = self.game.get_entity_from_list(2)
+            target.update_single_stat("Health", health)
+            before = target.get_info()
+            cmd = AttackCommand(self.game, 1, 2)
+            cmd.execute()
+            self.assertLess(self.info(2).health, health)
+            cmd = self.restored(cmd)
+            cmd.undo()
+            self.assertEqual(self.info(2), before)
+            cmd.redo()
+            cmd.undo()
+            self.assertEqual(self.info(2), before)
+
+    def test_cast_undo_all_spells(self):
+        for spell in ("Fireball", "Frostbolt", "Heal"):
+            with self.subTest(spell=spell):
+                target = self.game.get_entity_from_list(2)
+                target.update_single_stat("Health", 10)
+                before = self.info(2)
+                mana = self.info().mana
+                cmd = CastSpellCommand(self.game, 1, 2, spell)
+                cmd.execute()
+                self.assertLess(self.info().mana, mana)
+                cmd = self.restored(cmd)
+                cmd.undo()
+                self.assertEqual(self.info(2), before)
+                self.assertEqual(self.info().mana, mana)
+                cmd.redo()
+                cmd.undo()
+                self.assertEqual(self.info(2), before)
+
+    def test_tick_snapshot_redo(self):
+        cmd = TickCommand(self.game, self.manager, self.storage)
+        before = self.snapshot()
+        cmd.execute()
+        after = self.snapshot()
+        self.assertNotEqual(before.turn_number, after.turn_number)
+        cmd = self.restored(cmd)
+        cmd.undo()
+        self.assertEqual(self.snapshot().turn_number, before.turn_number)
+        with patch.object(
+            self.game, "process_turn", side_effect=AssertionError("rerun")
+        ):
+            cmd.redo()
+        self.assertEqual(self.snapshot().entity_mementos, after.entity_mementos)
+        self.assertEqual(self.snapshot().turn_number, after.turn_number)
+
+    def test_init_snapshot(self):
+        cmd = InitCommand(self.game, 5, 6, self.manager, self.storage)
+        before = self.snapshot()
+        cmd.execute()
+        self.assertEqual(self.game.get_grid_dimensions(), (5, 6))
+        cmd = self.restored(cmd)
+        cmd.undo()
+        self.assertEqual(self.snapshot().entity_mementos, before.entity_mementos)
+        cmd.redo()
+        self.assertEqual(self.game.get_grid_dimensions(), (5, 6))
+
+    def test_force_state_polymorphic(self):
+        self.game.spawn_entity(4, 4, "Ogre")
+        for entity_id, state in [(2, "Attacking"), (3, "Raging")]:
+            cmd = ForceStateCommand(self.game, entity_id, state)
+            cmd.execute()
+            self.assertEqual(
+                self.game.get_entity_from_list(entity_id).get_entity_state_name(), state
+            )
+            cmd = self.restored(cmd)
+            cmd.undo()
+            self.assertEqual(
+                self.game.get_entity_from_list(entity_id).get_entity_state_name(),
+                "Defending",
+            )
+            cmd.redo()
+            self.assertEqual(
+                self.game.get_entity_from_list(entity_id).get_entity_state_name(), state
+            )
+        with self.assertRaises(ValueError):
+            ForceStateCommand(self.game, 3, "Fleeing").execute()
+
+    def test_simulate_roundtrip_and_failure(self):
+        cmd = SimulateCommand(self.game, 2, self.manager, self.storage)
+        before = self.snapshot()
+        cmd.execute()
+        cmd = self.restored(cmd)
+        cmd.undo()
+        self.assertEqual(self.snapshot().entity_mementos, before.entity_mementos)
+        cmd.redo()
+        cmd.undo()
+        enemy = self.game.get_entity_from_list(2)
+        with patch.object(enemy, "update_entity_state", side_effect=RuntimeError("AI")):
+            with self.assertRaisesRegex(RuntimeError, "AI"):
+                cmd.execute()
+        self.assertEqual(self.snapshot().entity_mementos, before.entity_mementos)
+
+    def test_save_load_nonundoable(self):
+        for cls, method in [(SaveCommand, "save_game"), (LoadCommand, "load_game")]:
+            storage = MagicMock()
+            cmd = cls(self.game, storage, "test", self.manager)
+            self.assertFalse(cmd.is_undoable())
+            cmd.undo()
+            cmd.redo()
+            getattr(storage, method).assert_not_called()
+            cmd.execute()
+            cmd.undo()
+            cmd.redo()
+            getattr(storage, method).assert_called_once_with(
+                self.game, "test", self.manager
+            )
+            storage.delete_save.assert_not_called()
+
+    def test_save_load_failure(self):
+        for cls, method in [(SaveCommand, "save_game"), (LoadCommand, "load_game")]:
+            storage = MagicMock()
+            getattr(storage, method).side_effect = OSError("disk")
+            cmd = cls(self.game, storage, "test", self.manager)
+            with self.assertRaisesRegex(OSError, "disk"):
+                cmd.execute()
+            self.assertFalse(cmd.create_memento().data["executed"])
+
+    def test_inspect_inventory_tile_output(self):
+        item = self.item()
+        self.item(backpack=False)
+        for cmd, expected in [
+            (InspectCommand(self.game, 1), "Mana:"),
+            (InventoryCommand(self.game, 1), f"[{item.item_id}] Rare"),
+            (TileCommand(self.game, 2, 2), "Items:"),
+        ]:
+            with self.subTest(command=cmd.get_name()):
+                before = self.snapshot()
+                with patch("sys.stdout", new_callable=StringIO) as out:
+                    cmd.execute()
+                    cmd.undo()
+                    cmd.redo()
+                self.assertEqual(out.getvalue().count(expected), 2)
+                self.assertFalse(cmd.is_undoable())
+                self.assertEqual(self.snapshot(), before)
+
+    def test_map_and_ui_delegation(self):
+        for cls, renderer, method, name in [
+            (MapCommand, "DungeonMapRenderer", "render_map", "Map"),
+            (DisplayUICommand, "DungeonUI", "render_ui", "Display UI"),
+        ]:
+            with patch("command." + renderer) as factory:
+                render = getattr(factory.return_value, method)
+                render.return_value = "rendered"
+                cmd = cls(self.game)
+                self.assertEqual(cmd.get_name(), name)
+                self.assertFalse(cmd.is_undoable())
+                with patch("sys.stdout", new_callable=StringIO) as out:
+                    cmd.execute()
+                    cmd.undo()
+                    cmd.redo()
+                self.assertEqual(out.getvalue(), "rendered\nrendered\n")
+                self.assertEqual(render.call_args_list, [call(self.game)] * 2)
+
+    def test_real_player_turn_rollback(self):
+        before = self.snapshot()
+        action = MagicMock()
+
+        def fail():
+            self.game.move_entity(1, 1, 2)
+            raise RuntimeError("action")
+
+        action.execute.side_effect = fail
+        cmd = PlayerTurnCommand(self.game, self.manager, self.storage, action)
+        with self.assertRaisesRegex(RuntimeError, "action"):
+            cmd.execute()
+        self.assertEqual(self.snapshot().entity_mementos, before.entity_mementos)
+        self.assertEqual(self.snapshot().grid_memento, before.grid_memento)
+        self.assertEqual(self.snapshot().turn_number, before.turn_number)
 
 
 if __name__ == "__main__":

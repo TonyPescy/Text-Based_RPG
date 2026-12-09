@@ -491,15 +491,36 @@ class Entity:
     # Params: None
     # Returns: bool - True if entity is to be removed
     def process_tick_on_entity(self):
-        # Update the buffs of the entity
-        buffs_to_remove = self.update_temp_buffs()
+        # Update temporary buff timers
+        self.update_temp_buffs()
 
-        # If there are buffs to remove
-        if len(buffs_to_remove) > 0:
-            # Remove them
-            return self.remove_temp_buffs(buffs_to_remove)
+        # Initialize remaining buffs and removal status
+        remaining_buffs = []
+        should_remove = False
 
-        return False
+        # Iterate through temporary buffs
+        for buff in self.__temp_buffs:
+
+            # Check if buff has expired
+            if buff["Turns"] == 0:
+
+                # Check for expired death status
+                if buff["Name"] == "Dead":
+                    should_remove = True
+
+                # Display expired buff message
+                else:
+                    print(f'Buff Removed: {buff["Name"]}!')
+
+            # Preserve active and permanent buffs
+            else:
+                remaining_buffs.append(buff)
+
+        # Replace temporary buffs with remaining buffs
+        self.__temp_buffs = remaining_buffs
+
+        # Return whether entity should be removed
+        return should_remove
 
     # Add Item To Backpack
     # Adds an existing equipment instance to the backpack

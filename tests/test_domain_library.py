@@ -24,233 +24,217 @@ these functions are handled within the CLI prior to calling this function.
 
 # imports
 import unittest
+from decimal import Decimal
+from fractions import Fraction
 import domain_library as dl
 import equipment
 
 
 class TestDomainLibrary(unittest.TestCase):
+    def assert_enum_values(self, enum_class, expected):
+        self.assertEqual(tuple(member.value for member in enum_class), expected)
+        for member in enum_class:
+            with self.subTest(member=member):
+                self.assertIs(enum_class(member.value), member)
 
-    # Repeated Test Functions
+    def assert_validation_cases(self, validator, cases, expected):
+        for value in cases:
+            with self.subTest(value=value):
+                self.assertIs(validator(value), expected)
 
-    # Assert Enum Values
-    # Checks that an enum contains the expected values in order
-    # Params: enum_class - Enum - enum to check
-    #         expected_values - tuple - expected enum values
-    # Returns: None
-    def assert_enum_values(self, enum_class, expected_values):
-        self.assertEqual(
-            tuple(enum_value.value for enum_value in enum_class),
-            expected_values,
+    def test_integer_valid_arguments(self):
+        for values in [
+            (0,),
+            (-1,),
+            (10**100,),
+            ("12",),
+            (" -12 ",),
+            ("+0",),
+            ("001",),
+            ("1_000",),
+            ("１２",),
+            (0, "1", -2, "3"),
+            tuple(range(100)),
+        ]:
+            with self.subTest(values=values):
+                self.assertIs(dl.are_valid_ints(*values), True)
+
+    def test_integer_invalid_arguments(self):
+        for value in [
+            None,
+            "",
+            " ",
+            "1.0",
+            "1e2",
+            "0x10",
+            "abc",
+            [],
+            {},
+            (),
+            set(),
+            complex(1, 0),
+            float("inf"),
+            float("-inf"),
+            float("nan"),
+            Decimal("NaN"),
+            Decimal("Infinity"),
+            object(),
+        ]:
+            for values in [(value,), (value, 1), (1, value), (1, value, 2)]:
+                with self.subTest(values=values):
+                    self.assertIs(dl.are_valid_ints(*values), False)
+
+    def test_integer_no_arguments(self):
+        self.assertIs(dl.are_valid_ints(), False)
+
+    def test_integer_conversion_semantics(self):
+        # The current contract is int conversion, not strict integer typing.
+        self.assert_validation_cases(
+            dl.are_valid_ints,
+            [True, False, 1.9, -1.9, b"12", Decimal("2.5"), Fraction(3, 2)],
+            True,
         )
 
-    # Assert Spell Name
-    # Checks that a spell name enum has the expected value
-    # Params: spell_name - Enum - spell name to check
-    #         expected_value - string - expected value
-    # Returns: None
-    def assert_spell_name(self, spell_name, expected_value):
-        self.assertEqual(
-            spell_name.value,
-            expected_value,
-        )
-
-    # Integer Validation Tests
-
-    # Test are_valid_ints with valid integers
-    def test_are_valid_ints_true(self):
-        self.assertTrue(
-            dl.are_valid_ints(0, 0),
-        )
-
-    # Test are_valid_ints with an invalid integer
-    def test_are_valid_ints_false(self):
-        self.assertFalse(
-            dl.are_valid_ints("zilch", 0),
-        )
-
-    # Base Inventory Tests
-
-    # Test BASE_INVENTORY initialization
     def test_base_inventory(self):
-        self.assertEqual(
-            len(dl.BASE_INVENTORY),
-            3,
-        )
-        self.assertIsInstance(
-            dl.BASE_INVENTORY[0],
-            equipment.NoneWeapon,
-        )
-        self.assertIsInstance(
-            dl.BASE_INVENTORY[1],
-            equipment.NoneArmor,
-        )
-        self.assertIsInstance(
-            dl.BASE_INVENTORY[2],
-            equipment.NoneAccessory,
-        )
-
-    # Test BASE_INVENTORY values
-    def test_base_inventory_values(self):
-        expected_inventory = (
-            ("None", "Weapon", {}),
-            ("None", "Armor", {}),
-            ("None", "Accessory", {}),
-        )
-
-        for index, expected_values in enumerate(expected_inventory):
-            with self.subTest(index=index):
-                expected_name, expected_slot, expected_effects = expected_values
-                temp_equipment = dl.BASE_INVENTORY[index]
-
-                self.assertEqual(
-                    temp_equipment.name,
-                    expected_name,
-                )
-                self.assertEqual(
-                    temp_equipment.slot,
-                    expected_slot,
-                )
-                self.assertDictEqual(
-                    temp_equipment.effects,
-                    expected_effects,
-                )
-
-    # Enum Tests
-
-    # Test valid equipment slots
-    def test_valid_slots(self):
-        self.assert_enum_values(
-            dl.EquipmentSlot,
+        inventory = dl.create_base_inventory()
+        self.assertIsInstance(inventory, list)
+        self.assertEqual(len(inventory), 3)
+        for item, cls, slot in zip(
+            inventory,
+            (equipment.NoneWeapon, equipment.NoneArmor, equipment.NoneAccessory),
             ("Weapon", "Armor", "Accessory"),
-        )
+        ):
+            with self.subTest(slot=slot):
+                self.assertIs(type(item), cls)
+                self.assertEqual(item.name, "None")
+                self.assertEqual(item.slot, slot)
+                self.assertEqual(item.item_id, 0)
+                self.assertEqual(item.rarity, "Common")
+                self.assertEqual(item.effects, {})
+                self.assertEqual(item.base_effects, {})
+                self.assertEqual(item.rolled_effects, {})
 
-    # Test valid equipment slot indices
-    def test_valid_slot_indices(self):
-        self.assert_enum_values(
-            dl.EquipmentSlotIndex,
-            (0, 1, 2),
-        )
+    def test_base_inventory_independence(self):
+        first = dl.create_base_inventory()
+        second = dl.create_base_inventory()
+        self.assertIsNot(first, second)
+        for a, b in zip(first, second):
+            self.assertIsNot(a, b)
+            self.assertEqual(a.get_info(), b.get_info())
+        first.pop()
+        self.assertEqual(len(second), 3)
+        self.assertEqual(len(dl.create_base_inventory()), 3)
 
-    # Entity Validation Tests
+    def test_equipment_slot_values(self):
+        self.assert_enum_values(dl.EquipmentSlot, ("Weapon", "Armor", "Accessory"))
+        self.assert_enum_values(dl.EquipmentSlotIndex, (0, 1, 2))
 
-    # Test is_valid_entity with warrior
-    def test_is_valid_entity_warrior(self):
-        self.assertTrue(
-            dl.is_valid_entity("warrior"),
-        )
+    def test_slot_indexes_match_inventory(self):
+        inventory = dl.create_base_inventory()
+        for slot in dl.EquipmentSlot:
+            with self.subTest(slot=slot):
+                self.assertEqual(
+                    inventory[dl.EquipmentSlotIndex[slot.name].value].slot, slot.value
+                )
 
-    # Test is_valid_entity with mage
-    def test_is_valid_entity_mage(self):
-        self.assertTrue(
-            dl.is_valid_entity("mage"),
-        )
-
-    # Test is_valid_entity with skeleton
-    def test_is_valid_entity_skeleton(self):
-        self.assertTrue(
-            dl.is_valid_entity("skeleton"),
-        )
-
-    # Test is_valid_entity with goblin
-    def test_is_valid_entity_goblin(self):
-        self.assertTrue(
-            dl.is_valid_entity("goblin"),
-        )
-
-    # Test is_valid_entity with an invalid entity type
-    def test_is_valid_entity_invalid(self):
-        self.assertFalse(
-            dl.is_valid_entity("invalid"),
-        )
-
-        # Test is_valid_entity with ogre
-        def test_is_valid_entity_invalid(self):
-            self.assertFalse(
-                dl.is_valid_entity("ogre"),
+    def test_valid_entities(self):
+        for name in ("warrior", "mage", "skeleton", "goblin", "ogre"):
+            self.assert_validation_cases(
+                dl.is_valid_entity,
+                (name, name.upper(), name.title(), name[0].upper() + name[1:]),
+                True,
             )
 
-    # Attack Type and Range Tests
+    def test_invalid_entities(self):
+        self.assert_validation_cases(
+            dl.is_valid_entity,
+            (
+                "",
+                " ",
+                " warrior",
+                "mage ",
+                "goblins",
+                "dragon",
+                "fireball",
+                "ogre\x00",
+                None,
+                1,
+                True,
+                [],
+                {},
+                b"mage",
+                object(),
+            ),
+            False,
+        )
 
-    # Test valid attack types
+    def test_valid_spells(self):
+        for name in ("fireball", "heal", "frostbolt"):
+            self.assert_validation_cases(
+                dl.is_valid_spell,
+                (name, name.upper(), name.title(), name[0].upper() + name[1:]),
+                True,
+            )
+
+    def test_invalid_spells(self):
+        self.assert_validation_cases(
+            dl.is_valid_spell,
+            (
+                "",
+                " ",
+                " heal",
+                "heal ",
+                "fire ball",
+                "frost",
+                "warrior",
+                "heal\x00",
+                None,
+                1,
+                True,
+                [],
+                {},
+                b"heal",
+                object(),
+            ),
+            False,
+        )
+
     def test_attack_types(self):
-        self.assert_enum_values(
-            dl.AttackTypes,
-            ("Melee", "Ranged"),
-        )
+        self.assert_enum_values(dl.AttackTypes, ("Melee", "Ranged"))
 
-    # Test melee attack range
-    def test_melee_range(self):
-        self.assertEqual(
-            dl.MELEE_RANGE,
-            1,
-        )
+    def test_attack_ranges(self):
+        self.assertEqual(dl.MELEE_RANGE, 1)
+        self.assertEqual(dl.RANGED_RANGE, 3)
+        self.assertGreater(dl.RANGED_RANGE, dl.MELEE_RANGE)
 
-    # Test ranged attack range
-    def test_ranged_range(self):
-        self.assertEqual(
-            dl.RANGED_RANGE,
-            3,
-        )
+    def test_spell_types(self):
+        self.assert_enum_values(dl.SpellTypes, ("Offensive", "Support", "Control"))
 
-    # Spell Type Tests
+    def test_spell_effects(self):
+        self.assert_enum_values(dl.SpellEffects, ("Frostbolt",))
+        self.assertEqual(dl.SpellEffects.FROSTBOLT.name, "FROSTBOLT")
 
-    # Test Offensive spell type
-    def test_spell_types_offensive(self):
-        self.assertEqual(
-            dl.SpellTypes.OFFENSIVE.value,
-            "Offensive",
-        )
+    def test_invalid_enum_values(self):
+        for cls, value in [
+            (dl.EquipmentSlot, "weapon"),
+            (dl.EquipmentSlotIndex, -1),
+            (dl.EquipmentSlotIndex, 3),
+            (dl.AttackTypes, "Magic"),
+            (dl.SpellTypes, "Unknown"),
+            (dl.SpellEffects, "Heal"),
+        ]:
+            with self.subTest(cls=cls, value=value), self.assertRaises(ValueError):
+                cls(value)
 
-    # Test Support spell type
-    def test_spell_types_support(self):
-        self.assertEqual(
-            dl.SpellTypes.SUPPORT.value,
-            "Support",
-        )
-
-    # Test Control spell type
-    def test_spell_types_control(self):
-        self.assertEqual(
-            dl.SpellTypes.CONTROL.value,
-            "Control",
-        )
-
-    # Test that all spell types exist
-    def test_spell_types_contains_all_types(self):
-        self.assertEqual(
-            len(dl.SpellTypes),
-            3,
-        )
-        self.assertIn(dl.SpellTypes.OFFENSIVE, dl.SpellTypes)
-        self.assertIn(dl.SpellTypes.SUPPORT, dl.SpellTypes)
-        self.assertIn(dl.SpellTypes.CONTROL, dl.SpellTypes)
-
-    # Status Effect Tests
-
-    # Test DEAD_STATUS initialization
     def test_dead_status(self):
-        self.assertDictEqual(
+        self.assertEqual(
             dl.DEAD_STATUS,
             {
                 "Name": "Dead",
-                "Effects": {
-                    "Flat_modifiers": {},
-                    "Percent_modifiers": {},
-                },
+                "Effects": {"Flat_modifiers": {}, "Percent_modifiers": {}},
                 "Turns": 3,
             },
         )
-
-    # Success
-    def test_spell_effects_enum(self):
-        # Check Frostbolt spell effect value
-        self.assertEqual(dl.SpellEffects.FROSTBOLT.value, "Frostbolt")
-
-        # Check Frostbolt spell effect name
-        self.assertEqual(dl.SpellEffects.FROSTBOLT.name, "FROSTBOLT")
-
-        # Check Frostbolt spell effect lookup
-        self.assertEqual(dl.SpellEffects("Frostbolt"), dl.SpellEffects.FROSTBOLT)
 
 
 if __name__ == "__main__":

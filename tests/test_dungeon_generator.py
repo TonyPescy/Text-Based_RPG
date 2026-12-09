@@ -10,6 +10,8 @@ Filename: test_dungeon_generator.py
 Purpose: Utilizes unittest to test all of the classes and methods in dungeon_generator.py file
 """
 
+# Imports
+
 import random
 import unittest
 from collections import deque
@@ -56,6 +58,54 @@ class TestDungeonGenerator(unittest.TestCase):
                     visited.add((nx, ny))
                     queue.append((nx, ny))
         return visited
+
+    def assert_terrain_roll(self, percentages, roll, expected):
+        generator = self.make_generator(wall_chance=1)
+        rng = generator._DungeonGenerator__rng
+        # Fully walled 5x5 maps fall back to nine open tiles.
+        with patch.object(
+            rng, "randint", side_effect=[*percentages, *([roll] * 9)]
+        ) as mocked:
+            floor = generator.generate(1, 5, 5)
+        self.assertEqual(mocked.call_count, 11)
+        grid = floor.get_grid()
+        for x in range(1, 4):
+            for y in range(1, 4):
+                self.assertEqual(grid.get_tile_info(x, y).tile_type, expected)
+
+    def assert_valid_floor(self, floor, number, width, height):
+        info = floor.get_info()
+        grid = floor.get_grid()
+        self.assertEqual(
+            (info.floor_number, info.width, info.height), (number, width, height)
+        )
+        self.assertNotEqual(info.entrance, info.exit)
+        open_tiles = set()
+        for x in range(width):
+            for y in range(height):
+                tile = grid.get_tile_info(x, y)
+                self.assertIn(
+                    tile.tile_type, ("Wall", "Floor", "Forest", "ShallowWater")
+                )
+                self.assertEqual(tile.passable, tile.tile_type != "Wall")
+                self.assertFalse(tile.occupants)
+                self.assertFalse(tile.item_list)
+                if x in (0, width - 1) or y in (0, height - 1):
+                    self.assertEqual(tile.tile_type, "Wall")
+                if tile.passable:
+                    open_tiles.add((x, y))
+        self.assertIn(info.entrance, open_tiles)
+        self.assertIn(info.exit, open_tiles)
+        distances = {info.entrance: 0}
+        queue = deque([info.entrance])
+        while queue:
+            x, y = queue.popleft()
+            for neighbor in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if neighbor in open_tiles and neighbor not in distances:
+                    distances[neighbor] = distances[(x, y)] + 1
+                    queue.append(neighbor)
+        self.assertEqual(set(distances), open_tiles)
+        self.assertEqual(distances[info.exit], max(distances.values()))
 
     def test_generates_floor_and_connected_endpoints(self):
         generator = self.make_generator(seed=42)
@@ -220,25 +270,16 @@ class TestDungeonGenerator(unittest.TestCase):
         self.assertEqual(generator.get_terrain_percentages(), original)
 
     def test_exact_terrain_roll_thresholds(self):
-        generator = self.make_generator()
-        with patch.object(
-            generator._DungeonGenerator__rng, "randint", side_effect=[10, 50]
+        for roll, expected in (
+            (1, "ShallowWater"),
+            (10, "ShallowWater"),
+            (11, "Forest"),
+            (60, "Forest"),
+            (61, "Floor"),
+            (100, "Floor"),
         ):
-            chances = generator._DungeonGenerator__roll_terrain_percentages()
-        self.assertEqual(chances, {"ShallowWater": 10, "Forest": 50, "Floor": 40})
-
-        def classify(roll):
-            cumulative = 0
-            for name, chance in chances.items():
-                cumulative += chance
-                if roll <= cumulative:
-                    return name
-            return None
-
-        self.assertEqual(
-            [classify(r) for r in (1, 10, 11, 60, 61, 100)],
-            ["ShallowWater", "ShallowWater", "Forest", "Forest", "Floor", "Floor"],
-        )
+            with self.subTest(roll=roll):
+                self.assert_terrain_roll((10, 50), roll, expected)
 
     def test_terrain_percentage_rolls_respect_remaining_total(self):
         generator = self.make_generator()
@@ -318,6 +359,135 @@ class TestDungeonGenerator(unittest.TestCase):
         for y in range(7):
             self.assertTrue(smoothed[0][y])
             self.assertTrue(smoothed[6][y])
+
+    def test_generation_stress_matrix(self):
+        for width, height in ((5, 5), (5, 50), (50, 5), (15, 20), (50, 50)):
+            for chance in (0, 0.1, 0.45, 0.65, 0.9, 1):
+                for seed in range(4):
+                    with self.subTest(
+                        width=width, height=height, chance=chance, seed=seed
+                    ):
+                        generator = self.make_generator(seed, chance)
+                        self.assert_valid_floor(
+                            generator.generate(7, width, height), 7, width, height
+                        )
+                        percentages = generator.get_terrain_percentages()
+                        self.assertEqual(sum(percentages.values()), 100)
+                        self.assertTrue(
+                            all(0 <= v <= 100 for v in percentages.values())
+                        )
+
+    def test_zero_probability_terrain_never_selected(self):
+        for percentages, roll, expected in (
+            ((0, 0), 1, "Floor"),
+            ((0, 0), 100, "Floor"),
+            ((0, 50), 1, "Forest"),
+            ((50, 0), 51, "Floor"),
+            ((50, 50), 100, "Forest"),
+        ):
+            with self.subTest(percentages=percentages, roll=roll):
+                self.assert_terrain_roll(percentages, roll, expected)
+
+    def test_smoothing_threshold_and_center_independence(self):
+        neighbors = [
+            (x, y) for x in range(2, 5) for y in range(2, 5) if (x, y) != (3, 3)
+        ]
+        generator = self.make_generator()
+        for count in range(9):
+            for center in (True, False):
+                with self.subTest(count=count, center=center):
+                    walls = [[False] * 7 for _ in range(7)]
+                    for x, y in neighbors[:count]:
+                        walls[x][y] = True
+                    walls[3][3] = center
+                    before = [col.copy() for col in walls]
+                    result = generator._DungeonGenerator__smooth(walls, 7, 7)
+                    self.assertEqual(result[3][3], count >= 5)
+                    self.assertEqual(walls, before)
+
+    def test_corridor_reversed_and_axis_aligned(self):
+        generator = self.make_generator()
+        for start, end in (
+            ((6, 6), (2, 2)),
+            ((6, 2), (2, 2)),
+            ((2, 6), (2, 2)),
+            ((2, 2), (2, 2)),
+        ):
+            for horizontal in (True, False):
+                with self.subTest(start=start, end=end, horizontal=horizontal):
+                    walls = self.make_walls(9, 9)
+                    with patch.object(
+                        generator._DungeonGenerator__rng,
+                        "choice",
+                        return_value=horizontal,
+                    ):
+                        generator._DungeonGenerator__carve_corridor(walls, start, end)
+                    opened = self.get_open_tiles(walls)
+                    self.assertIn(start, opened)
+                    self.assertIn(end, opened)
+                    self.assertEqual(
+                        len(opened), abs(start[0] - end[0]) + abs(start[1] - end[1]) + 1
+                    )
+                    self.assertEqual(
+                        len(
+                            generator._DungeonGenerator__find_open_regions(walls, 9, 9)
+                        ),
+                        1,
+                    )
+
+    def test_single_open_tile_fallback(self):
+        generator = self.make_generator()
+        walls = self.make_walls(5, 5, {(2, 2)})
+        with patch.object(generator, "_DungeonGenerator__smooth", return_value=walls):
+            floor = generator.generate(1, 5, 5)
+        self.assert_valid_floor(floor, 1, 5, 5)
+        self.assertEqual(
+            sum(floor.get_grid().is_passable(x, y) for x in range(5) for y in range(5)),
+            9,
+        )
+
+    def test_seeded_generation_reproducible(self):
+        first = self.make_generator(123)
+        second = self.make_generator(123)
+        for number in range(1, 4):
+            a = first.generate(number, 15, 20)
+            b = second.generate(number, 15, 20)
+            self.assertEqual(a.create_memento(), b.create_memento())
+            self.assertEqual(
+                first.get_terrain_percentages(), second.get_terrain_percentages()
+            )
+
+    def test_invalid_generation_preserves_previous_percentages(self):
+        generator = self.make_generator()
+        generator.generate(1, 10, 10)
+        before = generator.get_terrain_percentages()
+        for args in ((0, 10, 10), (1, 4, 10), (1, 10, None)):
+            with self.subTest(args=args):
+                with self.assertRaises(ValueError):
+                    generator.generate(*args)
+                self.assertEqual(generator.get_terrain_percentages(), before)
+
+    def test_invalid_special_terrain_configuration(self):
+        generator = self.make_generator()
+        for names, message in (
+            (["Wall"], "Unsupported special tile: Wall"),
+            (["Floor"], "Unsupported special tile: Floor"),
+            (["Lava"], "Unsupported special tile: Lava"),
+            (["Forest", "Forest"], "Duplicate special tile: Forest"),
+        ):
+            with self.subTest(names=names):
+                with patch.object(generator, "SPECIAL_TILES", names):
+                    with self.assertRaisesRegex(ValueError, message):
+                        generator.generate(1, 5, 5)
+                self.assertIsNone(generator.get_terrain_percentages())
+
+    def test_farthest_singleton_and_disconnected_tiles(self):
+        generator = self.make_generator()
+        for tiles, expected in (({(1, 1)}, (1, 1)), ({(1, 1), (2, 1), (7, 7)}, (2, 1))):
+            with self.subTest(tiles=tiles):
+                self.assertEqual(
+                    generator._DungeonGenerator__farthest((1, 1), tiles), expected
+                )
 
 
 if __name__ == "__main__":

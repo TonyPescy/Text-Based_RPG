@@ -164,8 +164,12 @@ class DungeonFloor:
         # Ensure saved memento is correct type
         if not isinstance(memento, DungeonFloor.Memento):
             raise TypeError("Invalid DungeonFloor Memento")
-        # Ensure valid int for saved floor number
-        if not isinstance(memento.floor_number, int) or memento.floor_number < 1:
+        # Validate saved floor number
+        if (
+            not isinstance(memento.floor_number, int)
+            or isinstance(memento.floor_number, bool)
+            or memento.floor_number < 1
+        ):
             raise ValueError("Invalid saved floor number")
         # Ensure valid grid memento for saved grid
         if not isinstance(memento.grid_memento, Grid.Memento):

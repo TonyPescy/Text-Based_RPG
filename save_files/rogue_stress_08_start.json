@@ -1,0 +1,3730 @@
+{
+    "game_state": {
+        "turn_number": 1,
+        "entity_ids_issued": 10,
+        "item_ids_issued": 4,
+        "map_created": true,
+        "is_saved": true
+    },
+    "command_manager": {
+        "undo_history": [],
+        "redo_history": []
+    },
+    "dungeon_floor": {
+        "floor_number": 1,
+        "entrance": [
+            17,
+            17
+        ],
+        "exit": [
+            1,
+            2
+        ]
+    },
+    "grid": {
+        "width": 20,
+        "height": 20,
+        "tiles": [
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": [
+                        {
+                            "item_type": "Consumable",
+                            "item_id": 3,
+                            "name": "ManaPotion",
+                            "slot": "Consumable",
+                            "rarity": "Common",
+                            "rolled_effects": [],
+                            "instant_effects": [
+                                [
+                                    "Flat_modifiers",
+                                    [
+                                        [
+                                            "Mana",
+                                            "50"
+                                        ]
+                                    ]
+                                ],
+                                [
+                                    "Percent_modifiers",
+                                    []
+                                ]
+                            ],
+                            "over_time_effects": [
+                                [
+                                    "Flat_modifiers",
+                                    []
+                                ],
+                                [
+                                    "Percent_modifiers",
+                                    []
+                                ]
+                            ],
+                            "duration": 0
+                        }
+                    ]
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": [
+                        {
+                            "item_type": "Equipment",
+                            "item_id": 2,
+                            "name": "RingOfTheSorcerer",
+                            "slot": "Accessory",
+                            "rarity": "Common",
+                            "rolled_effects": []
+                        }
+                    ]
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [
+                        9
+                    ],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [
+                        5
+                    ],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": [
+                        {
+                            "item_type": "Equipment",
+                            "item_id": 1,
+                            "name": "RingOfHaste",
+                            "slot": "Accessory",
+                            "rarity": "Rare",
+                            "rolled_effects": [
+                                [
+                                    "Speed",
+                                    7
+                                ]
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [
+                        4
+                    ],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [
+                        7
+                    ],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [
+                        3
+                    ],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [
+                        2
+                    ],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": [
+                        {
+                            "item_type": "Consumable",
+                            "item_id": 4,
+                            "name": "ManaPotion",
+                            "slot": "Consumable",
+                            "rarity": "Common",
+                            "rolled_effects": [],
+                            "instant_effects": [
+                                [
+                                    "Flat_modifiers",
+                                    [
+                                        [
+                                            "Mana",
+                                            "50"
+                                        ]
+                                    ]
+                                ],
+                                [
+                                    "Percent_modifiers",
+                                    []
+                                ]
+                            ],
+                            "over_time_effects": [
+                                [
+                                    "Flat_modifiers",
+                                    []
+                                ],
+                                [
+                                    "Percent_modifiers",
+                                    []
+                                ]
+                            ],
+                            "duration": 0
+                        }
+                    ]
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [
+                        8
+                    ],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [
+                        6
+                    ],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [
+                        1
+                    ],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "ShallowWater",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Speed": "-2"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ]
+        ]
+    },
+    "entities": [
+        {
+            "id": 1,
+            "type": "mage",
+            "position": [
+                17,
+                17
+            ],
+            "health": 70,
+            "max_health": 70,
+            "attack": 8,
+            "defence": 9,
+            "speed": 4,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {
+                    "Defence": 5,
+                    "Speed": -1
+                },
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": null
+            },
+            "mana": 100,
+            "max_mana": 100,
+            "spell_power": 25
+        },
+        {
+            "id": 2,
+            "type": "goblin",
+            "position": [
+                9,
+                5
+            ],
+            "health": 45,
+            "max_health": 45,
+            "attack": 12,
+            "defence": 3,
+            "speed": 6,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {},
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        },
+        {
+            "id": 3,
+            "type": "goblin",
+            "position": [
+                8,
+                5
+            ],
+            "health": 45,
+            "max_health": 45,
+            "attack": 12,
+            "defence": 3,
+            "speed": 6,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {},
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        },
+        {
+            "id": 4,
+            "type": "skeleton",
+            "position": [
+                7,
+                17
+            ],
+            "health": 60,
+            "max_health": 60,
+            "attack": 10,
+            "defence": 13,
+            "speed": 3,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {
+                    "Defence": 5,
+                    "Speed": -1
+                },
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Ranged",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        },
+        {
+            "id": 5,
+            "type": "goblin",
+            "position": [
+                4,
+                11
+            ],
+            "health": 45,
+            "max_health": 45,
+            "attack": 12,
+            "defence": 3,
+            "speed": 6,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {},
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        },
+        {
+            "id": 6,
+            "type": "skeleton",
+            "position": [
+                16,
+                6
+            ],
+            "health": 60,
+            "max_health": 60,
+            "attack": 10,
+            "defence": 8,
+            "speed": 2,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {
+                    "Speed": -2
+                },
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Ranged",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        },
+        {
+            "id": 7,
+            "type": "skeleton",
+            "position": [
+                7,
+                18
+            ],
+            "health": 60,
+            "max_health": 60,
+            "attack": 10,
+            "defence": 8,
+            "speed": 2,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {
+                    "Speed": -2
+                },
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Ranged",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        },
+        {
+            "id": 8,
+            "type": "goblin",
+            "position": [
+                16,
+                5
+            ],
+            "health": 45,
+            "max_health": 45,
+            "attack": 12,
+            "defence": 3,
+            "speed": 6,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {},
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        },
+        {
+            "id": 9,
+            "type": "goblin",
+            "position": [
+                4,
+                8
+            ],
+            "health": 45,
+            "max_health": 45,
+            "attack": 12,
+            "defence": 8,
+            "speed": 5,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {
+                    "Defence": 5,
+                    "Speed": -1
+                },
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Defending"
+            }
+        }
+    ]
+}

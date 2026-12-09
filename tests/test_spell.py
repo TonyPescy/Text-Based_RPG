@@ -570,7 +570,7 @@ class TestSpell(unittest.TestCase):
         )
 
     # Test EffectSpell returns damage, effect, and death message
-    def test_effect_spell_returns_damage_effect_and_death_message(self):
+    def test_effect_spell_returns_damage_and_death_without_debuff(self):
         caster, target, game_state = self.create_caster_and_target()
         target.update_single_stat("health", 1)
         frostbolt = spell.Frostbolt()
@@ -581,10 +581,10 @@ class TestSpell(unittest.TestCase):
         self.assertEqual(
             effect,
             f"Dealt {expected_damage} damage to {target.get_info().id}! "
-            f"Applied {frostbolt.get_info().name} effect to {target.get_info().id}! "
             f"{target.get_info().id} has died!",
         )
         self.assertFalse(target.is_alive())
+        self.assertEqual([b["Name"] for b in self.get_temp_buffs(target)], ["Dead"])
 
     # Test EffectSpell applies its temporary effect
     def test_effect_spell_applies_temporary_effect(self):
@@ -631,6 +631,107 @@ class TestSpell(unittest.TestCase):
     def test_get_spell_with_empty_name(self):
         with self.assertRaises(ValueError):
             spell.get_spell("")
+
+    def assert_cast_rejected(self, game_state, caster, target, args, message):
+        before = (caster.get_info(), target.get_info())
+        with self.assertRaisesRegex(ValueError, message):
+            game_state.cast_spell(*args)
+        self.assertEqual((caster.get_info(), target.get_info()), before)
+
+    def test_mana_boundaries_all_spells(self):
+        for name, cost in (("Fireball", 25), ("Heal", 30), ("Frostbolt", 20)):
+            for mana in (0, cost - 1, cost, cost + 1):
+                with self.subTest(name=name, mana=mana):
+                    caster, target, game = self.create_caster_and_target()
+                    caster.update_single_stat("mana", mana)
+                    if mana < cost:
+                        self.assert_cast_rejected(
+                            game, caster, target, (1, 2, name), "Not enough mana!"
+                        )
+                    else:
+                        game.cast_spell(1, 2, name)
+                        self.assertEqual(caster.get_info().mana, mana - cost)
+
+    def test_invalid_cast_preserves_entities(self):
+        caster, target, game = self.create_caster_and_target()
+        for args, message in (
+            ((99, 2, "heal"), "Casting entity does not exist!"),
+            ((1, 99, "heal"), "Targeted entity does not exist!"),
+            ((2, 1, "heal"), "Entity is not a valid spellcaster!"),
+            ((1, 2, "unknown"), "Spell not found: unknown"),
+        ):
+            with self.subTest(args=args):
+                self.assert_cast_rejected(game, caster, target, args, message)
+
+    def test_direct_cast_does_not_deduct_mana(self):
+        for name in ("fireball", "heal", "frostbolt"):
+            with self.subTest(name=name):
+                caster, target, game = self.create_caster_and_target()
+                mana = caster.get_info().mana
+                spell.get_spell(name).cast_spell(caster, target, game)
+                self.assertEqual(caster.get_info().mana, mana)
+
+    def test_frostbolt_speed_and_expiration(self):
+        for kind in ("Goblin", "Skeleton", "Ogre", "Warrior", "Mage"):
+            with self.subTest(kind=kind):
+                caster, target, game = self.create_caster_and_target(kind)
+                speed = target.get_info().speed
+                game.cast_spell(1, 2, "frostbolt")
+                self.assertEqual(target.get_info().speed, max(0, speed - 2))
+                self.assert_temp_buff(
+                    target, 0, "Frostbolt", self.create_frostbolt_effects(), 1
+                )
+                game.process_tick_for_all_entities()
+                self.assertEqual(target.get_info().speed, speed)
+                self.assertEqual(self.get_temp_buffs(target), [])
+
+    def test_offensive_damage_boundaries(self):
+        for name, multiplier in (("fireball", 1.5), ("frostbolt", 0.8)):
+            for power, defence in ((0, 100), (10, 0), (10, 8), (1000, 0)):
+                with self.subTest(name=name, power=power, defence=defence):
+                    caster, target, game = self.create_caster_and_target()
+                    caster.update_single_stat("spell_power", power)
+                    target.update_single_stat("defence", defence)
+                    health = target.get_info().health
+                    spell.get_spell(name).cast_spell(caster, target, game)
+                    expected = max(0, health - max(1, power * multiplier - defence))
+                    self.assertAlmostEqual(target.get_info().health, expected)
+                    self.assertEqual(target.is_alive(), expected > 0)
+
+    def test_heal_full_health_and_self_cast(self):
+        caster, target, game = self.create_caster_and_target()
+        self.assertEqual(game.cast_spell(1, 2, "heal"), "Healed 2 for 0 health!")
+        caster.update_single_stat("health", 1)
+        caster.update_single_stat("mana", 30)
+        game.cast_spell(1, 1, "heal")
+        self.assertGreater(caster.get_info().health, 1)
+        self.assertEqual(caster.get_info().mana, 0)
+
+    def test_factory_instances_are_independent(self):
+        for name in ("fireball", "heal", "frostbolt"):
+            with self.subTest(name=name):
+                first, second = spell.get_spell(name), spell.get_spell(name)
+                self.assertIsNot(first, second)
+                self.assertEqual(first.get_info(), second.get_info())
+        first, second = spell.Frostbolt(), spell.Frostbolt()
+        first.over_time_effects["Flat_modifiers"]["Speed"] = -99
+        self.assertEqual(second.over_time_effects, self.create_frostbolt_effects())
+
+    def test_factory_invalid_inputs(self):
+        for value in (None, True, 42, [], {}, " heal ", "fireball\x00"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    spell.get_spell(value)
+
+    def test_repeated_cast_until_mana_exhausted(self):
+        caster, target, game = self.create_caster_and_target("Ogre")
+        caster.update_single_stat("mana", 50)
+        game.cast_spell(1, 2, "fireball")
+        game.cast_spell(1, 2, "fireball")
+        self.assertEqual(caster.get_info().mana, 0)
+        self.assert_cast_rejected(
+            game, caster, target, (1, 2, "fireball"), "Not enough mana!"
+        )
 
 
 if __name__ == "__main__":

@@ -23,6 +23,7 @@ these functions are handled within the CLI prior to calling this function.
 """
 
 
+# Imports
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -32,9 +33,6 @@ from entity_state import (
     DefendingState,
     AttackingState,
     FleeingState,
-    RagingState,
-    RAGING_BUFF,
-    RAGE_HEALTH_THRESHOLD,
     DETECTION_RANGE,
     FLEE_HEALTH_THRESHOLD,
     RECOVERED_HEALTH_THRESHOLD,
@@ -82,42 +80,6 @@ class TestDefendingState(unittest.TestCase):
 
         self.context.get_nearest_player.return_value = self.player
         self.context.get_distance_to_player.return_value = 2
-
-    # Test Ogre Raging Trigger
-    def test_ogre_low_health_enters_raging(self):
-        self.context.get_entity_info.return_value.e_type = "Ogre"
-        self.context.get_entity_info.return_value.health = 49
-        self.assertEqual(self.state.update(self.context), "Defending -> Raging")
-        self.assertIsInstance(self.context.transition_to.call_args.args[0], RagingState)
-
-    # Test Ogre Rage Threshold
-    def test_ogre_at_rage_threshold_does_not_rage(self):
-        self.context.get_entity_info.return_value.e_type = "Ogre"
-        self.context.get_entity_info.return_value.health = 50
-        self.assertEqual(self.state.update(self.context), "Defending -> Attacking")
-        self.assertIsInstance(
-            self.context.transition_to.call_args.args[0], AttackingState
-        )
-
-    # Test Ogre Raging Trigger
-    def test_ogre_low_health_enters_raging(self):
-        self.entity_info.e_type = "Ogre"
-        self.entity_info.health = 49
-        self.assertEqual(self.state.update(self.context), "Defending -> Raging")
-        self.assertIsInstance(self.context.transition_to.call_args.args[0], RagingState)
-
-    # Test Ogre Does Not Flee
-    def test_ogre_does_not_flee_at_low_health(self):
-        self.entity_info.e_type = "Ogre"
-        self.entity_info.health = 20
-        self.assertEqual(self.state.update(self.context), "Defending -> Raging")
-        self.assertIsInstance(self.context.transition_to.call_args.args[0], RagingState)
-
-    # Test Ogre At Rage Threshold
-    def test_ogre_at_rage_threshold_keeps_attacking(self):
-        self.entity_info.e_type = "Ogre"
-        self.entity_info.health = 50
-        self.assertEqual(self.state.update(self.context), "Defending -> Attacking")
 
     # Test State Name
     def test_get_name(self):
@@ -201,6 +163,7 @@ class TestAttackingState(unittest.TestCase):
         self.context.get_nearest_player.return_value = self.player
         self.context.get_distance_to_player.return_value = 2
         self.context.move_toward_target.return_value = True
+        self.context.is_target_within_attack_range.return_value = False
 
     # Test State Name
     def test_get_name(self):
@@ -266,6 +229,7 @@ class TestAttackingState(unittest.TestCase):
     # Test Melee Attack
     def test_melee_attack(self):
         self.player.position = [2 + MELEE_RANGE, 2]
+        self.context.is_target_within_attack_range.return_value = True
 
         result = self.state.update(self.context)
 
@@ -277,6 +241,7 @@ class TestAttackingState(unittest.TestCase):
     def test_ranged_attack(self):
         self.entity_info.attack_type = AttackTypes.RANGED
         self.player.position = [2 + RANGED_RANGE, 2]
+        self.context.is_target_within_attack_range.return_value = True
 
         result = self.state.update(self.context)
 
@@ -488,105 +453,177 @@ class TestFleeingState(unittest.TestCase):
         self.context.transition_to.assert_not_called()
 
 
-# Test Raging State
-class TestRagingState(unittest.TestCase):
-
-    def setUp(self):
-        self.state = RagingState()
-        self.context = MagicMock()
-        self.entity = MagicMock()
-        self.entity_info = SimpleNamespace(
-            e_type="Ogre", health=20, max_health=100, position=[2, 2], temp_buffs=[]
+# Test state decisions and action exclusivity
+class TestStateBoundaries(unittest.TestCase):
+    def make_context(
+        self,
+        health=100,
+        maximum=100,
+        distance=2,
+        player_present=True,
+        attack_range=False,
+        movement=True,
+    ):
+        context = MagicMock()
+        player = SimpleNamespace(id=1, position=(4, 2))
+        context.get_entity_info.return_value = SimpleNamespace(
+            health=health, max_health=maximum, e_type="Goblin"
         )
-        self.entity.get_info.return_value = self.entity_info
-        self.context.get_entity.return_value = self.entity
-        self.context.get_entity_info.return_value = self.entity_info
-        self.context.get_game_state.return_value = MagicMock()
-        self.player = SimpleNamespace(id=7, position=[4, 2])
-        self.context.get_nearest_player.return_value = self.player
-        self.context.get_distance_to_player.return_value = 2
-        self.context.move_toward_target.return_value = True
+        context.get_nearest_player.return_value = player if player_present else None
+        context.get_distance_to_player.return_value = distance
+        context.is_target_within_attack_range.return_value = attack_range
+        context.move_toward_target.return_value = movement
+        context.move_away_from_target.return_value = movement
+        return context, player
 
-    def test_get_name(self):
-        self.assertEqual(self.state.get_name(), "Raging")
+    def assert_transition(self, context, expected):
+        context.transition_to.assert_called_once()
+        self.assertIs(type(context.transition_to.call_args.args[0]), expected)
+        context.attack_target.assert_not_called()
+        context.move_toward_target.assert_not_called()
+        context.move_away_from_target.assert_not_called()
 
-    def test_enter_adds_raging_buff(self):
-        self.state.enter(self.context)
-        self.entity.add_temp_buff.assert_called_once()
-        buff = self.entity.add_temp_buff.call_args.args[0]
-        self.assertEqual(buff, RAGING_BUFF)
-        self.assertIsNot(buff, RAGING_BUFF)
-        self.entity.update_stats.assert_called_once_with(self.context.get_game_state())
+    def test_defending_detection_boundaries(self):
+        for distance in (None, 0, 1, 7, 8, 9, 100):
+            with self.subTest(distance=distance):
+                context, _ = self.make_context(distance=distance)
+                detected = distance is not None and distance <= 8
+                self.assertEqual(
+                    DefendingState().update(context),
+                    "Defending -> Attacking" if detected else "Defending",
+                )
+                if detected:
+                    self.assert_transition(context, AttackingState)
+                else:
+                    context.transition_to.assert_not_called()
+                context.attack_target.assert_not_called()
+                context.move_toward_target.assert_not_called()
+                context.move_away_from_target.assert_not_called()
 
-    def test_enter_does_not_duplicate_buff(self):
-        self.entity_info.temp_buffs = [{"Name": "Raging"}]
-        self.state.enter(self.context)
-        self.entity.add_temp_buff.assert_not_called()
-        self.entity.update_stats.assert_called_once()
+    def test_low_health_defending_does_not_use_ogre_rules(self):
+        for health in (0, 1, 24, 25, 49, 50):
+            with self.subTest(health=health):
+                context, _ = self.make_context(health=health)
+                self.assertEqual(
+                    DefendingState().update(context), "Defending -> Attacking"
+                )
+                self.assert_transition(context, AttackingState)
 
-    def test_enter_without_game_state_skips_stats(self):
-        self.context.get_game_state.return_value = None
-        self.state.enter(self.context)
-        self.entity.add_temp_buff.assert_called_once()
-        self.entity.update_stats.assert_not_called()
+    def test_flee_threshold_fractional_health(self):
+        for health in (0, 24.99, 25, 25.01, 100):
+            with self.subTest(health=health):
+                context, _ = self.make_context(health=health, attack_range=True)
+                result = AttackingState().update(context)
+                if health < 25:
+                    self.assertEqual(result, "Attacking -> Fleeing")
+                    self.assert_transition(context, FleeingState)
+                    context.get_nearest_player.assert_not_called()
+                else:
+                    self.assertEqual(result, "Attacking -> Attack Made")
+                    context.attack_target.assert_called_once_with(1)
+                    context.transition_to.assert_not_called()
+                    context.move_toward_target.assert_not_called()
 
-    def test_exit_removes_buff_and_recalculates_stats(self):
-        self.state.exit(self.context)
-        self.entity.remove_temp_buffs.assert_called_once_with(["Raging"])
-        self.entity.update_stats.assert_called_once_with(self.context.get_game_state())
+    def test_attack_range_takes_priority_over_movement_distance(self):
+        for distance in (None, 1, 8, 9):
+            with self.subTest(distance=distance):
+                context, player = self.make_context(
+                    distance=distance, attack_range=True
+                )
+                self.assertEqual(
+                    AttackingState().update(context), "Attacking -> Attack Made"
+                )
+                context.is_target_within_attack_range.assert_called_once_with(player)
+                context.attack_target.assert_called_once_with(player.id)
+                context.transition_to.assert_not_called()
+                context.move_toward_target.assert_not_called()
 
-    def test_non_ogre_returns_to_defending(self):
-        self.entity_info.e_type = "Goblin"
-        self.assertEqual(self.state.update(self.context), "Raging -> Defending")
-        self.assertIsInstance(
-            self.context.transition_to.call_args.args[0], DefendingState
-        )
+    def test_attacking_movement_decision_matrix(self):
+        for distance in (None, 1, 8, 9):
+            for movement in (True, False):
+                with self.subTest(distance=distance, movement=movement):
+                    context, player = self.make_context(
+                        distance=distance, movement=movement
+                    )
+                    result = AttackingState().update(context)
+                    if distance is None or distance > 8:
+                        self.assertEqual(result, "Attacking -> Defending")
+                        self.assert_transition(context, DefendingState)
+                    else:
+                        self.assertEqual(
+                            result,
+                            (
+                                "Attacking -> Moving Towards Player"
+                                if movement
+                                else "Attacking"
+                            ),
+                        )
+                        context.move_toward_target.assert_called_once_with(player)
+                        context.transition_to.assert_not_called()
+                    context.attack_target.assert_not_called()
+                    context.move_away_from_target.assert_not_called()
 
-    def test_recovered_ogre_returns_to_attacking(self):
-        self.entity_info.health = 50
-        self.assertEqual(self.state.update(self.context), "Raging -> Attacking")
-        self.assertIsInstance(
-            self.context.transition_to.call_args.args[0], AttackingState
-        )
+    def test_fleeing_recovery_decision_matrix(self):
+        for health in (0, 49.99, 50, 50.01, 100):
+            for present, distance in (
+                (False, None),
+                (True, None),
+                (True, 1),
+                (True, 8),
+                (True, 9),
+            ):
+                for movement in (True, False):
+                    with self.subTest(
+                        health=health,
+                        present=present,
+                        distance=distance,
+                        movement=movement,
+                    ):
+                        context, player = self.make_context(
+                            health=health,
+                            player_present=present,
+                            distance=distance,
+                            movement=movement,
+                        )
+                        recovered = health >= 50 and (
+                            not present or distance is None or distance > 8
+                        )
+                        result = FleeingState().update(context)
+                        if recovered:
+                            self.assertEqual(result, "Fleeing -> Defending")
+                            self.assert_transition(context, DefendingState)
+                        else:
+                            self.assertEqual(result, "Fleeing")
+                            context.transition_to.assert_not_called()
+                            if present:
+                                context.move_away_from_target.assert_called_once_with(
+                                    player
+                                )
+                            else:
+                                context.move_away_from_target.assert_not_called()
+                        context.attack_target.assert_not_called()
+                        context.move_toward_target.assert_not_called()
 
-    def test_ogre_below_recovery_threshold_stays_raging(self):
-        self.entity_info.health = 49
-        self.context.get_nearest_player.return_value = None
-        self.assertEqual(self.state.update(self.context), "Raging")
-        self.context.transition_to.assert_not_called()
+    def test_nonpositive_maximum_health(self):
+        for maximum in (0, -1):
+            with self.subTest(maximum=maximum):
+                context, _ = self.make_context(maximum=maximum)
+                self.assertEqual(
+                    AttackingState().update(context), "Attacking -> Fleeing"
+                )
+                self.assert_transition(context, FleeingState)
+                context, player = self.make_context(maximum=maximum)
+                self.assertEqual(FleeingState().update(context), "Fleeing")
+                context.move_away_from_target.assert_called_once_with(player)
+                context.transition_to.assert_not_called()
 
-    def test_no_player_stays_raging(self):
-        self.context.get_nearest_player.return_value = None
-        self.assertEqual(self.state.update(self.context), "Raging")
-        self.context.attack_target.assert_not_called()
-        self.context.move_toward_target.assert_not_called()
-
-    def test_melee_attack(self):
-        self.player.position = [2 + MELEE_RANGE, 2]
-        self.assertEqual(self.state.update(self.context), "Raging -> Attack Made")
-        self.context.attack_target.assert_called_once_with(7)
-        self.context.move_toward_target.assert_not_called()
-
-    def test_move_toward_player(self):
-        self.assertEqual(
-            self.state.update(self.context), "Raging -> Moving Towards Player"
-        )
-        self.context.move_toward_target.assert_called_once_with(self.player)
-
-    def test_unreachable_player_stays_raging(self):
-        self.context.get_distance_to_player.return_value = None
-        self.assertEqual(self.state.update(self.context), "Raging")
-        self.context.move_toward_target.assert_not_called()
-
-    def test_failed_movement_stays_raging(self):
-        self.context.move_toward_target.return_value = False
-        self.assertEqual(self.state.update(self.context), "Raging")
-        self.context.move_toward_target.assert_called_once_with(self.player)
-
-    def test_zero_max_health_does_not_crash(self):
-        self.entity_info.max_health = 0
-        self.context.get_nearest_player.return_value = None
-        self.assertEqual(self.state.update(self.context), "Raging")
+    def test_lifecycle_hooks_do_not_perform_actions(self):
+        for state in (DefendingState(), AttackingState(), FleeingState()):
+            with self.subTest(state=state.get_name()):
+                context, _ = self.make_context()
+                self.assertIsNone(state.enter(context))
+                self.assertIsNone(state.exit(context))
+                self.assertEqual(context.mock_calls, [])
 
 
 if __name__ == "__main__":

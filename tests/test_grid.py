@@ -25,12 +25,24 @@ these functions are handled within the CLI prior to calling this function.
 
 # imports
 import unittest
+from dataclasses import replace
+from collections import deque
+from random import Random
+from unittest.mock import patch
 import domain_library as dl
 from grid import Grid, Tile
 import equipment
 
 
 class TestGrid(unittest.TestCase):
+
+    def setUp(self):
+        self.next_item_id = 1
+
+    def create_item(self, name, **kwargs):
+        item = equipment.create_equipment(name, self.next_item_id, **kwargs)
+        self.next_item_id += 1
+        return item
 
     # Create Test Grid
     # Params: width/height - int - grid dimensions
@@ -51,7 +63,7 @@ class TestGrid(unittest.TestCase):
     #           item_name - string - item name
     # Returns: None
     def add_test_item(self, test_grid, x, y, item_name):
-        test_grid.add_item_to_tile_item_list(x, y, item_name)
+        test_grid.add_item_to_tile_item_list(x, y, self.create_item(item_name))
 
     # Get Test Tile Item
     # Gets item name from tile
@@ -313,7 +325,7 @@ class TestGrid(unittest.TestCase):
         entity_info = temp_entity.get_info()
 
         # check values
-        self.assertEqual(entity_info.position, [0, 0])
+        self.assertEqual(entity_info.position, (0, 0))
         self.assertEqual(entity_info.id, 1)
         self.assertEqual(temp_grid.get_tile_info(0, 0).occupants, (1,))
 
@@ -403,7 +415,7 @@ class TestGrid(unittest.TestCase):
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         # Add item
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
 
         # Check item was added
         self.assertEqual(
@@ -417,8 +429,8 @@ class TestGrid(unittest.TestCase):
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         # Add items
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
-        temp_grid.add_item_to_tile_item_list(0, 0, "curseddagger")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("curseddagger"))
 
         # Check items
         self.assertEqual(
@@ -433,9 +445,9 @@ class TestGrid(unittest.TestCase):
         self.reset_tile_item_list(temp_grid, 0, 0)
         self.reset_tile_item_list(temp_grid, 2, 3)
         # Add item to first tile
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
         # Add item to second tile
-        temp_grid.add_item_to_tile_item_list(2, 3, "magestaff")
+        temp_grid.add_item_to_tile_item_list(2, 3, self.create_item("magestaff"))
 
         # Check first tile
         self.assertEqual(
@@ -455,9 +467,9 @@ class TestGrid(unittest.TestCase):
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         # Add item
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
         # Remove item
-        temp_grid.remove_item_from_tile_item_list(0, 0, "ironsword")
+        temp_grid.remove_item_from_tile_item_list(0, 0, 1)
 
         # Check item was removed
         self.assertEqual(temp_grid.get_tile_info(0, 0).item_list, ())
@@ -468,10 +480,10 @@ class TestGrid(unittest.TestCase):
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         # Add items
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
-        temp_grid.add_item_to_tile_item_list(0, 0, "curseddagger")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("curseddagger"))
         # Remove one item
-        temp_grid.remove_item_from_tile_item_list(0, 0, "ironsword")
+        temp_grid.remove_item_from_tile_item_list(0, 0, 1)
 
         # Check remaining item
         self.assertEqual(
@@ -479,15 +491,15 @@ class TestGrid(unittest.TestCase):
             ("CursedDagger",),
         )
 
-    # Test removing an item using different capitalization
-    def test_remove_item_case_insensitive(self):
+    # Test removing an item using a numeric string ID
+    def test_remove_item_numeric_string_id(self):
         temp_grid = self.create_test_grid(5, 5)
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         # Add item
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
-        # Remove item using uppercase
-        temp_grid.remove_item_from_tile_item_list(0, 0, "IRONSWORD")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
+        # Remove item using a numeric string ID
+        temp_grid.remove_item_from_tile_item_list(0, 0, "1")
 
         # Check item was removed
         self.assertEqual(temp_grid.get_tile_info(0, 0).item_list, ())
@@ -498,9 +510,9 @@ class TestGrid(unittest.TestCase):
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         # Add item
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
         # Try removing different item
-        temp_grid.remove_item_from_tile_item_list(0, 0, "magestaff")
+        temp_grid.remove_item_from_tile_item_list(0, 0, 999)
 
         # Original item should remain
         self.assertEqual(
@@ -514,8 +526,8 @@ class TestGrid(unittest.TestCase):
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         item_list = [
-            equipment.create_equipment("ironsword"),
-            equipment.create_equipment("magestaff"),
+            self.create_item("ironsword"),
+            self.create_item("magestaff"),
         ]
 
         temp_grid.set_tile_item_list(0, 0, item_list)
@@ -532,8 +544,8 @@ class TestGrid(unittest.TestCase):
         # reset
         self.reset_tile_item_list(temp_grid, 0, 0)
         # Add items
-        temp_grid.add_item_to_tile_item_list(0, 0, "ironsword")
-        temp_grid.add_item_to_tile_item_list(0, 0, "magestaff")
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("ironsword"))
+        temp_grid.add_item_to_tile_item_list(0, 0, self.create_item("magestaff"))
         # Clear list
         temp_grid.clear_tile_item_list(0, 0)
 
@@ -915,7 +927,7 @@ class TestGrid(unittest.TestCase):
 
     def test_tile_restore_memento(self):
         tile = Tile("Floor", True, [])
-        sword = equipment.create_equipment("ironsword")
+        sword = self.create_item("ironsword")
         memento = Tile.Memento(
             t_type="Wall",
             passable=False,
@@ -934,7 +946,7 @@ class TestGrid(unittest.TestCase):
             tile.restore(None)
 
     def test_memento_deep_copy(self):
-        sword = equipment.create_equipment("ironsword")
+        sword = self.create_item("ironsword")
         tile = Tile("Floor", True, [1], {"Attack": 5}, [sword])
         memento = tile.create_memento()
 
@@ -944,7 +956,7 @@ class TestGrid(unittest.TestCase):
                 passable=True,
                 occupants=(2,),
                 modifiers={"Attack": 10},
-                item_list=(equipment.create_equipment("magestaff").create_memento(),),
+                item_list=(self.create_item("magestaff").create_memento(),),
             )
         )
 
@@ -954,7 +966,7 @@ class TestGrid(unittest.TestCase):
 
     def test_restore_memento_deep_copy(self):
         tile = Tile("Floor", True, [])
-        sword = equipment.create_equipment("ironsword")
+        sword = self.create_item("ironsword")
         memento = Tile.Memento(
             t_type="Floor",
             passable=True,
@@ -1400,11 +1412,12 @@ class TestGrid(unittest.TestCase):
         tile = Tile("Floor", True, [])
 
         # Create equipment
-        sword = equipment.create_equipment("ironsword")
+        sword = self.create_item("ironsword")
 
         # Set randomized equipment values
         sword.restore(
             equipment.EquipmentMemento(
+                item_id=sword.item_id,
                 name="IronSword",
                 slot=sword.create_memento().slot,
                 rarity="Rare",
@@ -1432,7 +1445,7 @@ class TestGrid(unittest.TestCase):
     # Check that tile consumables retain their effects and duration.
     def test_tile_memento_consumable(self):
         tile = Tile("Floor", True, [])
-        tile.add_item(equipment.create_equipment("smallhealthpotion"))
+        tile.add_item(self.create_item("smallhealthpotion"))
         original = tile.create_memento()
         restored = Tile("Floor", True, [])
         restored.restore(original)
@@ -1442,8 +1455,8 @@ class TestGrid(unittest.TestCase):
     # Check that the grid preserves different item types on restoration.
     def test_grid_memento_mixed_items(self):
         grid = self.create_test_grid(5, 5)
-        grid.add_item_to_tile_item_list(1, 2, "ironsword")
-        grid.add_item_to_tile_item_list(1, 2, "smallhealthpotion")
+        grid.add_item_to_tile_item_list(1, 2, self.create_item("ironsword"))
+        grid.add_item_to_tile_item_list(1, 2, self.create_item("smallhealthpotion"))
         original = grid.create_memento()
         restored = self.create_test_grid(5, 5)
         restored.restore(original)
@@ -1455,12 +1468,165 @@ class TestGrid(unittest.TestCase):
     # Check that changing the tile does not mutate a previous snapshot.
     def test_tile_memento_snapshot_independence(self):
         tile = Tile("Floor", True, [])
-        tile.add_item(equipment.create_equipment("ironsword"))
+        tile.add_item(self.create_item("ironsword"))
         snapshot = tile.create_memento()
         tile.clear_item_list()
         tile.occupy_tile(3)
         self.assertEqual(len(snapshot.item_list), 1)
         self.assertEqual(snapshot.occupants, ())
+
+    def assert_path(self, grid, start, end, expected_distance):
+        path = grid.get_shortest_path(start, end)
+        self.assertEqual(grid.get_path_distance(start, end), expected_distance)
+        if expected_distance is None:
+            self.assertIsNone(path)
+            return
+        self.assertEqual(len(path), expected_distance + 1)
+        self.assertEqual(path[0], tuple(start))
+        self.assertEqual(path[-1], tuple(end))
+        for a, b in zip(path, path[1:]):
+            self.assertEqual(abs(a[0] - b[0]) + abs(a[1] - b[1]), 1)
+            self.assertTrue(grid.is_passable(*b))
+            if b != tuple(end):
+                self.assertFalse(grid.is_occupied(*b))
+
+    def bfs_distance(self, grid, start, end, block_occupants=True):
+        # Independent shortest-path oracle.
+        queue = deque([(start, 0)])
+        seen = {start}
+        info = grid.get_info()
+        while queue:
+            (x, y), distance = queue.popleft()
+            if (x, y) == end:
+                return distance
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                p = (x + dx, y + dy)
+                if not (0 <= p[0] < info.width and 0 <= p[1] < info.height):
+                    continue
+                if p in seen or not grid.is_passable(*p):
+                    continue
+                if block_occupants and p != end and grid.is_occupied(*p):
+                    continue
+                seen.add(p)
+                queue.append((p, distance + 1))
+        return None
+
+    def test_randomized_paths_against_bfs(self):
+        rng = Random(42)
+        for case in range(30):
+            with self.subTest(case=case):
+                grid = Grid(7, 9)
+                start, end = (0, 0), (6, 8)
+                for x in range(7):
+                    for y in range(9):
+                        if (x, y) in (start, end):
+                            continue
+                        roll = rng.random()
+                        if roll < 0.25:
+                            grid.set_tile(x, y, "wall")
+                        elif roll < 0.35:
+                            grid.occupy(x, y, x * 9 + y + 1)
+                self.assert_path(grid, start, end, self.bfs_distance(grid, start, end))
+                distance = self.bfs_distance(grid, start, end, False)
+                for limit in (0, 5, 14, 30, 63):
+                    self.assertEqual(
+                        grid.is_within_range(start, end, limit),
+                        distance is not None and distance <= limit,
+                    )
+
+    def test_rectangular_grid_boundaries(self):
+        for width, height in ((5, 50), (50, 5), (7, 11)):
+            with self.subTest(width=width, height=height):
+                grid = Grid(width, height)
+                self.assert_path(
+                    grid, (0, 0), (width - 1, height - 1), width + height - 2
+                )
+                for p in ((-1, 0), (0, -1), (width, 0), (0, height)):
+                    self.assertIsNone(grid.get_shortest_path((0, 0), p))
+
+    def test_same_name_items_removed_by_identity(self):
+        grid = Grid(5, 5)
+        a = self.create_item("ironsword", rarity="Rare", rolled_effects={"Attack": 6})
+        b = self.create_item("ironsword", rarity="Epic", rolled_effects={"Attack": 8})
+        for item in (a, b):
+            grid.add_item_to_tile_item_list(2, 2, item)
+        self.assertIs(grid.remove_item_from_tile_item_list(2, 2, b.item_id), b)
+        self.assertEqual(grid.get_tile_info(2, 2).item_list, (a.get_info(),))
+        self.assertIsNone(grid.remove_item_from_tile_item_list(2, 2, b.item_id))
+        with self.assertRaises(ValueError):
+            grid.remove_item_from_tile_item_list(2, 2, "ironsword")
+
+    def test_tile_rejects_invalid_items_without_mutation(self):
+        tile = Tile.create_tile("floor")
+        item = self.create_item("ironsword")
+        tile.add_item(item)
+        before = tile.create_memento()
+        for bad, error in (
+            (None, TypeError),
+            ("ironsword", TypeError),
+            (equipment.create_equipment("none_wep", 0), ValueError),
+            (item, ValueError),
+            (equipment.create_equipment("magestaff", item.item_id), ValueError),
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(error):
+                    tile.add_item(bad)
+                self.assertEqual(tile.create_memento(), before)
+
+    def test_set_tile_preserves_exact_items_and_occupants(self):
+        grid = Grid(5, 5)
+        item = self.create_item("turtlemasterpotion", rarity="Exotic")
+        grid.add_item_to_tile_item_list(2, 2, item)
+        grid.occupy(2, 2, 9)
+        for terrain in ("forest", "shallowwater", "wall", "floor", "invalid"):
+            with self.subTest(terrain=terrain):
+                grid.set_tile(2, 2, terrain)
+                info = grid.get_tile_info(2, 2)
+                self.assertEqual(info.occupants, (9,))
+                self.assertEqual(info.item_list, (item.get_info(),))
+        self.assertIs(grid.remove_item_from_tile_item_list(2, 2, item.item_id), item)
+
+    def test_duplicate_memento_ids_rejected_atomically(self):
+        tile = Tile.create_tile("forest")
+        item = self.create_item("ironsword")
+        tile.add_item(item)
+        before = tile.create_memento()
+        for invalid in (
+            replace(before, item_list=(item.create_memento(),) * 2),
+            replace(before, item_list=(replace(item.create_memento(), item_id=0),)),
+        ):
+            with self.assertRaises(ValueError):
+                tile.restore(invalid)
+            self.assertEqual(tile.create_memento(), before)
+
+    def test_grid_round_trip_no_reroll(self):
+        grid = Grid(5, 7)
+        grid.set_tile(4, 6, "forest")
+        grid.occupy(4, 6, 12)
+        for name in ("ironsword", "turtlemasterpotion", "ironsword"):
+            grid.add_item_to_tile_item_list(
+                4, 6, self.create_item(name, rarity="Exotic")
+            )
+        snapshot = grid.create_memento()
+        restored = Grid(10, 10)
+        with patch(
+            "equipment.rand.randint", side_effect=AssertionError("reroll")
+        ), patch("equipment.rand.sample", side_effect=AssertionError("reroll")):
+            restored.restore(snapshot)
+        self.assertEqual(restored.create_memento(), snapshot)
+        restored.clear_tile_item_list(4, 6)
+        self.assertEqual(grid.create_memento(), snapshot)
+
+    def test_range_and_path_occupancy_distinction(self):
+        grid = Grid(5, 5)
+        for x in range(5):
+            grid.set_tile(x, 1, "wall")
+            grid.set_tile(x, 3, "wall")
+        grid.occupy(2, 2, 7)
+        self.assert_path(grid, (0, 2), (4, 2), None)
+        self.assertTrue(grid.is_within_range((0, 2), (4, 2), 4))
+        self.assertFalse(grid.is_within_range((0, 2), (4, 2), 3))
+        self.assertFalse(grid.is_within_range((0, 2), (0, 2), -1))
 
 
 if __name__ == "__main__":

@@ -524,10 +524,7 @@ class CursedDagger(Equipment):
 # Mage Staff Class - inherits from equipment
 class MageStaff(Equipment):
     # Base Stats
-    BASE_EFFECTS = {
-        "Attack": "+18",
-        "Defence": "-5",
-    }
+    BASE_EFFECTS = {"Spell_power": "+5"}
 
     # Initialize with base and rolled stats
     def __init__(self, item_id, rarity="Common", rolled_effects=None):
@@ -540,7 +537,7 @@ class MageStaff(Equipment):
 # Iron Chestplate Class - inherits from equipment
 class IronChestplate(Equipment):
     # Base Stats
-    BASE_EFFECTS = {"Attack": "+15", "Speed": "-2"}
+    BASE_EFFECTS = {"Defence": "+15", "Speed": "-2"}
 
     # Initialize with base and rolled stats
     def __init__(self, item_id, rarity="Common", rolled_effects=None):

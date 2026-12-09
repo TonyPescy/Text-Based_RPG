@@ -28,7 +28,8 @@ from copy import deepcopy
 import unittest
 from dataclasses import FrozenInstanceError
 from unittest.mock import patch
-from entity_state import DefendingState, AttackingState, FleeingState, RagingState
+from entity_state import DefendingState, AttackingState, FleeingState
+from ogre_state import RagingState, OgreAttackingState, OgreDefendingState
 import domain_library as dl
 from entity import Warrior, Mage, Goblin, Skeleton, Ogre, create_entity, Entity
 import equipment
@@ -40,11 +41,7 @@ class TestEntity(unittest.TestCase):
 
     def setUp(self):
         # Give each test fresh default equipment and an isolated game state.
-        dl.BASE_INVENTORY = [
-            equipment.create_equipment("none_wep"),
-            equipment.create_equipment("none_armor"),
-            equipment.create_equipment("none_acc"),
-        ]
+        self.next_item_id = 1
         self.game_state = self.create_test_game_state()
 
     def create_test_entity(self, entity_class=Warrior, entity_id=1, position=None):
@@ -68,7 +65,8 @@ class TestEntity(unittest.TestCase):
         return game_state.get_entity_from_list(1)
 
     def create_item(self, item_name="ironsword"):
-        item = equipment.create_equipment(item_name)
+        item = equipment.create_equipment(item_name, self.next_item_id)
+        self.next_item_id += 1
         self.assertIsNotNone(
             item, f"Equipment factory does not recognize {item_name!r}"
         )
@@ -128,7 +126,7 @@ class TestEntity(unittest.TestCase):
         entity_info = entity.get_info()
         self.assertEqual(entity_info.id, 0)
         self.assertEqual(entity_info.e_type, "warrior")
-        self.assertEqual(entity_info.position, [0, 0])
+        self.assertEqual(entity_info.position, (0, 0))
         self.assert_base_stats(entity_info, 120, 15, 10, 5)
         self.assertEqual(entity_info.max_health, 120)
         self.assertEqual(entity_info.backpack, ())
@@ -145,7 +143,7 @@ class TestEntity(unittest.TestCase):
         entity_info = entity.get_info()
         self.assertEqual(entity_info.id, 0)
         self.assertEqual(entity_info.e_type, "goblin")
-        self.assertEqual(entity_info.position, [0, 0])
+        self.assertEqual(entity_info.position, (0, 0))
         self.assert_base_stats(entity_info, 45, 12, 3, 6)
         self.assertEqual(entity_info.max_health, 45)
         self.assertEqual(entity_info.backpack, ())
@@ -158,7 +156,7 @@ class TestEntity(unittest.TestCase):
         entity_info = entity.get_info()
         self.assertEqual(entity_info.id, 0)
         self.assertEqual(entity_info.e_type, "skeleton")
-        self.assertEqual(entity_info.position, [0, 0])
+        self.assertEqual(entity_info.position, (0, 0))
         self.assert_base_stats(entity_info, 60, 10, 8, 4)
         self.assertEqual(entity_info.max_health, 60)
         self.assertEqual(entity_info.backpack, ())
@@ -171,7 +169,7 @@ class TestEntity(unittest.TestCase):
         entity_info = entity.get_info()
         self.assertEqual(entity_info.id, 0)
         self.assertEqual(entity_info.e_type, "mage")
-        self.assertEqual(entity_info.position, [0, 0])
+        self.assertEqual(entity_info.position, (0, 0))
         self.assert_base_stats(entity_info, 70, 8, 4, 5)
         self.assertEqual(entity_info.max_health, 70)
         self.assertEqual(entity_info.mana, 100)
@@ -187,7 +185,7 @@ class TestEntity(unittest.TestCase):
         entity = self.create_test_entity(Warrior, 4, [2, 3])
         entity_info = entity.get_info()
         self.assertEqual(entity_info.id, 4)
-        self.assertEqual(entity_info.position, [2, 3])
+        self.assertEqual(entity_info.position, (2, 3))
         self.assertEqual(entity_info.e_type, "warrior")
 
     # Get stat returns requested stat
@@ -280,7 +278,9 @@ class TestEntity(unittest.TestCase):
         entity.handle_modifiers("Defence", "+3")
         entity.handle_modifiers("Speed", "+2")
         entity.calculate_final_stats()
-        self.assert_base_stats(entity.get_info(), 140, 20, 13, 7)
+        self.assert_base_stats(entity.get_info(), 120, 20, 13, 7)
+        entity.calculate_max_stats()
+        self.assertEqual(entity.get_info().max_health, 140)
 
     # Calculate final stats with percent modifiers
     def test_calculate_final_stats_with_percent_modifiers(self):
@@ -290,7 +290,9 @@ class TestEntity(unittest.TestCase):
         entity.handle_modifiers("Defence", "+50%")
         entity.handle_modifiers("Speed", "+100%")
         entity.calculate_final_stats()
-        self.assert_base_stats(entity.get_info(), 132, 18, 15, 10)
+        self.assert_base_stats(entity.get_info(), 120, 18, 15, 10)
+        entity.calculate_max_stats()
+        self.assertEqual(entity.get_info().max_health, 132)
 
     # Calculate final stats with flat and percent modifiers
     def test_calculate_final_stats_with_flat_and_percent_modifiers(self):
@@ -304,7 +306,9 @@ class TestEntity(unittest.TestCase):
         entity.handle_modifiers("Speed", "+3")
         entity.handle_modifiers("Speed", "+100%")
         entity.calculate_final_stats()
-        self.assert_base_stats(entity.get_info(), 154, 24, 12, 16)
+        self.assert_base_stats(entity.get_info(), 120, 24, 12, 16)
+        entity.calculate_max_stats()
+        self.assertEqual(entity.get_info().max_health, 154)
 
     # Tests for update_stats with GameState
 
@@ -349,36 +353,40 @@ class TestEntity(unittest.TestCase):
     def test_equip_weapon_based_on_info(self):
         game_state = self.create_test_game_state()
         entity = self.create_spawned_entity(game_state)
-        game_state.add_item_to_backpack_based_on_info(1, "ironsword")
-        game_state.equip_item_based_on_info(1, "ironsword", "weapon")
+        game_state.add_item_to_backpack(1, self.create_item("ironsword"))
+        item = entity.remove_item_from_backpack(entity.get_info().backpack[0].item_id)
+        game_state.equip_item(1, item, "weapon")
         game_state.update_entity(1)
         entity_info = entity.get_info()
         self.assertEqual(entity_info.attack, 27)
-        self.assertIn("IronSword", [item.name for item in entity_info.backpack])
+        self.assertIs(entity.get_equipped_item("weapon"), item)
+        self.assertEqual(entity_info.backpack, ())
 
     # Equip armor through GameState
     def test_equip_armor_based_on_info(self):
         game_state = self.create_test_game_state()
         entity = self.create_spawned_entity(game_state)
-        game_state.add_item_to_backpack_based_on_info(1, "ironchestplate")
-        game_state.equip_item_based_on_info(1, "ironchestplate", "armor")
+        game_state.add_item_to_backpack(1, self.create_item("ironchestplate"))
+        item = entity.remove_item_from_backpack(entity.get_info().backpack[0].item_id)
+        game_state.equip_item(1, item, "armor")
         game_state.update_entity(1)
         entity_info = entity.get_info()
         self.assertEqual(entity_info.speed, 3)
-        self.assertIn("IronChestplate", [item.name for item in entity_info.backpack])
+        self.assertIs(entity.get_equipped_item("armor"), item)
+        self.assertEqual(entity_info.backpack, ())
 
     # Update inventory reconciles backpack and equipment
     def test_update_inventory_preserves_backpack_items(self):
         entity = self.create_test_entity(Warrior, 0)
         entity.add_item_to_backpack(self.create_item("ironsword"))
-        entity.update_inventory()
+        entity.equip_item(self.create_item("ironsword"), "weapon")
         self.assertIn("IronSword", [item.name for item in entity.get_info().backpack])
 
     # Remove item from backpack
     def test_remove_item_from_backpack(self):
         entity = self.create_test_entity(Warrior, 0)
         entity.add_item_to_backpack(self.create_item("ironsword"))
-        entity.remove_item_from_backpack("IronSword")
+        entity.remove_item_from_backpack(entity.get_info().backpack[0].item_id)
         self.assertNotIn(
             "IronSword", [item.name for item in entity.get_info().backpack]
         )
@@ -390,25 +398,25 @@ class TestEntity(unittest.TestCase):
         entity = create_entity("warrior", 5, 10, 4)
         self.assertEqual(entity.get_info().e_type, "warrior")
         self.assertEqual(entity.get_info().id, 4)
-        self.assertEqual(entity.get_info().position, [5, 10])
+        self.assertEqual(entity.get_info().position, (5, 10))
 
     # Create Mage
     def test_create_entity_mage(self):
         entity = create_entity("mage", 5, 10, 4)
         self.assertEqual(entity.get_info().e_type, "mage")
-        self.assertEqual(entity.get_info().position, [5, 10])
+        self.assertEqual(entity.get_info().position, (5, 10))
 
     # Create Skeleton
     def test_create_entity_skeleton(self):
         entity = create_entity("skeleton", 5, 10, 4)
         self.assertEqual(entity.get_info().e_type, "skeleton")
-        self.assertEqual(entity.get_info().position, [5, 10])
+        self.assertEqual(entity.get_info().position, (5, 10))
 
     # Create Goblin
     def test_create_entity_goblin(self):
         entity = create_entity("goblin", 5, 10, 4)
         self.assertEqual(entity.get_info().e_type, "goblin")
-        self.assertEqual(entity.get_info().position, [5, 10])
+        self.assertEqual(entity.get_info().position, (5, 10))
 
     # Tests for consumables
 
@@ -417,7 +425,9 @@ class TestEntity(unittest.TestCase):
         game_state = self.create_test_game_state()
         entity = self.create_spawned_entity(game_state)
         game_state.update_single_entity_stat(1, "Health", 50)
-        game_state.use_consumable(1, "smallhealthpotion")
+        item = self.create_item("smallhealthpotion")
+        game_state.add_item_to_backpack(1, item)
+        game_state.use_consumable(1, item.item_id)
         self.assertEqual(entity.get_info().health, 70)
 
     # Use greater health potion
@@ -425,7 +435,9 @@ class TestEntity(unittest.TestCase):
         game_state = self.create_test_game_state()
         entity = self.create_spawned_entity(game_state)
         game_state.update_single_entity_stat(1, "Health", 50)
-        game_state.use_consumable(1, "greaterhealthpotion")
+        item = self.create_item("greaterhealthpotion")
+        game_state.add_item_to_backpack(1, item)
+        game_state.use_consumable(1, item.item_id)
         self.assertEqual(entity.get_info().health, 100)
 
     # Use superior health potion and cap at max health
@@ -433,7 +445,9 @@ class TestEntity(unittest.TestCase):
         game_state = self.create_test_game_state()
         entity = self.create_spawned_entity(game_state)
         game_state.update_single_entity_stat(1, "Health", 50)
-        game_state.use_consumable(1, "superiorhealthpotion")
+        item = self.create_item("superiorhealthpotion")
+        game_state.add_item_to_backpack(1, item)
+        game_state.use_consumable(1, item.item_id)
         self.assertEqual(entity.get_info().health, 120)
 
     # Use Mana potion
@@ -442,14 +456,18 @@ class TestEntity(unittest.TestCase):
         game_state.spawn_entity(0, 0, "mage")
         entity = game_state.get_entity_from_list(1)
         game_state.update_single_entity_stat(1, "Mana", 25)
-        game_state.use_consumable(1, "manapotion")
+        item = self.create_item("manapotion")
+        game_state.add_item_to_backpack(1, item)
+        game_state.use_consumable(1, item.item_id)
         self.assertEqual(entity.get_info().mana, 75)
 
     # Use over-time consumable
     def test_use_turtle_master_potion_adds_temporary_buff(self):
         game_state = self.create_test_game_state()
         entity = self.create_spawned_entity(game_state)
-        game_state.use_consumable(1, "turtlemasterpotion")
+        item = self.create_item("turtlemasterpotion")
+        game_state.add_item_to_backpack(1, item)
+        game_state.use_consumable(1, item.item_id)
         entity_info = entity.get_info()
         buff_names = [dict(buff)["Name"] for buff in entity_info.temp_buffs]
         self.assertIn("TurtleMasterPotion", buff_names)
@@ -595,7 +613,7 @@ class TestEntity(unittest.TestCase):
         entity_info = game_state.get_entity_info_from_list(1)
         self.assertEqual(entity_info.id, 1)
         self.assertEqual(entity_info.e_type, "warrior")
-        self.assertEqual(entity_info.position, [2, 3])
+        self.assertEqual(entity_info.position, (2, 3))
         self.assertTrue(game_state.is_grid_tile_occupied(2, 3))
 
     # Move entity updates its position
@@ -604,7 +622,7 @@ class TestEntity(unittest.TestCase):
         game_state.spawn_entity(0, 0, "warrior")
         game_state.move_entity(1, 2, 2)
         entity_info = game_state.get_entity_info_from_list(1)
-        self.assertEqual(entity_info.position, [2, 2])
+        self.assertEqual(entity_info.position, (2, 2))
         self.assertFalse(game_state.is_grid_tile_occupied(0, 0))
         self.assertTrue(game_state.is_grid_tile_occupied(2, 2))
 
@@ -639,7 +657,7 @@ class TestEntity(unittest.TestCase):
         self.assertEqual(memento.attack, 15)
         self.assertEqual(memento.defence, 10)
         self.assertEqual(memento.speed, 5)
-        self.assertEqual(len(memento.inventory.data), len(dl.BASE_INVENTORY))
+        self.assertEqual(len(memento.inventory.data), len(dl.create_base_inventory()))
         self.assertEqual(memento.backpack.items, ())
         self.assertEqual(memento.temp_buffs.data, [])
 
@@ -855,7 +873,7 @@ class TestEntity(unittest.TestCase):
         memento = entity.create_inventory_memento()
 
         self.assertIsInstance(memento, Entity.InventoryMemento)
-        self.assertEqual(len(memento.data), len(dl.BASE_INVENTORY))
+        self.assertEqual(len(memento.data), len(dl.create_base_inventory()))
 
     def test_entity_restore_inventory(self):
         entity = self.create_test_entity(Warrior, 1, [2, 3])
@@ -1199,7 +1217,7 @@ class TestEntity(unittest.TestCase):
     def test_get_entity_state_name_uninitialized(self):
         entity = self.create_test_entity(Goblin)
 
-        self.assertIsNone(entity.get_entity_state_name())
+        self.assertEqual(entity.get_entity_state_name(), "Defending")
 
     # Get Entity State Name - Initialized
     # Checks that the current behavioral state is returned
@@ -1303,7 +1321,7 @@ class TestEntity(unittest.TestCase):
         entity_info = entity.get_info()
 
         self.assertEqual(entity_info.e_type, "ogre")
-        self.assertEqual(entity.get_entity_state_name(), None)
+        self.assertEqual(entity.get_entity_state_name(), "Defending")
 
         game_state = self.create_test_game_state()
         entity.initialize_state_manager(game_state)
@@ -1313,7 +1331,7 @@ class TestEntity(unittest.TestCase):
     def test_create_entity_ogre(self):
         entity = create_entity("ogre", 2, 3, 7)
         self.assertIsInstance(entity, Ogre)
-        self.assertEqual(entity.get_info().position, [2, 3])
+        self.assertEqual(entity.get_info().position, (2, 3))
         self.assertEqual(entity.get_info().id, 7)
 
     def test_create_entity_ogre_case_insensitive(self):
@@ -1396,7 +1414,7 @@ class TestEntity(unittest.TestCase):
     def test_ogre_get_info_exposes_state(self):
         entity, game_state = self.create_test_enemy(Ogre)
         self.assertEqual(entity.get_info().state_manager, "Defending")
-        entity.transition_entity_state(AttackingState())
+        entity.transition_entity_state(OgreAttackingState())
         self.assertEqual(entity.get_info().state_manager, "Attacking")
 
     # Additional inventory and backpack Memento tests
@@ -1424,14 +1442,18 @@ class TestEntity(unittest.TestCase):
 
     def test_inventory_restore_supports_empty_slots(self):
         entity = self.create_test_entity()
-        saved = self.create_inventory_memento(None, None, None)
+        saved = entity.create_inventory_memento()
         entity.restore_inventory(saved)
         self.assertEqual(entity.create_inventory_memento(), saved)
 
     def test_inventory_restore_rejects_invalid_item_memento(self):
         entity = self.create_test_entity()
         with self.assertRaises(TypeError):
-            entity.restore_inventory(self.create_inventory_memento("not a memento"))
+            entity.restore_inventory(
+                self.create_inventory_memento(
+                    "not a memento", *entity.create_inventory_memento().data[1:]
+                )
+            )
 
     def test_backpack_memento_empty(self):
         entity = self.create_test_entity()
@@ -1450,7 +1472,7 @@ class TestEntity(unittest.TestCase):
         entity = self.create_test_entity()
         entity.add_item_to_backpack(self.create_item("ironsword"))
         saved = entity.create_backpack_memento()
-        entity.remove_item_from_backpack("IronSword")
+        entity.remove_item_from_backpack(entity.get_info().backpack[0].item_id)
         entity.restore_backpack(saved)
         self.assertEqual(entity.create_backpack_memento(), saved)
 
@@ -1478,7 +1500,7 @@ class TestEntity(unittest.TestCase):
         entity = self.create_test_entity()
         entity.add_item_to_backpack(self.create_item("ironsword"))
         saved = entity.create_backpack_memento()
-        entity.remove_item_from_backpack("IronSword")
+        entity.remove_item_from_backpack(entity.get_info().backpack[0].item_id)
         self.assertEqual(len(saved.items), 1)
         self.assertEqual(entity.create_backpack_memento().items, ())
 
@@ -1524,21 +1546,18 @@ class TestEntity(unittest.TestCase):
         self.assertIsNot(entity._Entity__backpack[0], original_item)
 
     def test_restore_equipment_from_memento_none(self):
-        self.assertIsNone(
-            self.create_test_entity().restore_equipment_from_memento(None)
-        )
+        with self.assertRaises(TypeError):
+            equipment.restore_equipment_from_memento(None)
 
     def test_restore_equipment_from_memento_invalid_type(self):
         with self.assertRaises(TypeError):
-            self.create_test_entity().restore_equipment_from_memento(
-                {"name": "IronSword"}
-            )
+            equipment.restore_equipment_from_memento({"name": "IronSword"})
 
     def test_restore_equipment_from_memento_unknown_name(self):
         saved = self.create_equipment_memento("ironsword")
         invalid = replace(saved, name="ThisItemDoesNotExist")
         with self.assertRaises(ValueError):
-            self.create_test_entity().restore_equipment_from_memento(invalid)
+            equipment.restore_equipment_from_memento(invalid)
 
     def test_full_entity_memento_preserves_temp_buff_and_items(self):
         entity = self.create_test_entity()
@@ -1549,6 +1568,195 @@ class TestEntity(unittest.TestCase):
         restored.restore(saved)
         self.assertEqual(restored.create_memento().backpack, saved.backpack)
         self.assertEqual(restored.create_memento().temp_buffs, saved.temp_buffs)
+
+    # Verify rejected operations leave the entity unchanged.
+    def assert_rejected_unchanged(self, entity, operation, error, message):
+        before = entity.create_memento()
+        with self.assertRaisesRegex(error, message):
+            operation()
+        self.assertEqual(entity.create_memento(), before)
+
+    def test_backpack_capacity_and_exact_identity(self):
+        entity = self.create_test_entity()
+        items = [self.create_item() for _ in range(entity.BACKPACK_SIZE)]
+        for item in items:
+            entity.add_item_to_backpack(item)
+        self.assert_rejected_unchanged(
+            entity,
+            lambda: entity.add_item_to_backpack(self.create_item()),
+            ValueError,
+            "Backpack is full!",
+        )
+        for item in reversed(items):
+            self.assertIs(entity.get_item_from_backpack(item.item_id), item)
+            self.assertIs(entity.remove_item_from_backpack(item.item_id), item)
+            self.assertIsNone(entity.remove_item_from_backpack(item.item_id))
+        self.assertEqual(entity.get_info().backpack, ())
+
+    def test_backpack_rejects_duplicate_and_placeholder(self):
+        entity = self.create_test_entity()
+        item = self.create_item()
+        entity.add_item_to_backpack(item)
+        for candidate, error, message in [
+            (item, ValueError, "Item already exists in backpack!"),
+            (equipment.NoneWeapon(), ValueError, "Invalid item ID!"),
+            ("IronSword", TypeError, "Invalid equipment instance!"),
+        ]:
+            with self.subTest(candidate=candidate):
+                self.assert_rejected_unchanged(
+                    entity,
+                    lambda: entity.add_item_to_backpack(candidate),
+                    error,
+                    message,
+                )
+
+    def test_equip_rejects_invalid_operations(self):
+        entity = self.create_test_entity()
+        sword = self.create_item()
+        entity.add_item_to_backpack(sword)
+        for item, slot, error, message in [
+            (
+                sword,
+                "weapon",
+                ValueError,
+                "Remove item from backpack before equipping!",
+            ),
+            (self.create_item(), "armor", ValueError, "Equipment does not match slot!"),
+            (
+                self.create_item("smallhealthpotion"),
+                "weapon",
+                ValueError,
+                "Cannot equip a consumable!",
+            ),
+            ("IronSword", "weapon", TypeError, "Invalid equipment instance!"),
+            (None, "invalid", ValueError, "Invalid equipment slot!"),
+        ]:
+            with self.subTest(slot=slot, message=message):
+                self.assert_rejected_unchanged(
+                    entity, lambda: entity.equip_item(item, slot), error, message
+                )
+
+    def test_equip_unequip_returns_exact_instances(self):
+        entity = self.create_test_entity()
+        sword = self.create_item()
+        empty = entity.get_equipped_item("weapon")
+        self.assertIs(entity.equip_item(sword, "weapon"), empty)
+        self.assert_rejected_unchanged(
+            entity,
+            lambda: entity.add_item_to_backpack(sword),
+            ValueError,
+            "Item is currently equipped!",
+        )
+        self.assertIs(entity.equip_item(None, "weapon"), sword)
+        self.assertEqual(entity.get_equipped_item("weapon").item_id, 0)
+        entity.add_item_to_backpack(sword)
+        self.assertIs(entity.get_item_from_backpack(sword.item_id), sword)
+
+    def test_restore_backpack_rejects_invalid_contents_atomically(self):
+        entity = self.create_test_entity()
+        sword = self.create_item()
+        entity.equip_item(sword, "weapon")
+        item = self.create_item("smallhealthpotion")
+        entity.add_item_to_backpack(item)
+        saved = item.create_memento()
+        cases = [
+            ((saved, saved), "Duplicate restored item ID!"),
+            ((sword.create_memento(),), "Restored item is already equipped!"),
+            ((equipment.NoneWeapon().create_memento(),), "Invalid restored item ID!"),
+            ((saved,) * (entity.BACKPACK_SIZE + 1), "Invalid restored backpack size!"),
+        ]
+        for items, message in cases:
+            with self.subTest(message=message):
+                self.assert_rejected_unchanged(
+                    entity,
+                    lambda: entity.restore_backpack(Entity.BackpackMemento(items)),
+                    ValueError,
+                    message,
+                )
+
+    def test_restore_inventory_rejects_invalid_contents_atomically(self):
+        entity = self.create_test_entity()
+        sword = self.create_item()
+        armor = self.create_item("ironchestplate")
+        entity.equip_item(sword, "weapon")
+        saved = entity.create_inventory_memento().data
+        cases = [
+            (saved[:2], "Invalid inventory size!"),
+            ((armor.create_memento(), *saved[1:]), "Invalid restored equipment slot!"),
+            (
+                (
+                    saved[0],
+                    replace(armor.create_memento(), item_id=sword.item_id),
+                    saved[2],
+                ),
+                "Duplicate restored item ID!",
+            ),
+        ]
+        for items, message in cases:
+            with self.subTest(message=message):
+                self.assert_rejected_unchanged(
+                    entity,
+                    lambda: entity.restore_inventory(Entity.InventoryMemento(items)),
+                    ValueError,
+                    message,
+                )
+
+    def test_state_factory_dispatches_by_entity_type(self):
+        for cls, defending, attacking in [
+            (Goblin, DefendingState, AttackingState),
+            (Skeleton, DefendingState, AttackingState),
+            (Ogre, OgreDefendingState, OgreAttackingState),
+        ]:
+            with self.subTest(cls=cls):
+                entity = self.create_test_entity(cls)
+                self.assertIs(type(entity.create_entity_state("Defending")), defending)
+                self.assertIs(type(entity.create_entity_state("Attacking")), attacking)
+                entity.transition_entity_state(entity.create_entity_state("Attacking"))
+                entity.restore_previous_entity_state(
+                    entity.create_entity_state("Defending")
+                )
+                self.assertEqual(entity.get_entity_state_name(), "Defending")
+
+    def test_rage_memento_does_not_duplicate_buff(self):
+        entity, game_state = self.create_test_enemy(Ogre)
+        entity.transition_entity_state(RagingState())
+        saved = entity.create_memento()
+        restored = self.create_test_entity(Ogre)
+        restored.restore(saved)
+        restored.reconnect_state_manager(game_state)
+        self.assertEqual(restored.create_memento(), saved)
+        self.assertEqual(
+            sum(
+                dict(buff)["Name"] == "Raging"
+                for buff in restored.get_info().temp_buffs
+            ),
+            1,
+        )
+
+    def test_position_info_is_independent(self):
+        entity = self.create_test_entity()
+        info = entity.get_info()
+        entity.move_to(3, 4)
+        self.assertEqual(info.position, (0, 0))
+        self.assertEqual(entity.get_info().position, (3, 4))
+
+    def test_permanent_buff_survives_ticks(self):
+        entity = self.create_test_entity()
+        entity.add_temp_buff(self.create_test_buff(turns=-1))
+        before = entity.create_temp_buffs_memento()
+        for _ in range(10):
+            self.assertFalse(entity.process_tick_on_entity())
+        self.assertEqual(entity.create_temp_buffs_memento(), before)
+
+    def test_same_name_buffs_expire_independently(self):
+        entity = self.create_test_entity()
+        entity.add_temp_buff(self.create_test_buff(turns=3, amount=10))
+        entity.add_temp_buff(self.create_test_buff(turns=1, amount=5))
+        entity.process_tick_on_entity()
+        self.assertEqual(
+            entity.create_temp_buffs_memento().data,
+            [self.create_test_buff(turns=2, amount=10)],
+        )
 
 
 if __name__ == "__main__":

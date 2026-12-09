@@ -424,6 +424,25 @@ class Grid:
     def restore(self, memento):
         if not isinstance(memento, Grid.Memento):
             raise TypeError("Invalid Grid Memento")
+        # Validate saved grid dimensions
+        if (
+            not isinstance(memento.width, int)
+            or isinstance(memento.width, bool)
+            or not isinstance(memento.height, int)
+            or isinstance(memento.height, bool)
+            or not Grid.within_bounds(memento.width, memento.height)
+        ):
+            raise ValueError("Invalid saved grid dimensions")
+        # Validate saved grid structure
+        if (
+            not isinstance(memento.tiles, (tuple, list))
+            or len(memento.tiles) != memento.width
+            or any(
+                not isinstance(column, (tuple, list)) or len(column) != memento.height
+                for column in memento.tiles
+            )
+        ):
+            raise ValueError("Invalid saved grid shape")
 
         # Rebuild the grid from the saved Tile Mementos
         restored_grid = []

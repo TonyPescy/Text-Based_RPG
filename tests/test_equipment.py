@@ -24,6 +24,9 @@ these functions are handled within the CLI prior to calling this function.
 
 # Imports
 import unittest
+from unittest.mock import patch
+from dataclasses import replace
+from copy import deepcopy
 import equipment
 import domain_library as dl
 from game_state import GameState
@@ -78,7 +81,7 @@ class TestEquipment(unittest.TestCase):
     # Params: name - str - Name of the consumable
     # Returns: Consumable - Consumable object
     def get_consumable(self, name):
-        return equipment.create_equipment(name)
+        return equipment.create_equipment(name, 1)
 
     # Use Consumable
     # Adds a consumable to the entity backpack and uses it through GameState
@@ -88,13 +91,16 @@ class TestEquipment(unittest.TestCase):
     # Returns: None
     def use_consumable(self, name, entity, game_state):
         # Create consumable
-        consumable = self.get_consumable(name)
+        consumable = game_state.create_item(name)
 
         # Add consumable to entity backpack
         entity.add_item_to_backpack(consumable)
 
         # Use consumable through game state
-        game_state.use_consumable(entity.get_info().id, name)
+        game_state.use_consumable(entity.get_info().id, consumable.item_id)
+        self.assertIsNone(
+            game_state.get_item_from_backpack(entity.get_info().id, consumable.item_id)
+        )
         # entity.update_stats(game_state)
 
     # Assert Base Warrior Stats
@@ -202,7 +208,7 @@ class TestEquipment(unittest.TestCase):
     # Test Equipment Initialization
     # Checks that an Equipment object is initialized correctly
     def test_item_init(self):
-        item = equipment.Equipment("test", "Weapon", {"Attack": "+10"})
+        item = equipment.Equipment(1, "test", "Weapon", {"Attack": "+10"})
 
         self.assertEqual(item.get_info().name, "test")
         self.assertEqual(item.get_info().slot, "Weapon")
@@ -241,7 +247,7 @@ class TestEquipment(unittest.TestCase):
     # Test Iron Sword Initialization
     # Checks that an IronSword object is initialized correctly
     def test_iron_sword_init(self):
-        item = equipment.IronSword()
+        item = equipment.IronSword(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "IronSword")
@@ -251,7 +257,7 @@ class TestEquipment(unittest.TestCase):
     # Test Cursed Dagger Initialization
     # Checks that a CursedDagger object is initialized correctly
     def test_cursed_dagger_init(self):
-        item = equipment.CursedDagger()
+        item = equipment.CursedDagger(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "CursedDagger")
@@ -261,7 +267,7 @@ class TestEquipment(unittest.TestCase):
     # Test Mage Staff Initialization
     # Checks that a MageStaff object is initialized correctly
     def test_mage_staff_init(self):
-        item = equipment.MageStaff()
+        item = equipment.MageStaff(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "MageStaff")
@@ -271,7 +277,7 @@ class TestEquipment(unittest.TestCase):
     # Test Iron Chestplate Initialization
     # Checks that an IronChestplate object is initialized correctly
     def test_iron_chestplate_init(self):
-        item = equipment.IronChestplate()
+        item = equipment.IronChestplate(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "IronChestplate")
@@ -281,7 +287,7 @@ class TestEquipment(unittest.TestCase):
     # Test Leather Tunic Initialization
     # Checks that a LeatherTunic object is initialized correctly
     def test_leather_tunic_init(self):
-        item = equipment.LeatherTunic()
+        item = equipment.LeatherTunic(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "LeatherTunic")
@@ -291,7 +297,7 @@ class TestEquipment(unittest.TestCase):
     # Test Scout Armor Initialization
     # Checks that a ScoutArmor object is initialized correctly
     def test_scout_armor_init(self):
-        item = equipment.ScoutArmor()
+        item = equipment.ScoutArmor(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "ScoutArmor")
@@ -301,7 +307,7 @@ class TestEquipment(unittest.TestCase):
     # Test Ring of the Sorcerer Initialization
     # Checks that a RingOfTheSorcerer object is initialized correctly
     def test_ring_of_the_sorcerer_init(self):
-        item = equipment.RingOfTheSorcerer()
+        item = equipment.RingOfTheSorcerer(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "RingOfTheSorcerer")
@@ -311,7 +317,7 @@ class TestEquipment(unittest.TestCase):
     # Test Amulet of Vitality Initialization
     # Checks that an AmuletOfVitality object is initialized correctly
     def test_amulet_of_vitality_init(self):
-        item = equipment.AmuletOfVitality()
+        item = equipment.AmuletOfVitality(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "AmuletOfVitality")
@@ -321,7 +327,7 @@ class TestEquipment(unittest.TestCase):
     # Test Ring of Haste Initialization
     # Checks that a RingOfHaste object is initialized correctly
     def test_ring_of_haste_init(self):
-        item = equipment.RingOfHaste()
+        item = equipment.RingOfHaste(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "RingOfHaste")
@@ -333,7 +339,7 @@ class TestEquipment(unittest.TestCase):
     # Test Small Health Potion Initialization
     # Checks that a SmallHealthPotion object is initialized correctly
     def test_small_health_potion_init(self):
-        item = equipment.SmallHealthPotion()
+        item = equipment.SmallHealthPotion(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "SmallHealthPotion")
@@ -350,7 +356,7 @@ class TestEquipment(unittest.TestCase):
     # Test Greater Health Potion Initialization
     # Checks that a GreaterHealthPotion object is initialized correctly
     def test_greater_health_potion_init(self):
-        item = equipment.GreaterHealthPotion()
+        item = equipment.GreaterHealthPotion(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "GreaterHealthPotion")
@@ -363,7 +369,7 @@ class TestEquipment(unittest.TestCase):
     # Test Superior Health Potion Initialization
     # Checks that a SuperiorHealthPotion object is initialized correctly
     def test_superior_health_potion_init(self):
-        item = equipment.SuperiorHealthPotion()
+        item = equipment.SuperiorHealthPotion(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "SuperiorHealthPotion")
@@ -376,7 +382,7 @@ class TestEquipment(unittest.TestCase):
     # Test Mana Potion Initialization
     # Checks that a ManaPotion object is initialized correctly
     def test_mana_potion_init(self):
-        item = equipment.ManaPotion()
+        item = equipment.ManaPotion(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "ManaPotion")
@@ -389,7 +395,7 @@ class TestEquipment(unittest.TestCase):
     # Test Turtle Master Potion Initialization
     # Checks that a TurtleMasterPotion object is initialized correctly
     def test_turtle_master_potion_init(self):
-        item = equipment.TurtleMasterPotion()
+        item = equipment.TurtleMasterPotion(1)
         item_info = item.get_info()
 
         self.assertEqual(item_info.name, "TurtleMasterPotion")
@@ -545,7 +551,7 @@ class TestEquipment(unittest.TestCase):
         self.use_consumable("turtlemasterpotion", warrior, game_state)
         self.use_consumable("turtlemasterpotion", warrior, game_state)
         warrior_info = warrior.get_info()
-        self.assertEqual(len(warrior_info.temp_buffs), 4)
+        self.assertEqual(len(warrior_info.temp_buffs), 2)
 
         self.assert_temp_buff(
             warrior,
@@ -595,8 +601,8 @@ class TestEquipment(unittest.TestCase):
 
         self.use_consumable("turtlemasterpotion", warrior, game_state)
         warrior_info = warrior.get_info()
-        # existing buffs = 1, turtle bufff = 2
-        self.assertEqual(len(warrior_info.temp_buffs), 3)
+        # One existing buff and one potion buff
+        self.assertEqual(len(warrior_info.temp_buffs), 2)
 
         self.assert_temp_buff(
             warrior,
@@ -620,7 +626,7 @@ class TestEquipment(unittest.TestCase):
 
     # Memento Test Helpers
     def create_item(self, name="ironsword"):
-        item = equipment.create_equipment(name)
+        item = equipment.create_equipment(name, 1)
         self.assertIsNotNone(item)
         return item
 
@@ -630,6 +636,7 @@ class TestEquipment(unittest.TestCase):
         item = self.create_item(name)
         original = item.create_memento()
         return equipment.EquipmentMemento(
+            item_id=original.item_id,
             name=original.name,
             slot=original.slot,
             rarity=rarity,
@@ -648,7 +655,7 @@ class TestEquipment(unittest.TestCase):
         base = original.equipment_memento
         return equipment.ConsumableMemento(
             equipment_memento=equipment.EquipmentMemento(
-                base.name, base.slot, rarity, base.rolled_effects
+                base.item_id, base.name, base.slot, rarity, base.rolled_effects
             ),
             instant_effects=(
                 original.instant_effects
@@ -722,7 +729,8 @@ class TestEquipment(unittest.TestCase):
         item.restore(
             self.create_equipment_memento("curseddagger", rolled_effects={"Attack": 4})
         )
-        self.assertEqual(dict(item.get_info().effects), before)
+        self.assertEqual(item.base_effects, before)
+        self.assertEqual(item.effects, {"Attack": "+22", "Defence": "-5"})
 
     def test_equipment_memento_invalid_type(self):
         item = self.create_item()
@@ -841,7 +849,7 @@ class TestEquipment(unittest.TestCase):
         base = original.equipment_memento
         modified = equipment.ConsumableMemento(
             equipment_memento=equipment.EquipmentMemento(
-                base.name, base.slot, "Rare", (("Mana", 4),)
+                base.item_id, base.name, base.slot, "Rare", (("Mana", 4),)
             ),
             instant_effects=original.instant_effects,
             over_time_effects=original.over_time_effects,
@@ -858,6 +866,246 @@ class TestEquipment(unittest.TestCase):
         restored = self.create_item("turtlemasterpotion")
         restored.restore(item.create_memento())
         self.assertEqual(restored.create_memento(), custom)
+
+
+class TestEquipmentEdgeCases(unittest.TestCase):
+    RARITIES = {
+        "Common": (0, 0, 0),
+        "Uncommon": (0, 1, 5),
+        "Rare": (0, 4, 10),
+        "Epic": (1, 4, 10),
+        "Ancient": (1, 10, 15),
+        "Unique": (2, 9, 13),
+        "Legendary": (3, 9, 13),
+        "Exotic": (4, 14, 20),
+    }
+
+    def effects(self, flat=None, percent=None):
+        return {"Flat_modifiers": flat or {}, "Percent_modifiers": percent or {}}
+
+    def assert_round_trip(self, item):
+        snapshot = item.create_memento()
+        with patch(
+            "equipment.rand.randint", side_effect=AssertionError("Unexpected reroll")
+        ), patch(
+            "equipment.rand.sample", side_effect=AssertionError("Unexpected sampling")
+        ):
+            restored = equipment.restore_equipment_from_memento(snapshot)
+        self.assertIsNot(restored, item)
+        self.assertIs(type(restored), type(item))
+        self.assertEqual(restored.get_info(), item.get_info())
+        self.assertEqual(restored.create_memento(), snapshot)
+
+    def test_rarity_configuration(self):
+        self.assertEqual(
+            equipment.RARITY_CONFIG,
+            {
+                name: dict(additional_effects=n, min_bonus=lo, max_bonus=hi)
+                for name, (n, lo, hi) in self.RARITIES.items()
+            },
+        )
+
+    def test_all_items_all_rarities_round_trip(self):
+        for i, name in enumerate(equipment.get_equipment_names(), 1):
+            for rarity in self.RARITIES:
+                with self.subTest(name=name, rarity=rarity):
+                    item = equipment.create_equipment(name.upper(), i, rarity.upper())
+                    self.assertEqual(item.item_id, 0 if name.startswith("none_") else i)
+                    self.assertEqual(
+                        item.rarity, "Common" if name.startswith("none_") else rarity
+                    )
+                    self.assert_round_trip(item)
+
+    def test_roll_boundaries_all_rarities(self):
+        base = {"Attack": "+12", "Defence": "-5", "Speed": "+10%"}
+        for rarity, (n, lo, hi) in self.RARITIES.items():
+            for bound in (lo, hi):
+                with self.subTest(rarity=rarity, bound=bound), patch(
+                    "equipment.rand.randint", return_value=bound
+                ):
+                    rolled = equipment.roll_equipment_effects(base, rarity)
+                    if rarity == "Common":
+                        self.assertEqual(rolled, {})
+                        continue
+                    self.assertEqual(len(rolled), 2 + min(n, 3))
+                    self.assertNotIn("Defence", rolled)
+                    self.assertEqual(rolled["Attack"], bound)
+                    self.assertEqual(rolled["Speed"], bound)
+                    self.assertTrue(set(rolled) <= set(equipment.ROLLABLE_STATS))
+                    self.assertTrue(all(v == bound for v in rolled.values()))
+
+    def test_roll_no_available_stats(self):
+        base = dict.fromkeys(equipment.ROLLABLE_STATS, "-1")
+        self.assertEqual(equipment.roll_equipment_effects(base, "Exotic"), {})
+
+    def test_roll_empty_base(self):
+        for rarity, (n, lo, hi) in self.RARITIES.items():
+            with self.subTest(rarity=rarity):
+                rolls = equipment.roll_equipment_effects({}, rarity)
+                self.assertEqual(len(rolls), n)
+                self.assertTrue(all(lo <= v <= hi for v in rolls.values()))
+
+    def test_combining_effects(self):
+        base = {"Attack": "+12", "Speed": "+10%", "Defence": "-5"}
+        rolled = {"Attack": 4, "Speed": 5, "Health": 9}
+        before = deepcopy(base), deepcopy(rolled)
+        self.assertEqual(
+            equipment.calculate_equipment_effects(base, rolled),
+            {"Attack": "+16", "Speed": "+15%", "Defence": "-5", "Health": "+9"},
+        )
+        self.assertEqual((base, rolled), before)
+        self.assertEqual(equipment.calculate_equipment_effects({}, {}), {})
+
+    def test_consumable_scaling_boundaries(self):
+        effects = self.effects(
+            {"Health": "20", "Speed": "-3", "Mana": "0"}, {"Defence": "10"}
+        )
+        before = deepcopy(effects)
+        for rarity, (_, lo, hi) in self.RARITIES.items():
+            for bound in (lo, hi):
+                with self.subTest(rarity=rarity, bound=bound), patch(
+                    "equipment.rand.randint", return_value=bound
+                ):
+                    result = equipment.scale_consumable_effects(effects, rarity)
+                    self.assertEqual(
+                        result,
+                        self.effects(
+                            {"Health": str(20 + bound), "Speed": "-3", "Mana": "0"},
+                            {"Defence": str(10 + bound)},
+                        ),
+                    )
+                    self.assertEqual(effects, before)
+                    self.assertIsNot(
+                        result["Flat_modifiers"], effects["Flat_modifiers"]
+                    )
+
+    def test_explicit_empty_rolls_do_not_reroll(self):
+        with patch(
+            "equipment.rand.randint", side_effect=AssertionError("Unexpected reroll")
+        ):
+            item = equipment.create_equipment(
+                "ironsword", 99, "Exotic", rolled_effects={}
+            )
+            self.assertEqual(item.effects, {"Attack": "+12"})
+            potion = equipment.create_equipment(
+                "turtlemasterpotion",
+                100,
+                "Exotic",
+                instant_effects=self.effects(),
+                over_time_effects=self.effects(),
+            )
+            self.assertEqual(potion.get_info().duration, 5)
+            self.assertEqual(
+                dict(potion.get_info().instant_effects),
+                {"Flat_modifiers": (), "Percent_modifiers": ()},
+            )
+
+    def test_invalid_rarities(self):
+        for rarity in ("", "Mythic", " Rare ", "0"):
+            with self.subTest(rarity=rarity):
+                for fn in (
+                    lambda: equipment.create_equipment("ironsword", 1, rarity),
+                    lambda: equipment.roll_equipment_effects({}, rarity),
+                    lambda: equipment.scale_consumable_effects({}, rarity),
+                ):
+                    with self.assertRaises(ValueError):
+                        fn()
+
+    def test_invalid_names(self):
+        for name in ("", "unknown", " ironsword ", "None"):
+            with self.subTest(name=name):
+                self.assertIsNone(equipment.create_equipment(name, 1))
+
+    def test_invalid_mementos(self):
+        for value in (None, {}, 1, "IronSword"):
+            with self.subTest(value=value), self.assertRaises(TypeError):
+                equipment.restore_equipment_from_memento(value)
+        snapshot = equipment.NoneWeapon().create_memento()
+        with self.assertRaisesRegex(ValueError, "Invalid empty equipment slot"):
+            equipment.restore_equipment_from_memento(replace(snapshot, slot="Unknown"))
+        with self.assertRaisesRegex(ValueError, "Equipment could not be restored"):
+            equipment.restore_equipment_from_memento(replace(snapshot, name="Unknown"))
+        with self.assertRaises(TypeError):
+            equipment.ManaPotion(1).restore(snapshot)
+
+    def test_equipment_defensive_copies(self):
+        base, rolls = {"Attack": "+10"}, {"Attack": 5}
+        item = equipment.Equipment(1, "Test", "Weapon", base, "Rare", rolls)
+        base.clear()
+        rolls.clear()
+        for copy in (item.base_effects, item.rolled_effects, item.effects):
+            copy.clear()
+        self.assertEqual(item.effects, {"Attack": "+15"})
+        self.assertEqual(item.base_effects, {"Attack": "+10"})
+        self.assertEqual(item.rolled_effects, {"Attack": 5})
+
+    def test_consumable_defensive_copies(self):
+        effects = self.effects({"Health": "20"})
+        item = equipment.Consumable(1, "Test", effects, effects, 2)
+        before = item.create_memento()
+        effects["Flat_modifiers"].clear()
+        self.assertEqual(item.create_memento(), before)
+
+    def test_custom_duration_round_trip(self):
+        item = equipment.TurtleMasterPotion(12)
+        item.restore(replace(item.create_memento(), duration=9))
+        self.assert_round_trip(item)
+
+    def make_player(self, kind="warrior"):
+        state = GameState()
+        state.create_grid(5, 5)
+        state.spawn_entity(0, 0, kind)
+        return state, state.get_entity_from_list(1)
+
+    def test_same_name_consumables_consumed_by_id(self):
+        state, player = self.make_player()
+        a = state.create_item("smallhealthpotion")
+        b = state.create_item("smallhealthpotion")
+        self.assertNotEqual(a.item_id, b.item_id)
+        for item in (a, b):
+            player.add_item_to_backpack(item)
+        self.assertIs(state.use_consumable(1, b.item_id), b)
+        self.assertIs(state.get_item_from_backpack(1, a.item_id), a)
+        self.assertIsNone(state.get_item_from_backpack(1, b.item_id))
+        with self.assertRaises(ValueError):
+            state.use_consumable(1, b.item_id)
+
+    def test_mana_potion_on_warrior(self):
+        state, player = self.make_player()
+        before = player.get_info().health
+        item = state.create_item("manapotion")
+        player.add_item_to_backpack(item)
+        state.use_consumable(1, item.item_id)
+        self.assertEqual(player.get_info().health, before)
+        self.assertIsNone(state.get_item_from_backpack(1, item.item_id))
+
+    def test_custom_instant_effect_bounds(self):
+        for kind, stat in [("warrior", "Health"), ("mage", "Mana")]:
+            for amount, expected in [
+                ("-1000", 0),
+                ("1000", 120 if kind == "warrior" else 100),
+            ]:
+                with self.subTest(kind=kind, amount=amount):
+                    state, player = self.make_player(kind)
+                    item = equipment.Consumable(1, "Test", self.effects({stat: amount}))
+                    equipment.Consumable.use_consumable(item, player, state)
+                    self.assertEqual(getattr(player.get_info(), stat.lower()), expected)
+
+    def test_buff_expiration(self):
+        state, player = self.make_player()
+        item = state.create_item("turtlemasterpotion")
+        player.add_item_to_backpack(item)
+        before = player.get_info()
+        state.use_consumable(1, item.item_id)
+        self.assertEqual(player.get_info().speed, before.speed - 3)
+        for remaining in range(4, 0, -1):
+            state.process_tick_for_all_entities()
+            self.assertEqual(dict(player.get_info().temp_buffs[0])["Turns"], remaining)
+        state.process_tick_for_all_entities()
+        self.assertEqual(player.get_info().temp_buffs, ())
+        self.assertEqual(player.get_info().speed, before.speed)
+        self.assertEqual(player.get_info().defence, before.defence)
+        self.assertEqual(player.get_info().max_health, before.max_health)
 
 
 # Run Unit Tests

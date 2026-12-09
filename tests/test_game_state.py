@@ -27,7 +27,7 @@ these functions are handled within the CLI prior to calling this function.
 import contextlib
 import io
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, call
 import domain_library as dl
 import equipment
 import entity as ent
@@ -44,14 +44,6 @@ class TestGameState(unittest.TestCase):
     # Params: None
     # Returns: None
     def setUp(self):
-        # Reset shared inventory to prevent modifiers from carrying over.
-        dl.BASE_INVENTORY = [
-            equipment.create_equipment("none_wep"),
-            equipment.create_equipment("none_armor"),
-            equipment.create_equipment("none_acc"),
-        ]
-
-        # Create a new game state.
         self.game_state = GameState()
 
     # Create Test Grid
@@ -294,7 +286,7 @@ class TestGameState(unittest.TestCase):
 
         self.assertEqual(entity_info.id, 1)
         self.assertEqual(entity_info.e_type, "warrior")
-        self.assertEqual(entity_info.position, [2, 3])
+        self.assertEqual(entity_info.position, (2, 3))
         self.assertTrue(self.game_state.entities_exists())
         self.assertTrue(self.game_state.is_grid_tile_occupied(2, 3))
 
@@ -428,7 +420,9 @@ class TestGameState(unittest.TestCase):
     def test_add_item_to_tile(self):
         self.create_test_grid()
 
-        self.game_state.add_item_to_tile(1, 1, "smallhealthpotion")
+        self.game_state.add_item_to_tile(
+            1, 1, self.game_state.create_item("smallhealthpotion")
+        )
 
         tile_info = self.game_state.get_game_tile_info(1, 1)
         self.assertIn("smallhealthpotion", tile_info.item_list[0].name.lower())
@@ -439,9 +433,9 @@ class TestGameState(unittest.TestCase):
     # Returns: None
     def test_remove_item_from_tile(self):
         self.create_test_grid()
-        self.game_state.add_item_to_tile(1, 1, "ironsword")
+        self.game_state.add_item_to_tile(1, 1, self.game_state.create_item("ironsword"))
 
-        removed_item = self.game_state.remove_item_from_tile(1, 1, "ironsword")
+        removed_item = self.game_state.remove_item_from_tile(1, 1, 1)
 
         self.assertEqual(removed_item.name.lower(), "ironsword")
         self.assertNotIn(
@@ -462,7 +456,9 @@ class TestGameState(unittest.TestCase):
         self.create_test_grid()
         self.create_spawned_entity()
 
-        self.game_state.add_item_to_backpack_based_on_info(1, "ironsword")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("ironsword")
+        )
 
         self.assertIn("IronSword", self.get_backpack_names(1))
 
@@ -473,9 +469,11 @@ class TestGameState(unittest.TestCase):
     def test_remove_item_from_backpack_based_on_info(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.add_item_to_backpack_based_on_info(1, "ironsword")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("ironsword")
+        )
 
-        self.game_state.remove_item_from_backpack_based_on_info(1, "IronSword")
+        self.game_state.remove_item_from_backpack(1, 1)
 
         self.assertNotIn("IronSword", self.get_backpack_names(1))
 
@@ -486,9 +484,11 @@ class TestGameState(unittest.TestCase):
     def test_update_inventory_based_on_info(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.add_item_to_backpack_based_on_info(1, "ironsword")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("ironsword")
+        )
 
-        self.game_state.update_inventory_based_on_info(1)
+        self.game_state.update_entity(1)
 
         self.assertIn("IronSword", self.get_backpack_names(1))
 
@@ -501,7 +501,9 @@ class TestGameState(unittest.TestCase):
         self.create_spawned_entity()
         attack_before = self.game_state.get_entity_info_from_list(1).attack
 
-        self.game_state.equip_item_based_on_info(1, "ironsword", "Weapon")
+        self.game_state.equip_item(
+            1, self.game_state.create_item("ironsword"), "Weapon"
+        )
         self.game_state.update_entity(1)
         attack_after = self.game_state.get_entity_info_from_list(1).attack
         self.assertGreater(attack_after, attack_before)
@@ -513,10 +515,12 @@ class TestGameState(unittest.TestCase):
     def test_use_consumable(self):
         self.create_test_grid()
         self.create_spawned_entity("warrior")
-        self.game_state.add_item_to_backpack_based_on_info(1, "smallhealthpotion")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("smallhealthpotion")
+        )
         self.game_state.update_single_entity_stat(1, "Health", 50)
 
-        self.game_state.use_consumable(1, "SmallHealthPotion")
+        self.game_state.use_consumable(1, 1)
 
         entity_info = self.game_state.get_entity_info_from_list(1)
         self.assertGreater(entity_info.health, 50)
@@ -535,7 +539,7 @@ class TestGameState(unittest.TestCase):
         self.game_state.move_entity(1, 2, 2)
 
         entity_info = self.game_state.get_entity_info_from_list(1)
-        self.assertEqual(entity_info.position, [2, 2])
+        self.assertEqual(entity_info.position, (2, 2))
         self.assertFalse(self.game_state.is_grid_tile_occupied(0, 0))
         self.assertTrue(self.game_state.is_grid_tile_occupied(2, 2))
 
@@ -646,10 +650,10 @@ class TestGameState(unittest.TestCase):
         self.assertEqual(memento.entity_ids_issued, 2)
         self.assertTrue(memento.map_created)
         self.assertEqual(memento.turn_number, 1)
-        self.assertTrue(memento.is_saved)
+        self.assertFalse(memento.is_saved)
 
-        # Check that creating a Memento marks the game state as saved.
-        self.assertTrue(self.game_state.get_game_state_info()[2])
+        # Creating a Memento does not mark the game saved.
+        self.assertFalse(self.game_state.get_game_state_info()[2])
 
     # Checks that creating a Memento works when no grid or entities exist.
     def test_create_memento_empty_game_state(self):
@@ -746,6 +750,7 @@ class TestGameState(unittest.TestCase):
             grid_memento=None,
             entity_mementos=(),
             entity_ids_issued=1,
+            item_ids_issued=0,
             map_created=False,
             turn_number=1,
             is_saved=True,
@@ -840,7 +845,7 @@ class TestGameState(unittest.TestCase):
 
         restored_memento = self.game_state.create_memento(command_manager)
 
-        self.assertTrue(restored_memento.is_saved)
+        self.assertFalse(restored_memento.is_saved)
 
     # Checks that game state information is returned correctly.
     def test_get_game_state_info(self):
@@ -1755,7 +1760,10 @@ class TestGameState(unittest.TestCase):
 
         entity = self.game_state.get_entity_from_list(entity_id)
 
-        mock_initialize.assert_called_once_with(entity, self.game_state)
+        self.assertEqual(
+            mock_initialize.call_args_list,
+            [call(entity, None), call(entity, self.game_state)],
+        )
 
     # Test Spawn Entity - Updates Entity
     # Checks that entity stats are updated after spawning
@@ -1791,7 +1799,7 @@ class TestGameState(unittest.TestCase):
         ), patch.object(self.game_state, "update_entity", side_effect=track_update):
             self.game_state.spawn_entity(2, 2, "goblin")
 
-        self.assertEqual(call_order, ["initialize", "update"])
+        self.assertEqual(call_order, ["initialize", "initialize", "update"])
 
     # Test Spawn Entity - Returns Correct ID
     # Checks that each successful spawn returns its assigned ID
@@ -1851,7 +1859,7 @@ class TestGameState(unittest.TestCase):
 
         self.assertIsNotNone(entity)
         self.assertEqual(entity.get_entity_state_name(), "Defending")
-        self.assertEqual(entity.get_info().position, [2, 2])
+        self.assertEqual(entity.get_info().position, (2, 2))
 
     # Test Spawn Entity - Marks Game As Unsaved
     # Checks that spawning changes the saved-state flag
@@ -1878,7 +1886,7 @@ class TestGameState(unittest.TestCase):
 
         entity_info = self.game_state.get_entity_info_from_list(entity_id)
 
-        self.assertEqual(entity_info.position, [2, 3])
+        self.assertEqual(entity_info.position, (2, 3))
         self.assertTrue(self.game_state.is_grid_tile_occupied(2, 3))
 
     # Test Spawn Entity - Failed Spawn Preserves Saved Status
@@ -2010,7 +2018,10 @@ class TestGameState(unittest.TestCase):
             entity_id = self.game_state.spawn_entity(2, 2, "ogre")
 
         entity = self.game_state.get_entity_from_list(entity_id)
-        mock_initialize.assert_called_once_with(entity, self.game_state)
+        self.assertEqual(
+            mock_initialize.call_args_list,
+            [call(entity, None), call(entity, self.game_state)],
+        )
 
     # Test Process AI - Ogre
     # Checks that an active Ogre receives an AI update
@@ -2068,7 +2079,9 @@ class TestGameState(unittest.TestCase):
     def test_create_memento_preserves_equipped_item_details(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.equip_item_based_on_info(1, "ironsword", "Weapon")
+        self.game_state.equip_item(
+            1, self.game_state.create_item("ironsword"), "Weapon"
+        )
         manager = CommandManager()
 
         original = self.game_state.get_entity_from_list(1).create_memento()
@@ -2085,7 +2098,9 @@ class TestGameState(unittest.TestCase):
     def test_create_memento_preserves_backpack_equipment(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.add_item_to_backpack_based_on_info(1, "ironsword")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("ironsword")
+        )
 
         snapshot = self.game_state.create_memento(CommandManager())
         item = snapshot.entity_mementos[0].backpack.items[0]
@@ -2097,7 +2112,9 @@ class TestGameState(unittest.TestCase):
     def test_create_memento_preserves_backpack_consumable(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.add_item_to_backpack_based_on_info(1, "smallhealthpotion")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("smallhealthpotion")
+        )
 
         snapshot = self.game_state.create_memento(CommandManager())
         item = snapshot.entity_mementos[0].backpack.items[0]
@@ -2110,7 +2127,9 @@ class TestGameState(unittest.TestCase):
     def test_restore_preserves_equipped_item_memento(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.equip_item_based_on_info(1, "ironsword", "Weapon")
+        self.game_state.equip_item(
+            1, self.game_state.create_item("ironsword"), "Weapon"
+        )
         manager = CommandManager()
         saved = self.game_state.create_memento(manager)
         original_item = saved.entity_mementos[0].inventory.data[0]
@@ -2124,7 +2143,9 @@ class TestGameState(unittest.TestCase):
     def test_restore_preserves_backpack_equipment_memento(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.add_item_to_backpack_based_on_info(1, "ironsword")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("ironsword")
+        )
         manager = CommandManager()
         saved = self.game_state.create_memento(manager)
         original_item = saved.entity_mementos[0].backpack.items[0]
@@ -2137,7 +2158,9 @@ class TestGameState(unittest.TestCase):
     def test_restore_preserves_backpack_consumable_memento(self):
         self.create_test_grid()
         self.create_spawned_entity()
-        self.game_state.add_item_to_backpack_based_on_info(1, "smallhealthpotion")
+        self.game_state.add_item_to_backpack(
+            1, self.game_state.create_item("smallhealthpotion")
+        )
         manager = CommandManager()
         saved = self.game_state.create_memento(manager)
         original_item = saved.entity_mementos[0].backpack.items[0]
@@ -2184,22 +2207,13 @@ class TestGameState(unittest.TestCase):
 
     def test_new_game_resets_previous_run(self):
         self.game_state.create_new_game(5, 5)
-        # Add an enemy to the previous run
-        self.game_state.spawn_entity(1, 1, "goblin")
+        old = self.game_state.get_entity_from_list(1)
         self.game_state.advance_turn()
-        # Start a completely new run
         self.game_state.create_new_game(7, 6)
-        # Verify the new run starts with only the player
-        self.assertTrue(self.game_state.entities_exists())
-        self.assertEqual(self.game_state.get_game_state_info()[:2], (1, 1))
+        self.assertEqual(self.game_state.get_game_state_info()[0], 1)
         self.assertEqual(self.game_state.get_current_floor_info().floor_number, 1)
-        # Verify player ID and type were reset
-        player = self.game_state.get_entity_info_from_list(1)
-        self.assertEqual(player.e_type.lower(), "warrior")
-        self.assertIsNone(self.game_state.get_entity_from_list(2))
-        # Verify the player occupies the new entrance
-        entrance = self.game_state.get_current_floor_info().entrance
-        self.assertEqual(player.position, list(entrance))
+        self.assertIsNot(self.game_state.get_entity_from_list(1), old)
+        self.assert_player_at_entrance()
 
     def test_get_current_floor_without_run(self):
         self.assertIsNone(self.game_state.get_current_floor())
@@ -2212,59 +2226,83 @@ class TestGameState(unittest.TestCase):
         self.assertIsNone(self.game_state.get_current_floor_info())
         self.assertFalse(self.game_state.game_state_is_active())
 
+    def assert_player_at_entrance(self):
+        info = self.game_state.get_current_floor_info()
+        player = self.game_state.get_player_info()
+        self.assertEqual(player.position, info.entrance)
+        self.assertEqual(self.game_state.get_entity_id_from_tile(*info.entrance), 1)
+        self.assertEqual(
+            [
+                e.id
+                for e in self.game_state.get_all_entities_info()
+                if e.e_type.lower() in ("warrior", "mage")
+            ],
+            [1],
+        )
+
+    def go_to_exit(self):
+        self.game_state.move_entity(1, *self.game_state.get_current_floor_info().exit)
+
+    def advance(self, *args):
+        self.go_to_exit()
+        return self.game_state.advance_floor(*args)
+
     def test_advance_floor_preserves_single_warrior(self):
-        self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
+        self.game_state.create_new_game(10, 10)
         player = self.game_state.get_entity_from_list(1)
-        self.game_state.spawn_entity(1, 1, "goblin")
-        old_floor = self.game_state.get_current_floor()
-        next_floor = self.game_state.advance_floor(6, 7, entrance=(2, 3))
-        self.assertIs(next_floor, self.game_state.get_current_floor())
-        self.assertIsNot(next_floor, old_floor)
-        self.assertEqual(next_floor.get_info().floor_number, 2)
-        self.assertEqual(next_floor.get_info().entrance, (2, 3))
+        old = self.game_state.get_current_floor()
+        enemies = [
+            self.game_state.get_entity_from_list(e.id)
+            for e in self.game_state.get_all_entities_info()
+            if e.id != 1
+        ]
+        new = self.advance(6, 7)
+        self.assertIsNot(old, new)
+        self.assertEqual(new.get_info().floor_number, 2)
         self.assertIs(self.game_state.get_entity_from_list(1), player)
-        self.assertIsNone(self.game_state.get_entity_from_list(2))
-        self.assertEqual(self.game_state.get_entity_info_from_list(1).position, [2, 3])
-        self.assertEqual(self.game_state.get_entity_id_from_tile(2, 3), 1)
-        self.assertEqual(self.game_state.get_game_state_info()[1], 1)
-        self.assertFalse(self.game_state.get_game_state_info()[2])
+        for enemy in enemies:
+            self.assertIsNone(self.game_state.get_entity_from_list(enemy.get_info().id))
+        self.assert_player_at_entrance()
 
     def test_advance_floor_preserves_mage_and_inventory(self):
-        self.game_state.create_new_game(5, 5, "mage")
+        self.game_state.create_new_game(10, 10, "mage")
         player = self.game_state.get_entity_from_list(1)
-        self.game_state.add_item_to_backpack_based_on_info(1, "ironsword")
-        next_floor = self.game_state.advance_floor()
-        entrance = next_floor.get_info().entrance
+        item = self.game_state.create_item("ironsword")
+        self.game_state.add_item_to_backpack(1, item)
+        self.advance()
         self.assertIs(self.game_state.get_entity_from_list(1), player)
-        self.assertEqual(
-            self.game_state.get_entity_info_from_list(1).e_type.lower(), "mage"
-        )
-        self.assertIn("IronSword", self.get_backpack_names(1))
-        self.assertEqual(
-            self.game_state.get_entity_info_from_list(1).position, list(entrance)
-        )
+        self.assertIs(self.game_state.get_item_from_backpack(1, item.item_id), item)
+        self.assert_player_at_entrance()
 
     def test_advance_floor_discards_old_loot(self):
-        self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
-        self.game_state.spawn_loot(2, 2, "ironsword")
-        self.game_state.advance_floor()
-        self.assertEqual(self.game_state.get_game_tile_info(2, 2).item_list, ())
+        self.game_state.create_new_game(10, 10)
+        item = self.game_state.create_item("ironsword")
+        self.game_state.add_item_to_tile(
+            *self.game_state.get_current_floor_info().entrance, item
+        )
+        self.advance()
+        w, h = self.game_state.get_grid_dimensions()
+        self.assertNotIn(
+            item.item_id,
+            [
+                i.item_id
+                for x in range(w)
+                for y in range(h)
+                for i in self.game_state.get_game_tile_info(x, y).item_list
+            ],
+        )
 
     def test_advance_floor_reuses_dimensions(self):
         self.game_state.create_new_game(6, 7)
-        self.game_state.spawn_entity(0, 0, "warrior")
-        floor = self.game_state.advance_floor()
-        self.assertEqual((floor.get_info().width, floor.get_info().height), (6, 7))
+        self.advance()
+        self.assertEqual(self.game_state.get_grid_dimensions(), (6, 7))
 
     def test_advance_floor_multiple_times(self):
-        self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
-        self.game_state.advance_floor()
-        self.game_state.advance_floor()
-        self.assertEqual(self.game_state.get_current_floor_info().floor_number, 3)
-        self.assertEqual(self.game_state.get_game_state_info()[1], 1)
+        self.game_state.create_new_game(10, 10)
+        for n in range(2, 7):
+            self.advance()
+            self.assertEqual(self.game_state.get_current_floor_info().floor_number, n)
+            self.assert_player_at_entrance()
 
     def test_advance_floor_without_active_floor(self):
         with self.assertRaises(ValueError):
@@ -2272,80 +2310,62 @@ class TestGameState(unittest.TestCase):
 
     def test_advance_floor_without_player(self):
         self.game_state.create_new_game(5, 5)
-        original_floor = self.game_state.get_current_floor()
-        # Simulate a missing player
+        old = self.game_state.get_current_floor()
         self.game_state._GameState__entity_list = []
         with self.assertRaises(ValueError):
             self.game_state.advance_floor()
-        self.assertIs(self.game_state.get_current_floor(), original_floor)
+        self.assertIs(self.game_state.get_current_floor(), old)
 
-    def test_advance_floor_invalid_entrance(self):
+    def test_advance_floor_requires_exit(self):
         self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
-        original_floor = self.game_state.get_current_floor()
-        with self.assertRaises(ValueError):
-            self.game_state.advance_floor(entrance=(9, 9))
-        self.assertIs(self.game_state.get_current_floor(), original_floor)
+        before = self.game_state.create_memento(CommandManager())
+        with self.assertRaisesRegex(ValueError, "Player is not standing on the exit!"):
+            self.game_state.advance_floor()
+        self.assertEqual(self.game_state.create_memento(CommandManager()), before)
 
     def test_floor_memento_preserves_metadata_and_grid(self):
         self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
-        self.game_state.advance_floor(entrance=(2, 2))
-        self.game_state.set_game_grid_tile(4, 4, "wall")
-        manager = CommandManager()
-        snapshot = self.game_state.create_memento(manager)
-        self.assertIsNotNone(snapshot.floor_memento)
+        self.advance()
+        snapshot = self.game_state.create_memento(CommandManager())
         self.assertEqual(snapshot.floor_memento.floor_number, 2)
-        self.assertEqual(snapshot.floor_memento.entrance, (2, 2))
+        self.assertEqual(
+            snapshot.floor_memento.entrance,
+            self.game_state.get_current_floor_info().entrance,
+        )
         self.assertEqual(snapshot.floor_memento.grid_memento, snapshot.grid_memento)
 
     def test_restore_floor_memento(self):
         self.game_state.create_new_game(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
-        self.game_state.advance_floor(entrance=(2, 2))
-        self.game_state.set_game_grid_tile(4, 4, "wall")
+        self.advance()
         manager = CommandManager()
         snapshot = self.game_state.create_memento(manager)
-        self.game_state.advance_floor(entrance=(1, 1))
+        self.advance()
         self.game_state.restore(snapshot, manager, GameStateManager())
         self.assertEqual(self.game_state.get_current_floor_info().floor_number, 2)
-        self.assertEqual(self.game_state.get_current_floor_info().entrance, (2, 2))
-        self.assertFalse(self.game_state.is_tile_passable(4, 4))
-        self.assertEqual(self.game_state.get_entity_info_from_list(1).position, [2, 2])
+        self.assert_player_at_entrance()
         self.assertIs(
             self.game_state._GameState__grid,
             self.game_state.get_current_floor().get_grid(),
         )
-        self.assertFalse(self.game_state.get_game_state_info()[2])
 
-    def test_legacy_grid_restore_creates_first_floor(self):
-        self.create_test_grid(5, 5)
-        self.game_state.spawn_entity(0, 0, "warrior")
+    def test_standalone_grid_restore_remains_standalone(self):
+        self.create_test_grid()
+        self.create_spawned_entity()
         manager = CommandManager()
         snapshot = self.game_state.create_memento(manager)
-        self.assertIsNone(snapshot.floor_memento)
         self.game_state.restore(snapshot, manager, GameStateManager())
-        self.assertEqual(self.game_state.get_current_floor_info().floor_number, 1)
-        self.assertIs(
-            self.game_state._GameState__grid,
-            self.game_state.get_current_floor().get_grid(),
-        )
+        self.assertIsNone(self.game_state.get_current_floor())
+        self.assertEqual(self.game_state.get_grid_dimensions(), (5, 5))
 
     def test_default_warrior_spawns_at_entrance(self):
         self.game_state.create_new_game(15, 15)
-        info = self.game_state.get_current_floor_info()
-        player = self.game_state.get_entity_info_from_list(1)
-        self.assertIsNotNone(player)
-        self.assertEqual(player.position, list(info.entrance))
-        self.assertTrue(self.game_state.is_grid_tile_occupied(*info.entrance))
-        self.assertIsNone(self.game_state.get_entity_from_list(2))
+        self.assert_player_at_entrance()
+        self.assertEqual(self.game_state.get_player_info().e_type.lower(), "warrior")
 
     def test_mage_spawns_at_entrance(self):
         self.game_state.create_new_game(15, 15, "mage")
-        info = self.game_state.get_current_floor_info()
-        player = self.game_state.get_entity_info_from_list(1)
-        self.assertIsNotNone(player)
-        self.assertEqual(player.position, list(info.entrance))
+        self.assert_player_at_entrance()
+        self.assertEqual(self.game_state.get_player_info().e_type.lower(), "mage")
 
     def test_invalid_player_type_rejected(self):
         with self.assertRaises(ValueError):
@@ -2355,18 +2375,157 @@ class TestGameState(unittest.TestCase):
     def test_advance_preserves_player(self):
         self.game_state.create_new_game(15, 15, "mage")
         original = self.game_state.get_entity_from_list(1)
-        self.game_state.advance_floor()
-        info = self.game_state.get_current_floor_info()
-        self.assertEqual(info.floor_number, 2)
+        self.advance()
         self.assertIs(self.game_state.get_entity_from_list(1), original)
-        self.assertEqual(original.get_info().position, list(info.entrance))
-        self.assertIsNone(self.game_state.get_entity_from_list(2))
+        self.assert_player_at_entrance()
 
     def test_new_run_resets_player_id(self):
         self.game_state.create_new_game(15, 15, "warrior")
         self.game_state.create_new_game(15, 15, "mage")
-        self.assertIsNotNone(self.game_state.get_entity_from_list(1))
-        self.assertIsNone(self.game_state.get_entity_from_list(2))
+        self.assert_player_at_entrance()
+        self.assertEqual(self.game_state.get_player_info().id, 1)
+
+    def test_second_player_rejected_without_mutation(self):
+        self.game_state.create_new_game(10, 10)
+        before = self.game_state.create_memento(CommandManager())
+        with self.assertRaisesRegex(ValueError, "Only one player entity is allowed!"):
+            self.game_state.spawn_entity(
+                *self.game_state.get_current_floor_info().exit, "mage"
+            )
+        self.assertEqual(self.game_state.create_memento(CommandManager()), before)
+
+    def test_game_over_health_and_missing_player(self):
+        self.assertFalse(self.game_state.is_game_over())
+        self.game_state.create_new_game(10, 10)
+        self.assertFalse(self.game_state.is_game_over())
+        self.game_state.update_single_entity_stat(1, "Health", 0)
+        self.assertTrue(self.game_state.is_game_over())
+        self.assertEqual(self.game_state.get_available_movement_positions(1), [])
+        self.game_state._GameState__entity_list = []
+        self.assertTrue(self.game_state.is_game_over())
+
+    def test_dead_player_cannot_advance_or_be_removed(self):
+        self.game_state.create_new_game(10, 10)
+        self.go_to_exit()
+        player = self.game_state.get_entity_from_list(1)
+        self.game_state.update_single_entity_stat(1, "Health", 0)
+        player.handle_death()
+        before = self.game_state.create_memento(CommandManager())
+        with self.assertRaisesRegex(ValueError, "Player is dead!"):
+            self.game_state.advance_floor()
+        self.game_state.remove_defeated_entity(1)
+        self.assertEqual(self.game_state.create_memento(CommandManager()), before)
+
+    def test_turn_processing_order(self):
+        self.create_test_grid()
+        self.create_spawned_entity()
+        calls = []
+        with patch.object(
+            self.game_state,
+            "process_ai_for_all_entities",
+            side_effect=lambda: calls.append("ai"),
+        ), patch.object(
+            self.game_state,
+            "process_tick_for_all_entities",
+            side_effect=lambda: calls.append("tick") or [2, 3],
+        ), patch.object(
+            self.game_state,
+            "remove_defeated_entity",
+            side_effect=lambda i: calls.append(i),
+        ):
+            self.game_state.process_turn()
+        self.assertEqual(calls, ["ai", "tick", 2, 3])
+        self.assertEqual(self.game_state.get_game_state_info()[0], 2)
+
+    def test_game_over_turn_skips_ai_and_ticks(self):
+        self.game_state.create_new_game(10, 10)
+        self.game_state.update_single_entity_stat(1, "Health", 0)
+        with patch.object(
+            self.game_state, "process_ai_for_all_entities"
+        ) as ai, patch.object(self.game_state, "process_tick_for_all_entities") as tick:
+            self.game_state.process_turn()
+        ai.assert_not_called()
+        tick.assert_not_called()
+        self.assertEqual(self.game_state.get_game_state_info()[0], 2)
+
+    def test_same_name_items_preserve_identity(self):
+        self.create_test_grid()
+        self.create_spawned_entity()
+        a = self.game_state.create_item("ironsword")
+        b = self.game_state.create_item("ironsword")
+        self.game_state.add_item_to_backpack(1, a)
+        self.game_state.add_item_to_backpack(1, b)
+        self.assertIs(self.game_state.remove_item_from_backpack(1, b.item_id), b)
+        self.assertIs(self.game_state.get_item_from_backpack(1, a.item_id), a)
+        self.assertIsNone(self.game_state.get_item_from_backpack(1, b.item_id))
+        self.game_state.add_item_to_tile(1, 1, b)
+        self.assertIs(self.game_state.remove_item_from_tile(1, 1, b.item_id), b)
+
+    def test_rejected_consumable_operations_preserve_state(self):
+        self.create_test_grid()
+        self.create_spawned_entity()
+        sword = self.game_state.create_item("ironsword")
+        self.game_state.add_item_to_backpack(1, sword)
+        before = self.game_state.create_memento(CommandManager())
+        for item_id, message in [
+            (sword.item_id, "Item is not a consumable!"),
+            (999, "Item not found in backpack!"),
+        ]:
+            with self.subTest(item_id=item_id):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.game_state.use_consumable(1, item_id)
+                self.assertEqual(
+                    self.game_state.create_memento(CommandManager()), before
+                )
+
+    def test_item_counter_restore_modes(self):
+        self.create_test_grid()
+        first = self.game_state.create_item("ironsword")
+        manager = CommandManager()
+        saved = self.game_state.create_memento(manager, include_command_history=False)
+        self.assertIsNone(saved.command_manager_memento)
+        second = self.game_state.create_item("ironsword")
+        self.game_state.restore(
+            saved, manager, GameStateManager(), restore_command_history=False
+        )
+        third = self.game_state.create_item("ironsword")
+        self.assertGreater(third.item_id, second.item_id)
+        self.game_state.restore(saved, manager, GameStateManager())
+        self.assertEqual(
+            self.game_state.create_item("ironsword").item_id, first.item_id + 1
+        )
+
+    def test_movement_positions_boundaries(self):
+        self.assertEqual(self.game_state.get_available_movement_positions(1), [])
+        self.create_test_grid()
+        self.create_spawned_entity("warrior", 0, 0)
+        self.game_state.set_game_grid_tile(1, 0, "wall")
+        self.game_state.spawn_entity(0, 1, "goblin")
+        self.game_state.update_single_entity_stat(1, "Speed", 2)
+        positions = self.game_state.get_available_movement_positions(1)
+        self.assertEqual(set(positions), {(0, 2), (1, 1)})
+        self.assertEqual(len(positions), len(set(positions)))
+        self.game_state.update_single_entity_stat(1, "Speed", 0)
+        self.assertEqual(self.game_state.get_available_movement_positions(1), [])
+        self.assertEqual(self.game_state.get_available_movement_positions(999), [])
+
+    def test_enemy_loot_drop_and_removal(self):
+        self.game_state.create_new_game(15, 15)
+        enemy = next(e for e in self.game_state.get_all_entities_info() if e.id != 1)
+        self.game_state.update_single_entity_stat(enemy.id, "Health", 0)
+        self.game_state.get_entity_from_list(enemy.id).handle_death()
+        population = self.game_state._GameState__dungeon_population_manager
+        with patch.object(
+            population, "roll_enemy_loot", return_value=("ironsword", "Rare")
+        ) as roll:
+            self.game_state.remove_defeated_entity(enemy.id)
+        roll.assert_called_once_with(enemy.e_type.lower(), 1)
+        self.assertIsNone(self.game_state.get_entity_from_list(enemy.id))
+        tile = self.game_state.get_game_tile_info(*enemy.position)
+        self.assertNotIn(enemy.id, tile.occupants)
+        self.assertEqual(len(tile.item_list), 1)
+        self.assertEqual(tile.item_list[0].name.lower(), "ironsword")
+        self.assertEqual(tile.item_list[0].rarity, "Rare")
 
 
 # Run the tests

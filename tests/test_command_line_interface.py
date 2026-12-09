@@ -483,7 +483,7 @@ class TestCLI(unittest.TestCase):
 
     def test_pickup_without_map_created(self):
         test_cli = self.create_test_cli()
-        output = self.process_command_and_get_output(test_cli, "pickup 1 ironsword")
+        output = self.process_command_and_get_output(test_cli, "pickup 1 1")
         self.assertIn("Map does not exist", output)
 
     def test_pickup_with_invalid_item(self):
@@ -491,13 +491,13 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         output = self.process_command_and_get_output(test_cli, "pickup 1 fakeitem")
-        self.assertIn("Item name not found", output)
+        self.assertIn("Item ID is not valid", output)
 
     def test_pickup_item_not_on_tile(self):
         test_cli = self.create_test_cli()
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
-        output = self.process_command_and_get_output(test_cli, "pickup 1 ironsword")
+        output = self.process_command_and_get_output(test_cli, "pickup 1 999")
         self.assertIn("Item not in tiles item list", output)
 
     def test_pickup_success(self):
@@ -505,7 +505,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         test_cli.process_command("spawn loot ironsword 1 1")
-        output = self.process_command_and_get_output(test_cli, "pickup 1 ironsword")
+        output = self.process_command_and_get_output(test_cli, "pickup 1 1")
         self.assertIn("picked_up", output)
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
         self.assertTrue(
@@ -564,13 +564,13 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         output = self.process_command_and_get_output(test_cli, "drop 1 fakeitem")
-        self.assertIn("Item name not found", output)
+        self.assertIn("Item ID is not valid", output)
 
     def test_drop_item_not_in_backpack(self):
         test_cli = self.create_test_cli()
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
-        output = self.process_command_and_get_output(test_cli, "drop 1 ironsword")
+        output = self.process_command_and_get_output(test_cli, "drop 1 999")
         self.assertIn("Item not in backpack", output)
 
     def test_drop_success(self):
@@ -578,8 +578,8 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ironsword")
-        output = self.process_command_and_get_output(test_cli, "drop 1 ironsword")
-        self.assertIn("dropped", output)
+        output = self.process_command_and_get_output(test_cli, "drop 1 1")
+        self.assertEqual(output, "")
         self.assertFalse(
             any(
                 item.name.lower() == "ironsword"
@@ -605,16 +605,14 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ironsword")
-        output = self.process_command_and_get_output(test_cli, "swap 1 Head ironsword")
+        output = self.process_command_and_get_output(test_cli, "swap 1 Head 1")
         self.assertIn("slot not valid", output)
 
     def test_swap_item_not_in_backpack(self):
         test_cli = self.create_test_cli()
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
-        output = self.process_command_and_get_output(
-            test_cli, "swap 1 Weapon ironsword"
-        )
+        output = self.process_command_and_get_output(test_cli, "swap 1 Weapon 999")
         self.assertIn("Item not in backpack", output)
 
     def test_swap_with_incorrect_item_slot(self):
@@ -622,9 +620,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ironchestplate")
-        output = self.process_command_and_get_output(
-            test_cli, "swap 1 Weapon ironchestplate"
-        )
+        output = self.process_command_and_get_output(test_cli, "swap 1 Weapon 1")
         self.assertIn("Slot incorrect", output)
 
     def test_swap_success(self):
@@ -633,9 +629,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ironsword")
         original_attack = test_cli.game_state.get_entity_info_from_list(1).attack
-        output = self.process_command_and_get_output(
-            test_cli, "swap 1 Weapon ironsword"
-        )
+        output = self.process_command_and_get_output(test_cli, "swap 1 Weapon 1")
         # print(output)
         self.assertIn("swapped", output.lower())
         self.assertGreater(
@@ -654,15 +648,13 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         output = self.process_command_and_get_output(test_cli, "use 1 fakeitem")
-        self.assertIn("Item name not found", output)
+        self.assertIn("Item ID is not valid", output)
 
     def test_use_item_not_in_backpack(self):
         test_cli = self.create_test_cli()
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
-        output = self.process_command_and_get_output(
-            test_cli, "use 1 smallhealthpotion"
-        )
+        output = self.process_command_and_get_output(test_cli, "use 1 999")
         self.assertIn("Item not in backpack", output)
 
     def test_use_non_consumable_item(self):
@@ -670,7 +662,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ironsword")
-        output = self.process_command_and_get_output(test_cli, "use 1 ironsword")
+        output = self.process_command_and_get_output(test_cli, "use 1 1")
         self.assertIn("not a consumable", output)
 
     def test_use_consumable_success(self):
@@ -678,9 +670,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli, "Warrior", 1, 1)
         test_cli.process_command("give 1 smallhealthpotion")
-        output = self.process_command_and_get_output(
-            test_cli, "use 1 smallhealthpotion"
-        )
+        output = self.process_command_and_get_output(test_cli, "use 1 1")
         self.assertIn("used", output)
 
     # Move Commands Start
@@ -738,7 +728,7 @@ class TestCLI(unittest.TestCase):
         output = self.process_command_and_get_output(test_cli, "move 1 2 1")
         self.assertIn("moved 1 to 2, 1", output)
         self.assertEqual(
-            test_cli.game_state.get_entity_info_from_list(1).position, [2, 1]
+            test_cli.game_state.get_entity_info_from_list(1).position, (2, 1)
         )
 
     # Attack Commands Start
@@ -1213,7 +1203,7 @@ class TestCLI(unittest.TestCase):
         self.process_command_and_get_output(test_cli, "move 1 20 20")
         # Check position did not change
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
-        self.assertEqual(entity_info.position, [1, 1])
+        self.assertEqual(entity_info.position, (1, 1))
 
     def test_move_updates_old_and_new_tile_occupants(self):
         # Create test CLI
@@ -1240,7 +1230,7 @@ class TestCLI(unittest.TestCase):
         # Check output and position
         self.assertIn("already present", output)
         self.assertEqual(
-            test_cli.game_state.get_entity_info_from_list(1).position, [1, 1]
+            test_cli.game_state.get_entity_info_from_list(1).position, (1, 1)
         )
 
     def test_attack_with_non_integer_ids_does_not_crash(self):
@@ -1347,9 +1337,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli, "Warrior", 1, 1)
         # Give and equip weapon
         test_cli.process_command("give 1 ironsword")
-        swap_output = self.process_command_and_get_output(
-            test_cli, "swap 1 Weapon ironsword"
-        )
+        swap_output = self.process_command_and_get_output(test_cli, "swap 1 Weapon 1")
         # Check output and observable attack stat change
         self.assertIn("swapped", swap_output)
         self.assertGreater(test_cli.game_state.get_entity_info_from_list(1).attack, 15)
@@ -1361,13 +1349,11 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli, "Warrior", 1, 1)
         # Spawn, pick up, then drop loot
         test_cli.process_command("spawn loot ironsword 1 1")
-        pickup_output = self.process_command_and_get_output(
-            test_cli, "pickup 1 ironsword"
-        )
-        drop_output = self.process_command_and_get_output(test_cli, "drop 1 ironsword")
+        pickup_output = self.process_command_and_get_output(test_cli, "pickup 1 1")
+        drop_output = self.process_command_and_get_output(test_cli, "drop 1 1")
         # Check item transitions
         self.assertIn("picked_up", pickup_output)
-        self.assertIn("dropped", drop_output)
+        self.assertEqual(drop_output, "")
         tile_info = test_cli.game_state.get_game_tile_info(1, 1)
         self.assertIn("ironsword", [item.name.lower() for item in tile_info.item_list])
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
@@ -1382,9 +1368,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli, "Warrior", 1, 1)
         # Process commands using mixed casing
         test_cli.process_command("GIVE 1 IronSword")
-        swap_output = self.process_command_and_get_output(
-            test_cli, "SWAP 1 weapon IRONSWORD"
-        )
+        swap_output = self.process_command_and_get_output(test_cli, "SWAP 1 weapon 1")
         # Check output
         self.assertIn("swapped", swap_output)
         self.assertGreater(test_cli.game_state.get_entity_info_from_list(1).attack, 15)
@@ -1423,7 +1407,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli, entity_type, x, y)
         test_cli.game_state.get_entity_from_list(entity_id).handle_death()
 
-    def test_dead_entity_blocked_inventory(self):
+    def test_dead_entity_inventory_readable(self):
         # Create test CLI
         test_cli = self.create_test_cli()
         self.create_test_map(test_cli)
@@ -1432,7 +1416,7 @@ class TestCLI(unittest.TestCase):
         # Process command
         output = self.process_command_and_get_output(test_cli, "inventory 1")
         # Check output
-        self.assertIn("dead", output.lower())
+        self.assertIn("Backpack Slots:", output)
 
     def test_dead_entity_blocked_inspect(self):
         # Create test CLI
@@ -1453,7 +1437,7 @@ class TestCLI(unittest.TestCase):
         test_cli.game_state.get_entity_from_list(1).handle_death()
         test_cli.process_command("spawn loot ironsword 1 1")
         # Process command
-        output = self.process_command_and_get_output(test_cli, "pickup 1 ironsword")
+        output = self.process_command_and_get_output(test_cli, "pickup 1 1")
         # Check output
         self.assertIn("dead", output.lower())
 
@@ -1465,7 +1449,7 @@ class TestCLI(unittest.TestCase):
         test_cli.process_command("give 1 ironsword")
         test_cli.game_state.get_entity_from_list(1).handle_death()
         # Process command
-        output = self.process_command_and_get_output(test_cli, "drop 1 ironsword")
+        output = self.process_command_and_get_output(test_cli, "drop 1 1")
         # Check output and unchanged backpack
         self.assertIn("dead", output.lower())
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
@@ -1482,9 +1466,7 @@ class TestCLI(unittest.TestCase):
         test_cli.process_command("give 1 ironchestplate")
         test_cli.game_state.get_entity_from_list(1).handle_death()
         # Process command
-        output = self.process_command_and_get_output(
-            test_cli, "swap 1 Armor ironchestplate"
-        )
+        output = self.process_command_and_get_output(test_cli, "swap 1 Armor 1")
         # Check output and unchanged inventory
         self.assertIn("dead", output.lower())
         self.assertEqual(test_cli.game_state.get_entity_info_from_list(1).defence, 10)
@@ -1498,9 +1480,7 @@ class TestCLI(unittest.TestCase):
         test_cli.process_command("give 1 smallhealthpotion")
         test_cli.game_state.get_entity_from_list(1).handle_death()
         # Process command
-        output = self.process_command_and_get_output(
-            test_cli, "use 1 smallhealthpotion"
-        )
+        output = self.process_command_and_get_output(test_cli, "use 1 1")
         # Check output and unchanged backpack
         self.assertIn("dead", output.lower())
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
@@ -1521,7 +1501,7 @@ class TestCLI(unittest.TestCase):
         # Check output and unchanged position
         self.assertIn("dead", output.lower())
         self.assertEqual(
-            test_cli.game_state.get_entity_info_from_list(1).position, [1, 1]
+            test_cli.game_state.get_entity_info_from_list(1).position, (1, 1)
         )
 
     def test_dead_attacker_cannot_attack(self):
@@ -1620,9 +1600,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli)
         test_cli.process_command("spawn loot ironsword 1 1")
         # Attempt pickup of an item not present on the tile
-        output = self.process_command_and_get_output(
-            test_cli, "pickup 1 ironchestplate"
-        )
+        output = self.process_command_and_get_output(test_cli, "pickup 1 999")
         # Check output and original loot
         self.assertIn("not in tiles item list", output.lower())
         tile_info = test_cli.game_state.get_game_tile_info(1, 1)
@@ -1635,9 +1613,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ironchestplate")
         # Attempt to equip armor in weapon slot
-        output = self.process_command_and_get_output(
-            test_cli, "swap 1 Weapon ironchestplate"
-        )
+        output = self.process_command_and_get_output(test_cli, "swap 1 Weapon 1")
         # Check output and unchanged state
         self.assertIn("Slot incorrect", output)
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
@@ -1666,14 +1642,14 @@ class TestCLI(unittest.TestCase):
             )
         )
 
-    def test_pickup_item_case_insensitive(self):
+    def test_pickup_command_case_insensitive(self):
         # Create test CLI
         test_cli = self.create_test_cli()
         self.create_test_map(test_cli)
         self.create_test_entity(test_cli)
         test_cli.process_command("spawn loot ironsword 1 1")
         # Process command
-        output = self.process_command_and_get_output(test_cli, "pickup 1 IRONSWORD")
+        output = self.process_command_and_get_output(test_cli, "PICKUP 1 1")
         # Check output and backpack
         self.assertIn("picked_up", output)
         self.assertTrue(
@@ -1690,9 +1666,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ironchestplate")
         # Process command
-        output = self.process_command_and_get_output(
-            test_cli, "swap 1 Armor ironchestplate"
-        )
+        output = self.process_command_and_get_output(test_cli, "swap 1 Armor 1")
         # Check output and inventory
         self.assertIn("swapped", output)
         self.assertGreater(test_cli.game_state.get_entity_info_from_list(1).defence, 10)
@@ -1704,9 +1678,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli)
         test_cli.process_command("give 1 ringofhaste")
         # Process command
-        output = self.process_command_and_get_output(
-            test_cli, "swap 1 Accessory ringofhaste"
-        )
+        output = self.process_command_and_get_output(test_cli, "swap 1 Accessory 1")
         # Check output and inventory
         self.assertIn("swapped", output)
         self.assertGreater(test_cli.game_state.get_entity_info_from_list(1).speed, 5)
@@ -1730,7 +1702,7 @@ class TestCLI(unittest.TestCase):
         for item_name in potion_names:
             with self.subTest(item_name=item_name):
                 output = self.process_command_and_get_output(
-                    test_cli, f"use 1 {item_name}"
+                    test_cli, f"use 1 {potion_names.index(item_name) + 1}"
                 )
                 self.assertIn("used", output.lower())
                 entity_info = test_cli.game_state.get_entity_info_from_list(1)
@@ -1746,9 +1718,7 @@ class TestCLI(unittest.TestCase):
         test_cli.process_command("give 1 smallhealthpotion")
         test_cli.process_command("give 1 ironsword")
         # Process command
-        output = self.process_command_and_get_output(
-            test_cli, "use 1 smallhealthpotion"
-        )
+        output = self.process_command_and_get_output(test_cli, "use 1 1")
         # Check output and remaining item
         self.assertIn("used", output.lower())
         entity_info = test_cli.game_state.get_entity_info_from_list(1)
@@ -1770,9 +1740,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_entity(test_cli, "Mage", 2, 1)
         test_cli.process_command("give 1 smallhealthpotion")
         # Try to use item from entity 2's backpack
-        output = self.process_command_and_get_output(
-            test_cli, "use 2 smallhealthpotion"
-        )
+        output = self.process_command_and_get_output(test_cli, "use 2 1")
         # Check output and item ownership
         self.assertIn("not in backpack", output.lower())
         self.assertTrue(
@@ -1853,9 +1821,7 @@ class TestCLI(unittest.TestCase):
         test_cli.process_command("attack 2 1")
         health_after_attack = test_cli.game_state.get_entity_info_from_list(1).health
         # Use potion
-        output = self.process_command_and_get_output(
-            test_cli, "use 1 smallhealthpotion"
-        )
+        output = self.process_command_and_get_output(test_cli, "use 1 1")
         # Check health and output
         self.assertIn("used", output.lower())
         self.assertGreaterEqual(
@@ -2885,6 +2851,226 @@ class TestCLI(unittest.TestCase):
         # Undo again
         test_cli.process_command("undo")
         self.assertEqual(test_cli.game_state.get_entity_info_from_list(1).attack, 20)
+
+
+class TestDungeonCLI(unittest.TestCase):
+    def run_command(self, cli, command):
+        with redirect_stdout(StringIO()) as output:
+            cli.process_command(command)
+        return output.getvalue()
+
+    def world(self, player="Warrior"):
+        cli = CLI()
+        output = self.run_command(cli, f"new game 9 9 {player}")
+        self.assertIn("ok: new_game", output)
+        for info in cli.game_state.get_all_entities_info():
+            if info.id != 1:
+                cli.game_state.remove_entity_from_game(info.id)
+        cli.command_manager.clear_history()
+        return cli
+
+    def snapshot(self, cli):
+        return cli.game_state.create_memento(cli.command_manager)
+
+    def assert_rejected(self, cli, command, expected):
+        before = self.snapshot(cli)
+        self.assertEqual(self.run_command(cli, command), expected + "\n")
+        self.assertEqual(self.snapshot(cli), before)
+
+    def test_new_game_invalid_arguments(self):
+        cli = CLI()
+        for command, message in [
+            ("new", "Invalid arguments!"),
+            ("new game 5 5", "Invalid arguments!"),
+            ("new game x 5 mage", "Width and height are not valid integers!"),
+            ("new game 4 5 mage", "Width and height exceed bound minimum and maximum!"),
+            (
+                "new game 51 5 mage",
+                "Width and height exceed bound minimum and maximum!",
+            ),
+            ("new game 5 5 ogre", "Invalid player type!"),
+        ]:
+            with self.subTest(command=command):
+                self.assert_rejected(
+                    cli, command, "error: new_game_failed - " + message
+                )
+
+    def test_dungeon_master_restrictions(self):
+        cli = self.world()
+        for command in (
+            "spawn goblin 1 1",
+            "give 1 ironsword",
+            "set tile 1 1 wall",
+            "force 1 attacking",
+            "simulate 1",
+        ):
+            with self.subTest(command=command):
+                self.assert_rejected(
+                    cli,
+                    command,
+                    f"error: {command.split()[0]} is not available during dungeon runs!",
+                )
+
+    def test_enemy_control_restrictions(self):
+        cli = self.world("Mage")
+        gs = cli.game_state
+        pos = next(
+            p
+            for p in gs.get_available_movement_positions(1)
+            if p != gs.get_player_info().position
+        )
+        gs.spawn_entity(*pos, "Goblin")
+        enemy = next(e.id for e in gs.get_all_entities_info() if e.id != 1)
+        destination = next(
+            p for p in gs.get_available_movement_positions(1) if p != pos
+        )
+        for verb, args in [
+            ("move", f"{destination[0]} {destination[1]}"),
+            ("attack", "1"),
+            ("cast", "1 fireball"),
+            ("pickup", "1"),
+            ("drop", "1"),
+            ("swap", "weapon 1"),
+            ("use", "1"),
+        ]:
+            with self.subTest(verb=verb):
+                self.assert_rejected(
+                    cli,
+                    f"{verb} {enemy} {args}",
+                    f"error: {verb}_failed - Cannot control enemy entities!",
+                )
+
+    def test_game_over_restrictions(self):
+        cli = self.world()
+        cli.game_state.get_entity_from_list(1).handle_death()
+        for verb in CLI.GAME_OVER_BLOCKED_COMMANDS:
+            with self.subTest(verb=verb):
+                self.assert_rejected(cli, verb, "error: Game is over!")
+        self.assertIn("Backpack Slots:", self.run_command(cli, "inventory 1"))
+        self.assertIn("ok: new_game", self.run_command(cli, "new game 5 5 mage"))
+        self.assertFalse(cli.game_state.is_game_over())
+
+    def test_wait_undo_redo_and_ui(self):
+        cli = self.world()
+        gs = cli.game_state
+        turn = gs.get_game_state_info()[0]
+        with patch("command.DisplayUICommand.execute") as ui:
+            self.run_command(cli, "tick")
+            self.assertEqual(gs.get_game_state_info()[0], turn + 1)
+            self.assertEqual(cli.command_manager.get_history_info(), (1, 0))
+            ui.assert_called_once()
+            ui.reset_mock()
+            self.run_command(cli, "undo")
+            self.assertEqual(gs.get_game_state_info()[0], turn)
+            ui.assert_called_once()
+            ui.reset_mock()
+            self.run_command(cli, "redo")
+            self.assertEqual(gs.get_game_state_info()[0], turn + 1)
+            ui.assert_called_once()
+            ui.reset_mock()
+            self.run_command(cli, "move 1 nope 1")
+            ui.assert_not_called()
+
+    def test_item_id_validation(self):
+        cli = self.world()
+        for verb, prefix in [
+            ("pickup", "pickup 1"),
+            ("drop", "drop 1"),
+            ("swap", "swap 1 weapon"),
+            ("use", "use 1"),
+        ]:
+            for invalid in ("0", "-1", "abc", "1.5"):
+                with self.subTest(verb=verb, invalid=invalid):
+                    self.assert_rejected(
+                        cli,
+                        f"{prefix} {invalid}",
+                        f"error: {verb}_failed - Item ID is not valid!",
+                    )
+
+    def test_duplicate_item_ids_and_turns(self):
+        cli = self.world()
+        gs = cli.game_state
+        x, y = gs.get_player_info().position
+        first = gs.create_item("ironsword")
+        second = gs.create_item("ironsword")
+        gs.add_item_to_tile(x, y, first)
+        gs.add_item_to_tile(x, y, second)
+        ids = [
+            i.item_id
+            for i in gs.get_game_tile_info(x, y).item_list
+            if i.name.lower() == "ironsword"
+        ]
+        selected = ids[-1]
+        turn = gs.get_game_state_info()[0]
+        self.assertIn("picked_up", self.run_command(cli, f"pickup 1 {selected}"))
+        self.assertEqual(gs.get_game_state_info()[0], turn + 1)
+        self.assertIn(selected, [i.item_id for i in gs.get_player_info().backpack])
+        self.assertNotIn(
+            selected, [i.item_id for i in gs.get_game_tile_info(x, y).item_list]
+        )
+        self.run_command(cli, "undo")
+        self.assertIn(
+            selected, [i.item_id for i in gs.get_game_tile_info(x, y).item_list]
+        )
+        self.run_command(cli, "redo")
+        self.assertIn(selected, [i.item_id for i in gs.get_player_info().backpack])
+        self.run_command(cli, f"drop 1 {selected}")
+        self.assertIn(
+            selected, [i.item_id for i in gs.get_game_tile_info(x, y).item_list]
+        )
+
+    def test_floor_progression(self):
+        cli = self.world()
+        gs = cli.game_state
+        self.assert_rejected(
+            cli,
+            "next floor",
+            "error: next_floor_failed - Player is not standing on the exit!",
+        )
+        self.run_command(cli, "tick")
+        gs.move_entity(1, *gs.get_current_floor_info().exit)
+        self.assertIn(
+            "ok: advanced to next dungeon floor!", self.run_command(cli, "next floor")
+        )
+        self.assertEqual(gs.get_current_floor_info().floor_number, 2)
+        self.assertEqual(
+            gs.get_player_info().position, gs.get_current_floor_info().entrance
+        )
+        self.assertEqual(cli.command_manager.get_history_info(), (0, 0))
+
+    def test_map_and_ui_validation(self):
+        cli = CLI()
+        for command, message in [
+            ("map extra", "error: map_failed - Invalid command!"),
+            ("ui extra", "error: ui_failed - Invalid command!"),
+            ("map", "error: map_failed - Map does not exist!"),
+            ("ui", "error: ui_failed - Map does not exist!"),
+        ]:
+            self.assert_rejected(cli, command, message)
+        self.run_command(cli, "init map 5 5")
+        self.assert_rejected(
+            cli, "ui", "error: ui_failed - Dungeon run does not exist!"
+        )
+
+    def test_player_attack_and_cast(self):
+        for player, verb in [("Warrior", "attack"), ("Mage", "cast")]:
+            with self.subTest(player=player):
+                cli = self.world(player)
+                gs = cli.game_state
+                x, y = gs.get_player_info().position
+                pos = next(
+                    p
+                    for p in gs.get_available_movement_positions(1)
+                    if abs(p[0] - x) + abs(p[1] - y) == 1
+                )
+                gs.spawn_entity(*pos, "Goblin")
+                enemy = next(e.id for e in gs.get_all_entities_info() if e.id != 1)
+                turn = gs.get_game_state_info()[0]
+                self.run_command(
+                    cli, f"{verb} 1 {enemy}" + (" fireball" if verb == "cast" else "")
+                )
+                self.assertEqual(gs.get_game_state_info()[0], turn + 1)
+                self.assertEqual(cli.command_manager.get_history_info(), (1, 0))
 
 
 if __name__ == "__main__":

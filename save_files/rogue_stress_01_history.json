@@ -1,0 +1,2394 @@
+{
+    "game_state": {
+        "turn_number": 3,
+        "entity_ids_issued": 3,
+        "item_ids_issued": 1,
+        "map_created": true,
+        "is_saved": true
+    },
+    "command_manager": {
+        "undo_history": [
+            {
+                "command_type": "PlayerTurnCommand",
+                "data": {
+                    "name": "Wait",
+                    "old_state": {
+                        "game_state": {
+                            "turn_number": 1,
+                            "entity_ids_issued": 3,
+                            "item_ids_issued": 1,
+                            "map_created": true,
+                            "is_saved": true
+                        },
+                        "command_manager": null,
+                        "dungeon_floor": {
+                            "floor_number": 1,
+                            "entrance": [
+                                3,
+                                3
+                            ],
+                            "exit": [
+                                1,
+                                1
+                            ]
+                        },
+                        "grid": {
+                            "width": 5,
+                            "height": 5,
+                            "tiles": [
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Forest",
+                                        "passable": true,
+                                        "occupants": [
+                                            2
+                                        ],
+                                        "modifiers": {
+                                            "Defence": "+5",
+                                            "Speed": "-1"
+                                        },
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": [
+                                            {
+                                                "item_type": "Equipment",
+                                                "item_id": 1,
+                                                "name": "ScoutArmor",
+                                                "slot": "Armor",
+                                                "rarity": "Uncommon",
+                                                "rolled_effects": [
+                                                    [
+                                                        "Defence",
+                                                        1
+                                                    ],
+                                                    [
+                                                        "Speed",
+                                                        4
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            1
+                                        ],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ]
+                            ]
+                        },
+                        "entities": [
+                            {
+                                "id": 1,
+                                "type": "warrior",
+                                "position": [
+                                    3,
+                                    3
+                                ],
+                                "health": 120,
+                                "max_health": 120,
+                                "attack": 15,
+                                "defence": 10,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": null
+                                }
+                            },
+                            {
+                                "id": 2,
+                                "type": "goblin",
+                                "position": [
+                                    1,
+                                    2
+                                ],
+                                "health": 45,
+                                "max_health": 45,
+                                "attack": 12,
+                                "defence": 8,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {
+                                        "Defence": 5,
+                                        "Speed": -1
+                                    },
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": "Defending"
+                                }
+                            }
+                        ]
+                    },
+                    "new_state": {
+                        "game_state": {
+                            "turn_number": 2,
+                            "entity_ids_issued": 3,
+                            "item_ids_issued": 1,
+                            "map_created": true,
+                            "is_saved": false
+                        },
+                        "command_manager": null,
+                        "dungeon_floor": {
+                            "floor_number": 1,
+                            "entrance": [
+                                3,
+                                3
+                            ],
+                            "exit": [
+                                1,
+                                1
+                            ]
+                        },
+                        "grid": {
+                            "width": 5,
+                            "height": 5,
+                            "tiles": [
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Forest",
+                                        "passable": true,
+                                        "occupants": [
+                                            2
+                                        ],
+                                        "modifiers": {
+                                            "Defence": "+5",
+                                            "Speed": "-1"
+                                        },
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": [
+                                            {
+                                                "item_type": "Equipment",
+                                                "item_id": 1,
+                                                "name": "ScoutArmor",
+                                                "slot": "Armor",
+                                                "rarity": "Uncommon",
+                                                "rolled_effects": [
+                                                    [
+                                                        "Defence",
+                                                        1
+                                                    ],
+                                                    [
+                                                        "Speed",
+                                                        4
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            1
+                                        ],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ]
+                            ]
+                        },
+                        "entities": [
+                            {
+                                "id": 1,
+                                "type": "warrior",
+                                "position": [
+                                    3,
+                                    3
+                                ],
+                                "health": 120,
+                                "max_health": 120,
+                                "attack": 15,
+                                "defence": 10,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": null
+                                }
+                            },
+                            {
+                                "id": 2,
+                                "type": "goblin",
+                                "position": [
+                                    1,
+                                    2
+                                ],
+                                "health": 45,
+                                "max_health": 45,
+                                "attack": 12,
+                                "defence": 8,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {
+                                        "Defence": 5,
+                                        "Speed": -1
+                                    },
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": "Attacking"
+                                }
+                            }
+                        ]
+                    },
+                    "executed": true
+                }
+            },
+            {
+                "command_type": "PlayerTurnCommand",
+                "data": {
+                    "name": "Wait",
+                    "old_state": {
+                        "game_state": {
+                            "turn_number": 2,
+                            "entity_ids_issued": 3,
+                            "item_ids_issued": 1,
+                            "map_created": true,
+                            "is_saved": false
+                        },
+                        "command_manager": null,
+                        "dungeon_floor": {
+                            "floor_number": 1,
+                            "entrance": [
+                                3,
+                                3
+                            ],
+                            "exit": [
+                                1,
+                                1
+                            ]
+                        },
+                        "grid": {
+                            "width": 5,
+                            "height": 5,
+                            "tiles": [
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Forest",
+                                        "passable": true,
+                                        "occupants": [
+                                            2
+                                        ],
+                                        "modifiers": {
+                                            "Defence": "+5",
+                                            "Speed": "-1"
+                                        },
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": [
+                                            {
+                                                "item_type": "Equipment",
+                                                "item_id": 1,
+                                                "name": "ScoutArmor",
+                                                "slot": "Armor",
+                                                "rarity": "Uncommon",
+                                                "rolled_effects": [
+                                                    [
+                                                        "Defence",
+                                                        1
+                                                    ],
+                                                    [
+                                                        "Speed",
+                                                        4
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            1
+                                        ],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ]
+                            ]
+                        },
+                        "entities": [
+                            {
+                                "id": 1,
+                                "type": "warrior",
+                                "position": [
+                                    3,
+                                    3
+                                ],
+                                "health": 120,
+                                "max_health": 120,
+                                "attack": 15,
+                                "defence": 10,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": null
+                                }
+                            },
+                            {
+                                "id": 2,
+                                "type": "goblin",
+                                "position": [
+                                    1,
+                                    2
+                                ],
+                                "health": 45,
+                                "max_health": 45,
+                                "attack": 12,
+                                "defence": 8,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {
+                                        "Defence": 5,
+                                        "Speed": -1
+                                    },
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": "Attacking"
+                                }
+                            }
+                        ]
+                    },
+                    "new_state": {
+                        "game_state": {
+                            "turn_number": 3,
+                            "entity_ids_issued": 3,
+                            "item_ids_issued": 1,
+                            "map_created": true,
+                            "is_saved": false
+                        },
+                        "command_manager": null,
+                        "dungeon_floor": {
+                            "floor_number": 1,
+                            "entrance": [
+                                3,
+                                3
+                            ],
+                            "exit": [
+                                1,
+                                1
+                            ]
+                        },
+                        "grid": {
+                            "width": 5,
+                            "height": 5,
+                            "tiles": [
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Forest",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {
+                                            "Defence": "+5",
+                                            "Speed": "-1"
+                                        },
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            2
+                                        ],
+                                        "modifiers": {},
+                                        "items": [
+                                            {
+                                                "item_type": "Equipment",
+                                                "item_id": 1,
+                                                "name": "ScoutArmor",
+                                                "slot": "Armor",
+                                                "rarity": "Uncommon",
+                                                "rolled_effects": [
+                                                    [
+                                                        "Defence",
+                                                        1
+                                                    ],
+                                                    [
+                                                        "Speed",
+                                                        4
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            1
+                                        ],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ]
+                            ]
+                        },
+                        "entities": [
+                            {
+                                "id": 1,
+                                "type": "warrior",
+                                "position": [
+                                    3,
+                                    3
+                                ],
+                                "health": 120,
+                                "max_health": 120,
+                                "attack": 15,
+                                "defence": 10,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": null
+                                }
+                            },
+                            {
+                                "id": 2,
+                                "type": "goblin",
+                                "position": [
+                                    2,
+                                    3
+                                ],
+                                "health": 45,
+                                "max_health": 45,
+                                "attack": 12,
+                                "defence": 3,
+                                "speed": 6,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": "Attacking"
+                                }
+                            }
+                        ]
+                    },
+                    "executed": true
+                }
+            }
+        ],
+        "redo_history": [
+            {
+                "command_type": "PlayerTurnCommand",
+                "data": {
+                    "name": "Wait",
+                    "old_state": {
+                        "game_state": {
+                            "turn_number": 3,
+                            "entity_ids_issued": 3,
+                            "item_ids_issued": 1,
+                            "map_created": true,
+                            "is_saved": false
+                        },
+                        "command_manager": null,
+                        "dungeon_floor": {
+                            "floor_number": 1,
+                            "entrance": [
+                                3,
+                                3
+                            ],
+                            "exit": [
+                                1,
+                                1
+                            ]
+                        },
+                        "grid": {
+                            "width": 5,
+                            "height": 5,
+                            "tiles": [
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Forest",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {
+                                            "Defence": "+5",
+                                            "Speed": "-1"
+                                        },
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            2
+                                        ],
+                                        "modifiers": {},
+                                        "items": [
+                                            {
+                                                "item_type": "Equipment",
+                                                "item_id": 1,
+                                                "name": "ScoutArmor",
+                                                "slot": "Armor",
+                                                "rarity": "Uncommon",
+                                                "rolled_effects": [
+                                                    [
+                                                        "Defence",
+                                                        1
+                                                    ],
+                                                    [
+                                                        "Speed",
+                                                        4
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            1
+                                        ],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ]
+                            ]
+                        },
+                        "entities": [
+                            {
+                                "id": 1,
+                                "type": "warrior",
+                                "position": [
+                                    3,
+                                    3
+                                ],
+                                "health": 120,
+                                "max_health": 120,
+                                "attack": 15,
+                                "defence": 10,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": null
+                                }
+                            },
+                            {
+                                "id": 2,
+                                "type": "goblin",
+                                "position": [
+                                    2,
+                                    3
+                                ],
+                                "health": 45,
+                                "max_health": 45,
+                                "attack": 12,
+                                "defence": 3,
+                                "speed": 6,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": "Attacking"
+                                }
+                            }
+                        ]
+                    },
+                    "new_state": {
+                        "game_state": {
+                            "turn_number": 4,
+                            "entity_ids_issued": 3,
+                            "item_ids_issued": 1,
+                            "map_created": true,
+                            "is_saved": false
+                        },
+                        "command_manager": null,
+                        "dungeon_floor": {
+                            "floor_number": 1,
+                            "entrance": [
+                                3,
+                                3
+                            ],
+                            "exit": [
+                                1,
+                                1
+                            ]
+                        },
+                        "grid": {
+                            "width": 5,
+                            "height": 5,
+                            "tiles": [
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Forest",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {
+                                            "Defence": "+5",
+                                            "Speed": "-1"
+                                        },
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            2
+                                        ],
+                                        "modifiers": {},
+                                        "items": [
+                                            {
+                                                "item_type": "Equipment",
+                                                "item_id": 1,
+                                                "name": "ScoutArmor",
+                                                "slot": "Armor",
+                                                "rarity": "Uncommon",
+                                                "rolled_effects": [
+                                                    [
+                                                        "Defence",
+                                                        1
+                                                    ],
+                                                    [
+                                                        "Speed",
+                                                        4
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Floor",
+                                        "passable": true,
+                                        "occupants": [
+                                            1
+                                        ],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ],
+                                [
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    },
+                                    {
+                                        "tile_type": "Wall",
+                                        "passable": false,
+                                        "occupants": [],
+                                        "modifiers": {},
+                                        "items": []
+                                    }
+                                ]
+                            ]
+                        },
+                        "entities": [
+                            {
+                                "id": 1,
+                                "type": "warrior",
+                                "position": [
+                                    3,
+                                    3
+                                ],
+                                "health": 118,
+                                "max_health": 120,
+                                "attack": 15,
+                                "defence": 10,
+                                "speed": 5,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": null
+                                }
+                            },
+                            {
+                                "id": 2,
+                                "type": "goblin",
+                                "position": [
+                                    2,
+                                    3
+                                ],
+                                "health": 45,
+                                "max_health": 45,
+                                "attack": 12,
+                                "defence": 3,
+                                "speed": 6,
+                                "inventory": {
+                                    "Weapon": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Weapon",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Armor": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Armor",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    },
+                                    "Accessory": {
+                                        "item_type": "Equipment",
+                                        "item_id": 0,
+                                        "name": "None",
+                                        "slot": "Accessory",
+                                        "rarity": "Common",
+                                        "rolled_effects": []
+                                    }
+                                },
+                                "active_modifiers": {
+                                    "Flat_modifiers": {},
+                                    "Percent_modifiers": {}
+                                },
+                                "backpack": [],
+                                "attack_type": "Melee",
+                                "temp_buffs": [],
+                                "state_manager": {
+                                    "state_name": "Attacking"
+                                }
+                            }
+                        ]
+                    },
+                    "executed": false
+                }
+            }
+        ]
+    },
+    "dungeon_floor": {
+        "floor_number": 1,
+        "entrance": [
+            3,
+            3
+        ],
+        "exit": [
+            1,
+            1
+        ]
+    },
+    "grid": {
+        "width": 5,
+        "height": 5,
+        "tiles": [
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Forest",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {
+                        "Defence": "+5",
+                        "Speed": "-1"
+                    },
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [
+                        2
+                    ],
+                    "modifiers": {},
+                    "items": [
+                        {
+                            "item_type": "Equipment",
+                            "item_id": 1,
+                            "name": "ScoutArmor",
+                            "slot": "Armor",
+                            "rarity": "Uncommon",
+                            "rolled_effects": [
+                                [
+                                    "Defence",
+                                    1
+                                ],
+                                [
+                                    "Speed",
+                                    4
+                                ]
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Floor",
+                    "passable": true,
+                    "occupants": [
+                        1
+                    ],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ],
+            [
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                },
+                {
+                    "tile_type": "Wall",
+                    "passable": false,
+                    "occupants": [],
+                    "modifiers": {},
+                    "items": []
+                }
+            ]
+        ]
+    },
+    "entities": [
+        {
+            "id": 1,
+            "type": "warrior",
+            "position": [
+                3,
+                3
+            ],
+            "health": 120,
+            "max_health": 120,
+            "attack": 15,
+            "defence": 10,
+            "speed": 5,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {},
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": null
+            }
+        },
+        {
+            "id": 2,
+            "type": "goblin",
+            "position": [
+                2,
+                3
+            ],
+            "health": 45,
+            "max_health": 45,
+            "attack": 12,
+            "defence": 3,
+            "speed": 6,
+            "inventory": {
+                "Weapon": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Weapon",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Armor": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Armor",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                },
+                "Accessory": {
+                    "item_type": "Equipment",
+                    "item_id": 0,
+                    "name": "None",
+                    "slot": "Accessory",
+                    "rarity": "Common",
+                    "rolled_effects": []
+                }
+            },
+            "active_modifiers": {
+                "Flat_modifiers": {},
+                "Percent_modifiers": {}
+            },
+            "backpack": [],
+            "attack_type": "Melee",
+            "temp_buffs": [],
+            "state_manager": {
+                "state_name": "Attacking"
+            }
+        }
+    ]
+}
