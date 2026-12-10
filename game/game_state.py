@@ -13,16 +13,13 @@ Purpose: Record game state stats and house all functions and methods used by the
 # Imports
 from dataclasses import dataclass
 from collections import deque
-from action_log import ActionLog
-from grid import Grid
-from equipment import Consumable
-from spell import get_spell
-import entity as ent
+from ui import ActionLog
+from grids import Grid
+from equipment import Consumable, equipment  # Cleaner import needed
+from spells import get_spell
+from entities import entity as ent
 import domain_library as dl
-import equipment
-from dungeon_floor import DungeonFloor
-from dungeon_generator import DungeonGenerator
-from dungeon_population_manager import DungeonPopulationManager
+from dungeons import DungeonFloor, DungeonGenerator, DungeonPopulationManager
 
 # CONSTANTS
 PLAYER_ID = 1  # Always 1 as it is created first before anything else is created

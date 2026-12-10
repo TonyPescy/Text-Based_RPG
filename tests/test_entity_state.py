@@ -28,7 +28,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 from domain_library import AttackTypes, MELEE_RANGE, RANGED_RANGE
-from entity_state import (
+from entities import (
     EntityState,
     DefendingState,
     AttackingState,

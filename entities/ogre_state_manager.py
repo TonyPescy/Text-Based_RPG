@@ -11,12 +11,8 @@ Purpose: Manages all ogre state classes and methods.
 """
 
 # Imports
-from entity_state_manager import EntityStateManager
-from ogre_state import (
-    OgreDefendingState,
-    OgreAttackingState,
-    RagingState,
-)
+from .entity_state_manager import EntityStateManager
+from .ogre_state import OgreAttackingState, OgreDefendingState, RagingState
 
 
 # Ogre State Manager extends EntityStateManager

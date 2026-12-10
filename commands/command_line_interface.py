@@ -11,13 +11,13 @@ Purpose: Run all public facing functions that the player will use to interact wi
 """
 
 # Imports
-import equipment
+from equipment import equipment  # Could be a cleaner import
 import domain_library as dl
-from grid import Grid, Tile
-from entity import Entity, EntityInfo, MageInfo
-from game_state_manager import GameStateManager
-from command_manager import CommandManager
-from command import (
+from grids import Grid, Tile
+from entities import Entity, EntityInfo, MageInfo
+from game.game_state_manager import GameStateManager
+from game.game_state import GameState
+from .command import (
     MoveCommand,
     SpawnCommand,
     SpawnLootCommand,
@@ -47,9 +47,7 @@ from command import (
     PlayerTurnCommand,
     DisplayUICommand,
 )
-
-# from spell import get_spell
-from game_state import GameState
+from .command_manager import CommandManager
 
 
 # Handles all Command Line Interface commands for the game

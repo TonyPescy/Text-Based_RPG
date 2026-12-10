@@ -12,7 +12,7 @@ Purpose: Houses all functions necessary for proper entity state management in th
 
 # Imports
 from domain_library import AttackTypes, MELEE_RANGE, RANGED_RANGE
-from entity_state import DefendingState, AttackingState, FleeingState
+from .entity_state import DefendingState, AttackingState, FleeingState
 
 
 # Entity State Manager

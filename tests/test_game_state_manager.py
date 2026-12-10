@@ -24,17 +24,15 @@ these functions are handled within the CLI prior to calling this function.
 """
 
 # Imports
-from game_state_manager import GameStateManager
+from game import GameStateManager, GameState
 import os
 import tempfile
-from game_state import GameState
 import json
 import unittest
-from entity import Entity
+from entities import Entity
 from unittest.mock import patch
-from command_manager import CommandManager
-from command import Command
-import equipment
+from commands import CommandManager, Command
+from equipment import equipment
 
 
 # Game state manager tests
@@ -1277,7 +1275,7 @@ class TestGameStateManager(unittest.TestCase):
     def test_atomic_write_failure_preserves_previous_file(self):
         data = self.create_empty_save_data()
         self.manager.write_save_file(data, self.file_path)
-        with patch("game_state_manager.os.replace", side_effect=OSError("failed")):
+        with patch("game.game_state_manager.os.replace", side_effect=OSError("failed")):
             with self.assertRaises(OSError):
                 self.manager.write_save_file({"replacement": True}, self.file_path)
         self.assertEqual(self.manager.read_save_file(self.file_path), data)

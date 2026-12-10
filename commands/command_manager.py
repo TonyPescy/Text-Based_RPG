@@ -12,7 +12,7 @@ Purpose: Runs commands and helps manage command history.
 
 # Command Manager
 from dataclasses import dataclass
-from command import (
+from .command import (
     MoveCommand,
     SpawnCommand,
     SpawnLootCommand,

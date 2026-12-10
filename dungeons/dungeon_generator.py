@@ -15,8 +15,8 @@ Purpose: Houses all dungeon generation logic and methods.
 # Imports
 import random
 from collections import deque
-from dungeon_floor import DungeonFloor
-from grid import Grid, Tile
+from .dungeon_floor import DungeonFloor
+from grids import Grid, Tile
 
 
 # Dungeon Generator Class

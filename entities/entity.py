@@ -13,12 +13,10 @@ Purpose: Houses all functions necessary for proper entity handling and logic in 
 # imports
 from copy import deepcopy
 import domain_library as dl
-from equipment import Equipment
+from equipment import equipment, Equipment  # Could be a cleaner import
 from dataclasses import dataclass
-from entity_state_manager import EntityStateManager
-import equipment
-from entity_state_manager import EntityStateManager
-from ogre_state_manager import OgreStateManager
+from .entity_state_manager import EntityStateManager
+from .ogre_state_manager import OgreStateManager
 
 
 # Data class for entity stats

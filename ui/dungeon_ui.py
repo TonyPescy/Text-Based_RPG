@@ -11,8 +11,8 @@ Purpose: Houses dungeon ui rendering logic.
 """
 
 # Imports
-from dungeon_map_renderer import DungeonMapRenderer
-from entity import Entity, MageInfo
+from .dungeon_map_renderer import DungeonMapRenderer
+from entities import Entity, MageInfo
 import os
 import sys
 
@@ -73,7 +73,7 @@ class DungeonUI:
         lines = [
             self.SEPARATOR,
             "TEXT-BASED RPG".center(len(self.SEPARATOR)),
-            "ROGUELITE DUNGEON".center(len(self.SEPARATOR)),
+            "ROGUELIKE DUNGEON".center(len(self.SEPARATOR)),
             self.SEPARATOR,
         ]
 
@@ -583,6 +583,25 @@ class DungeonUI:
                     "new game <width> <height> <warrior|mage> - Start a run",
                     "Example: new game 15 15 warrior",
                     "load <filename> - Continue a saved run",
+                    "multiplayer - Continue to multiplayer menu",
+                    "quit - Exit game",
+                ]
+            )
+        )
+
+    # Render Multiplayer Menu
+    # Displays menu for multiplayer screen
+    # Params:   None
+    # Returns: string
+    def render_multiplayer_menu(self):
+        return (
+            self.render_header()
+            + "\n"
+            + "\n".join(
+                [
+                    "create <servername> - Host a multiplayer game",
+                    "join <servername> - Join a multiplayer game",
+                    "return - Return to main menu",
                     "quit - Exit game",
                 ]
             )

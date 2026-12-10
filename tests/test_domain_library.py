@@ -27,7 +27,7 @@ import unittest
 from decimal import Decimal
 from fractions import Fraction
 import domain_library as dl
-import equipment
+from equipment import equipment
 
 
 class TestDomainLibrary(unittest.TestCase):

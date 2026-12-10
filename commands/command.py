@@ -14,12 +14,11 @@ Purpose: Houses all the logic needed for the commands.
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from domain_library import are_valid_ints
-from entity import Entity
+from entities import Entity
 from copy import deepcopy
 from types import SimpleNamespace
-import equipment
-from dungeon_map_renderer import DungeonMapRenderer
-from dungeon_ui import DungeonUI, clear_interactive_screen
+from equipment import equipment
+from ui import DungeonMapRenderer, DungeonUI, clear_interactive_screen
 
 
 # Command

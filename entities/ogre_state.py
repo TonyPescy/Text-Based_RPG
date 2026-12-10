@@ -12,7 +12,7 @@ Purpose: Houses all ogre state classes and methods.
 
 # Imports
 from copy import deepcopy
-from entity_state import EntityState, DETECTION_RANGE
+from .entity_state import EntityState, DETECTION_RANGE
 
 # Ogre Constants
 RAGE_HEALTH_THRESHOLD = 0.5

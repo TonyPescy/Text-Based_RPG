@@ -11,8 +11,9 @@ Purpose: Runs the command line interface.
 """
 
 # Imports
-from command_line_interface import CLI
-from dungeon_ui import DungeonUI, is_interactive_terminal, clear_interactive_screen
+# from commands import CLI
+from commands.command_line_interface import CLI
+from ui import DungeonUI, is_interactive_terminal, clear_interactive_screen
 
 
 def main():
@@ -28,8 +29,6 @@ def main():
                 command = input("> ") if is_interactive_terminal() else input()
             except EOFError:  # File redirection fix
                 break
-
-            # command = input("Enter Command (or 'quit' to exit)> ")
 
             # Exit command sent
             if command.lower() == "quit":

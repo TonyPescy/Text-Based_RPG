@@ -15,16 +15,16 @@ import copy
 import json
 import os
 import tempfile
-from game_state import GameState
-from grid import Tile, Grid
-from entity import Entity, Mage
+from .game_state import GameState
+from grids import Tile, Grid
+from entities import Entity, Mage
 from domain_library import AttackTypes
-import equipment
+from equipment import equipment
 from enum import Enum
-from command import Command
-from command_manager import CommandManager
-from dungeon_floor import DungeonFloor
-from action_log import ActionLog
+from commands.command import Command
+from commands.command_manager import CommandManager
+from dungeons import DungeonFloor
+from ui import ActionLog
 
 
 # Game State Manager Class

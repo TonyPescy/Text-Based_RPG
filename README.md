@@ -746,6 +746,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 ### Other
 - Values for entities, tiles, spells, equipment, grids, and game state are marked as private (__varname). To access this information x.getinfo() will return a immutable copy to prevent any of that private data from being public and able to be modified. When these do need to be changed, such as an entity losing health, it is handled within its own class.
 - Mementos are snapshots of the current game state and include the information that is necessary to rebuild the object in its current state. These are immutable and do not expose the private fields as they use a dataclass that will then have the information copied into its fields.
+- Gitignore ignores local files that are not necessary
 
 ### Known Issues and Future Improvements
 - Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset.
@@ -789,6 +790,12 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
     - [x] Proper Sign-Off Screen
     - [ ] Multiplayer gameplay > Entity Overhaul Needed
         - [ ] Same terminal/device
-        - [ ] Different terminals/devices via piping
+        - [ ] Different terminals/devices via sockets
+        - [ ] Game chat command
+    - [ ] Mage
+        - [ ] Spell List Command or Built-in spell list UI
+    - [ ] File Structure
+        - [ ] Organize into packages
+        - [ ] Clean equipment imports and usage
 
 [Table of Contents](#table-of-contents)

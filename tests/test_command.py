@@ -14,9 +14,9 @@ Purpose: Tests the Command methods and classes.
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 from types import SimpleNamespace
-from entity import Entity
+from entities import Entity
 from io import StringIO
-from command import (
+from commands import (
     Command,
     MoveCommand,
     SpawnCommand,
@@ -1154,7 +1154,7 @@ class TestCommand(unittest.TestCase):
 
         test_command = TileCommand(test_game_state, "abc", "xyz")
 
-        with patch("command.are_valid_ints", return_value=False):
+        with patch("commands.command.are_valid_ints", return_value=False):
             with self.assertRaisesRegex(ValueError, "x and y are not valid integers!"):
                 test_command.execute()
 
@@ -1167,7 +1167,7 @@ class TestCommand(unittest.TestCase):
 
         test_command = TileCommand(test_game_state, "99", "99")
 
-        with patch("command.are_valid_ints", return_value=True):
+        with patch("commands.command.are_valid_ints", return_value=True):
             with self.assertRaisesRegex(
                 ValueError, "x and y exceed current grid bounds!"
             ):
@@ -1183,7 +1183,7 @@ class TestCommand(unittest.TestCase):
 
         test_command = TileCommand(test_game_state, "2", "3")
 
-        with patch("command.are_valid_ints", return_value=True):
+        with patch("commands.command.are_valid_ints", return_value=True):
             with self.assertRaisesRegex(ValueError, "No tile exists at this position!"):
                 with patch("sys.stdout", new_callable=StringIO):
                     test_command.execute()
@@ -2187,7 +2187,7 @@ class TestCommand(unittest.TestCase):
 
 import unittest
 from unittest.mock import MagicMock, call
-from command import PlayerTurnCommand, Command
+from commands.command import PlayerTurnCommand, Command
 
 
 class TestPlayerTurnCommand(unittest.TestCase):
@@ -2346,10 +2346,10 @@ class TestPlayerTurnCommand(unittest.TestCase):
 
 
 from contextlib import redirect_stdout
-from game_state import GameState
-from game_state_manager import GameStateManager
-from command_manager import CommandManager, create_command_from_memento
-from command import MapCommand, DisplayUICommand
+from game.game_state import GameState
+from game.game_state_manager import GameStateManager
+from commands.command_manager import CommandManager, create_command_from_memento
+from commands.command import MapCommand, DisplayUICommand
 
 
 class TestCommandIntegration(unittest.TestCase):
@@ -2688,7 +2688,7 @@ class TestCommandIntegration(unittest.TestCase):
             (MapCommand, "DungeonMapRenderer", "render_map", "Map"),
             (DisplayUICommand, "DungeonUI", "render_ui", "Display UI"),
         ]:
-            with patch("command." + renderer) as factory:
+            with patch("commands.command." + renderer) as factory:
                 render = getattr(factory.return_value, method)
                 render.return_value = "rendered"
                 cmd = cls(self.game)

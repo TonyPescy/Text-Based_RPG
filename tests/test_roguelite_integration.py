@@ -20,8 +20,8 @@ import tempfile
 from pathlib import Path
 from contextlib import redirect_stdout
 from unittest.mock import patch
-from command_line_interface import CLI
-from dungeon_population_manager import DungeonPopulationManager
+from commands.command_line_interface import CLI
+from dungeons import DungeonPopulationManager
 
 
 class TestRogueliteIntegration(unittest.TestCase):
@@ -148,10 +148,10 @@ class TestRogueliteIntegration(unittest.TestCase):
         self.assertFalse(gs.is_game_over())
 
     def test_retreat_reengagement_and_persistence(self):
-        from entity import Entity
-        from game_state import GameState
-        from command_manager import CommandManager
-        from game_state_manager import GameStateManager
+        from entities.entity import Entity
+        from game.game_state import GameState
+        from commands.command_manager import CommandManager
+        from game.game_state_manager import GameStateManager
 
         for kind in ("Goblin", "Skeleton"):
             with self.subTest(kind=kind):

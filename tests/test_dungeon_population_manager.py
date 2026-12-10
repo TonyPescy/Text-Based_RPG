@@ -25,10 +25,9 @@ these functions are handled within the CLI prior to calling this function.
 # Imports
 import unittest
 from unittest.mock import patch, MagicMock
-from dungeon_population_manager import DungeonPopulationManager
-from dungeon_floor import DungeonFloor
-from game_state import GameState
-import equipment
+from dungeons import DungeonPopulationManager, DungeonFloor
+from game import GameState
+from equipment import equipment
 
 
 class TestDungeonPopulationManager(unittest.TestCase):
