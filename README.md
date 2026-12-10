@@ -771,7 +771,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
         - [ ] Mana regen for mage for every action they take, besides casting (5-10)
     - [ ] Additional player classes
         - [ ] Rogue
-        - [ ] War Caster > More bulk + attack than a mage but little to none natural mana regen
+        - [ ] War Caster > More bulk + attack than a mage but little to no natural mana regen
         - [ ] Archer > Player Ranged attacker >> Player attack overhaul needed
         - [ ] Barbarian > With Rage
     - [ ] Additional enemy types 
