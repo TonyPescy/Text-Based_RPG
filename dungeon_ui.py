@@ -22,10 +22,10 @@ import sys
 class DungeonUI:
 
     # Subject to change: Should use screen size
-    SEPARATOR = "=" * 60
-    SUB_SEPARATOR = "-" * 60
-    STAT_BAR_LENGTH = 20
-    POSITIONS_PER_LINE = 6
+    SEPARATOR = "=" * 120
+    SUB_SEPARATOR = "-" * 120
+    STAT_BAR_LENGTH = 40
+    POSITIONS_PER_LINE = 12
 
     # Init
     # Initializes the dungeon UI
@@ -683,6 +683,30 @@ class DungeonUI:
             lines.append(f"Pick up using: pickup {player_info.id} <item_id>")
 
         return "\n".join(lines)
+
+    # Render Goodbye Screen
+    # Generates the farewell screen when exiting the game.
+    # Params: None
+    # Returns: str - Rendered goodbye screen
+    def render_goodbye_screen(self):
+        width = 120
+
+        return "\n".join(
+            [
+                "=" * width,
+                "",
+                "TEXT-BASED RPG".center(width),
+                "",
+                "THANKS FOR PLAYING!".center(width),
+                "",
+                "Your adventure ends here...".center(width),
+                "for now.".center(width),
+                "",
+                "=" * width,
+                "Created by Tony Pescatore".center(width),
+                "=" * width,
+            ]
+        )
 
 
 # Is Interactive Terminal

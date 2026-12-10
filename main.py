@@ -40,9 +40,13 @@ def main():
     # Handle keybaord interrupt
     except KeyboardInterrupt:
         pass
-    # Finally with thank you message
+    # Finally with good bye screen
     finally:
-        print("Thank you for playing!")
+        if is_interactive_terminal():
+            clear_interactive_screen()
+            print(DungeonUI().render_goodbye_screen())
+        else:
+            print("Thank you for playing!")
 
 
 if __name__ == "__main__":

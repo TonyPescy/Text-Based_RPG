@@ -14,6 +14,9 @@ Purpose: Houses dungeon map rendering logic.
 # Dungeon Map Renderer Class
 class DungeonMapRenderer:
 
+    # Constants
+    TILE_SPACING = " "
+
     # Terrain symbols
     TERRAIN_SYMBOLS = {
         "wall": "#",
@@ -135,9 +138,12 @@ class DungeonMapRenderer:
         lines.append("")
 
         # Add horizontal coordinate labels
-        lines.append("    " + "".join(str(x // 10) for x in range(x0, x1)))
-
-        lines.append("    " + "".join(str(x % 10) for x in range(x0, x1)))
+        lines.append(
+            "    " + self.TILE_SPACING.join(str(x // 10) for x in range(x0, x1))
+        )
+        lines.append(
+            "    " + self.TILE_SPACING.join(str(x % 10) for x in range(x0, x1))
+        )
 
         # Iterate over each row of the grid
         for y in range(y0, y1):
@@ -160,7 +166,7 @@ class DungeonMapRenderer:
                 row.append(symbol)
 
             # Add vertical coordinate label and completed row
-            lines.append(f"{y:02d}  " + "".join(row))
+            lines.append(f"{y:02d}  " + self.TILE_SPACING.join(row))
 
         # Add empty line before legend
         lines.append("")

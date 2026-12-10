@@ -757,15 +757,23 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
     - All Rarity drop rates should be considered - Especially due to increase values  for testing purposes.
 - Terminal size may detract from UI and gameplay experience.
 - Future Additions:
-    - [ ] Better Enemy AI
+    - [ ] Achievements
+        - [ ] Achievements saved to local folder
+        - [ ] Command to check all achievements earned
+        - [ ] Command to check progress towards all achievements
+        - [ ] Multiplayer achievement(s)
+        - [ ] Display achievements counter when game is started
+    - [x] Better Enemy AI
         - [x] Fleeing cannot reactivate until unit has attacked the player again
     - [ ] Game Balance
         - [x] Player Speed Nerf > Block random speed buffs on equipment
         - [ ] Enemies act as walls to block movement through them
+        - [ ] Mana regen for mage for every action they take, besides casting (5-10)
     - [ ] Additional player classes
         - [ ] Rogue
-        - [ ] War Caster
+        - [ ] War Caster > More bulk + attack than a mage but little to none natural mana regen
         - [ ] Archer > Player Ranged attacker >> Player attack overhaul needed
+        - [ ] Barbarian > With Rage
     - [ ] Additional enemy types 
         - [ ] Casters
         - [ ] Martials
@@ -778,6 +786,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
         - [ ] Offensive
     - [ ] Additional terrain
     - [ ] Weather/Environmental conditions
+    - [x] Proper Sign-Off Screen
     - [ ] Multiplayer gameplay > Entity Overhaul Needed
         - [ ] Same terminal/device
         - [ ] Different terminals/devices via piping
