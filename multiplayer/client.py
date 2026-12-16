@@ -234,6 +234,52 @@ class Client:
 
             return f"{self.__client_name} ({self.__client_id})"
 
+    # Select Class
+    # Requests a character class for the current player.
+    # Params: player_class - str - Selected character class
+    # Returns: None
+    def select_class(self, player_class):
+        self.send(
+            {
+                "type": "select_class",
+                "player_class": player_class,
+            }
+        )
+
+    # Set Ready
+    # Requests an update to the player's ready status.
+    # Params: ready - bool - New ready status
+    # Returns: None
+    def set_ready(self, ready):
+        self.send(
+            {
+                "type": "set_ready",
+                "ready": ready,
+            }
+        )
+
+    # Request Lobby Info
+    # Requests the current lobby information.
+    # Params: None
+    # Returns: None
+    def request_lobby_info(self):
+        self.send(
+            {
+                "type": "get_lobby",
+            }
+        )
+
+    # Start Game
+    # Requests that the game be started.
+    # Params: None
+    # Returns: None
+    def start_game(self):
+        self.send(
+            {
+                "type": "start_game",
+            }
+        )
+
     # Is Connected
     # Determines whether the client is connected to a server.
     # Params: None

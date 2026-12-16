@@ -9,7 +9,13 @@ Purpose: Houses all server classes and methods to allow players to create a serv
 # Imports
 import socket
 import threading
-from multiplayer import send_message, receive_message, ProtocolError, ConnectedClient
+from multiplayer import (
+    send_message,
+    receive_message,
+    ProtocolError,
+)
+from .connected_client import ConnectedClient
+from .lobby import Lobby
 
 
 # Server
@@ -30,6 +36,12 @@ class Server:
         self.__lock = threading.Lock()
         # Prevent concurrent message transmissions
         self.__send_lock = threading.Lock()
+
+        # Lobby
+        # Manages lobby players
+        self.__lobby = Lobby()
+        # Syncs lobby changes
+        self.__lobby_lock = threading.RLock()
 
     # Constants
     MAX_NAME_LEN = 12
@@ -161,34 +173,56 @@ class Server:
         if not client_name.isprintable():
             raise ProtocolError("Invalid client name!")
 
-        # Confirm connection before any messages are sent to client
-        with self.__send_lock:
-            # Set validated client name after checking that it is unique
-            with self.__lock:
-                # Ensure nickname is unique
-                for other_client in self.__clients.values():
-                    # Ensure other clients are valid
-                    if other_client.is_registered():
-                        # Checks casefold of nickname to have users with more unique names - Better readability on UI
-                        if (
-                            other_client.get_client_name().casefold()
-                            == client_name.casefold()
-                        ):
-                            # Raise
-                            raise ProtocolError("Client name is already in use!")
+        # Sync lobby and registration
+        with self.__lobby_lock:
+            # Confirm connection before any messages are sent to client
+            with self.__send_lock:
+                # Set validated client name after checking that it is unique
+                with self.__lock:
+                    # Ensure client is still connected
+                    if (
+                        not self.__running
+                        or client.get_client_id() not in self.__clients
+                    ):
+                        raise ProtocolError("Client is no longer connected!")
 
-                # Set valid nickname
-                client.set_client_name(client_name)
+                    # Ensure nickname is unique
+                    for other_client in self.__clients.values():
+                        # Ensure other clients are valid
+                        if other_client.is_registered():
+                            # Checks casefold of nickname to have users with more unique names - Better readability on UI
+                            if (
+                                other_client.get_client_name().casefold()
+                                == client_name.casefold()
+                            ):
+                                # Raise
+                                raise ProtocolError("Client name is already in use!")
 
-            # Confirm registration and provide client/player ID
-            send_message(
-                client_socket,
-                {
-                    "type": "connected",
-                    "client_id": client.get_client_id(),
-                    "client_name": client.get_client_name(),
-                },
-            )
+                    # Add player to multiplayer lobby
+                    try:
+                        self.__lobby.add_player(
+                            client.get_client_id(),
+                            client_name,
+                        )
+
+                    except ValueError as error:
+                        raise ProtocolError(str(error)) from error
+
+                    # Set valid nickname
+                    client.set_client_name(client_name)
+
+                # Confirm registration and provide client/player ID
+                send_message(
+                    client_socket,
+                    {
+                        "type": "connected",
+                        "client_id": client.get_client_id(),
+                        "client_name": client.get_client_name(),
+                    },
+                )
+
+            # Notify lobby
+            self.__broadcast_lobby_update()
 
     # Handle Client
     # Receives and processes messages from a connected client.
@@ -248,6 +282,19 @@ class Server:
                 },
             )
 
+        # Lobby messages
+        elif message_type in (
+            "select_class",
+            "set_ready",
+            "get_lobby",
+            "start_game",
+        ):
+            self.__handle_lobby_message(
+                client,
+                message,
+            )
+
+        # Unknown message type
         else:
             raise ProtocolError("Unknown message type!")
 
@@ -283,40 +330,160 @@ class Server:
     # Params: client - ConnectedClient - client sending message
     # Returns: None
     def __disconnect_client(self, client_id):
-        # Get client connection to close and clean
-        with self.__lock:
-            # Remove and get client from client dictionary
-            client = self.__clients.pop(client_id, None)
+        with self.__lobby_lock:
+            # Get client connection to close and clean
+            with self.__lock:
+                # Remove and get client from client dictionary
+                client = self.__clients.pop(client_id, None)
 
-        # If client is found
-        if client is not None:
-            # Get socket
-            client_socket = client.get_client_socket()
+            # If client is found
+            if client is not None:
 
-            try:
-                # Shutdown client socket operations
-                client_socket.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
+                # Remove player from lobby
+                self.__lobby.remove_player(client_id)
 
-            # Close the client socket
-            client_socket.close()
+                # Get socket
+                client_socket = client.get_client_socket()
 
-            # Disconnect Message
-            message = f"{client.get_display_name()} disconnected!"
-            # Display disconnection on server
-            print(message)
+                try:
+                    # Shutdown client socket operations
+                    client_socket.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
 
-            # Inform other clients of a clients disconnection
-            if client.is_registered() and self.__running:
-                self.broadcast(
-                    {
-                        "type": "disconnected",
-                        "client_id": client.get_client_id(),
-                        "client_name": client.get_client_name(),
-                        "message": message,
-                    }
+                # Close the client socket
+                client_socket.close()
+
+                # Disconnect Message
+                message = f"{client.get_display_name()} disconnected!"
+                # Display disconnection on server
+                print(message)
+
+                # Inform other clients of a clients disconnection
+                if client.is_registered() and self.__running:
+                    self.broadcast(
+                        {
+                            "type": "disconnected",
+                            "client_id": client.get_client_id(),
+                            "client_name": client.get_client_name(),
+                            "message": message,
+                        }
+                    )
+                    # Broadcast update
+                    self.__broadcast_lobby_update()
+            else:
+                return
+
+    # Send To Client
+    # Sends a message to an individual client.
+    # Params:   client - ConnectedClient - Receiving client
+    #           message - dict - Message being sent
+    # Returns: None
+    def __send_to_client(self, client, message):
+        try:
+            with self.__send_lock:
+                send_message(
+                    client.get_client_socket(),
+                    message,
                 )
+
+        except OSError:
+            self.__disconnect_client(client.get_client_id())
+
+    # Broadcast Lobby Update
+    # Sends the current lobby information to all clients.
+    # Params: None
+    # Returns: None
+    def __broadcast_lobby_update(self):
+        with self.__lobby_lock:
+            self.broadcast(
+                {
+                    "type": "lobby_update",
+                    "lobby": self.__lobby.get_info(),
+                }
+            )
+
+    # Handle Lobby Message
+    # Processes incoming multiplayer lobby requests.
+    # Params:   client - ConnectedClient - Requesting client
+    #           message - dict - Received message
+    # Returns: None
+    def __handle_lobby_message(self, client, message):
+        client_id = client.get_client_id()
+        message_type = message.get("type")
+
+        with self.__lobby_lock:
+            try:
+                # Select character class
+                if message_type == "select_class":
+                    player_class = message.get("player_class")
+
+                    self.__lobby.set_player_class(
+                        client_id,
+                        player_class,
+                    )
+
+                # Update ready status
+                elif message_type == "set_ready":
+                    ready = message.get("ready")
+
+                    self.__lobby.set_player_ready(
+                        client_id,
+                        ready,
+                    )
+
+                # Get lobby information
+                elif message_type == "get_lobby":
+                    self.__send_to_client(
+                        client,
+                        {
+                            "type": "lobby_update",
+                            "lobby": self.__lobby.get_info(),
+                        },
+                    )
+
+                    return
+
+                # Start game
+                elif message_type == "start_game":
+                    self.__lobby.start_game(client_id)
+
+                    self.__broadcast_lobby_update()
+
+                    self.broadcast(
+                        {
+                            "type": "game_started",
+                            "lobby": self.__lobby.get_info(),
+                        }
+                    )
+
+                    return
+
+                # Unknown lobby message
+                else:
+                    raise ProtocolError("Unknown lobby message type!")
+
+            except ValueError as error:
+                # Report invalid lobby action without disconnecting
+                self.__send_to_client(
+                    client,
+                    {
+                        "type": "error",
+                        "message": str(error),
+                    },
+                )
+
+                return
+
+            # Broadcast update
+            self.__broadcast_lobby_update()
+
+    # Get Lobby Info
+    # Gets a snapshot of the multiplayer lobby.
+    # Params: None
+    # Returns: dict - Multiplayer lobby information
+    def get_lobby_info(self):
+        return self.__lobby.get_info()
 
     # Get Connected Clients
     # Returns the IDs of all connected clients.

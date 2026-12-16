@@ -36,6 +36,31 @@ class TestMultiplayerClient(unittest.TestCase):
         # Retrieve dynamically assigned port
         self.port = self.server._Server__server_socket.getsockname()[1]
 
+    def receive_messages(
+        self,
+        client,
+        count=1,
+        timeout=3,
+        message_type="chat",
+    ):
+        messages = []
+
+        def messages_received():
+            for message in client.get_received_messages():
+                # Collect messages of the requested type
+                if message.get("type") == message_type:
+                    messages.append(message)
+
+                # Ignore expected asynchronous lobby updates
+                elif message.get("type") != "lobby_update":
+                    self.fail(f"Unexpected message received: {message}")
+
+            return len(messages) >= count
+
+        self.wait_for(messages_received, timeout)
+
+        return tuple(messages)
+
     def cleanup_connections(self):
         # Disconnect all created clients
         for client in self.clients:
@@ -76,17 +101,6 @@ class TestMultiplayerClient(unittest.TestCase):
         )
 
         return client
-
-    def receive_messages(self, client, count=1, timeout=3):
-        messages = []
-
-        def messages_received():
-            messages.extend(client.get_received_messages())
-            return len(messages) >= count
-
-        self.wait_for(messages_received, timeout)
-
-        return tuple(messages)
 
     # Initialization tests
 
@@ -319,6 +333,7 @@ class TestMultiplayerClient(unittest.TestCase):
 
     def test_invalid_chat_message(self):
         client = self.connect_client()
+        self.receive_messages(client, message_type="lobby_update")
 
         for message in (123, None, [], {}):
             with self.subTest(message=message):
@@ -361,6 +376,10 @@ class TestMultiplayerClient(unittest.TestCase):
 
     def test_received_messages_queue_empty(self):
         client = self.connect_client()
+        self.receive_messages(
+            client,
+            message_type="lobby_update",
+        )
 
         self.assertEqual(
             client.get_received_messages(),
@@ -432,7 +451,7 @@ class TestMultiplayerClient(unittest.TestCase):
 
         first.disconnect()
 
-        messages = self.receive_messages(second)
+        messages = self.receive_messages(second, message_type="disconnected")
 
         self.assertEqual(
             messages,

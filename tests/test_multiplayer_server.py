@@ -55,10 +55,28 @@ class TestMultiplayerServer(unittest.TestCase):
     def register(self, name="Tony"):
         sock = self.connect()
         send_message(sock, {"type": "register", "client_name": name})
+
         reply = receive_message(sock)
         self.assertEqual(reply["type"], "connected")
         self.assertEqual(reply["client_name"], name.strip())
+
+        # Consume initial lobby update
+        self.receive_message_of_type(sock, "lobby_update")
+
         return sock, reply["client_id"]
+
+    def receive_message_of_type(self, sock, message_type):
+        while True:
+            message = receive_message(sock)
+
+            if message is None:
+                self.fail(f"Connection closed while waiting for {message_type}")
+
+            if message.get("type") == message_type:
+                return message
+
+            if message.get("type") != "lobby_update":
+                self.fail(f"Unexpected message received: {message}")
 
     def assert_no_message(self, sock):
         sock.settimeout(0.15)
@@ -120,8 +138,8 @@ class TestMultiplayerServer(unittest.TestCase):
             "sender_name": "Tony",
             "message": "Hello",
         }
-        self.assertEqual(receive_message(first), expected)
-        self.assertEqual(receive_message(second), expected)
+        self.assertEqual(self.receive_message_of_type(first, "chat"), expected)
+        self.assertEqual(self.receive_message_of_type(second, "chat"), expected)
 
     def test_sender_impersonation(self):
         first, cid = self.register()
@@ -135,7 +153,7 @@ class TestMultiplayerServer(unittest.TestCase):
                 "sender_name": "Alex",
             },
         )
-        reply = receive_message(second)
+        reply = self.receive_message_of_type(second, "chat")
         self.assertEqual((reply["sender"], reply["sender_name"]), (cid, "Tony"))
 
     def test_unregistered_client_excluded(self):
@@ -143,14 +161,22 @@ class TestMultiplayerServer(unittest.TestCase):
         pending = self.connect()
         self.wait_for(lambda: len(self.server.get_connected_clients()) == 2)
         send_message(first, {"type": "chat", "message": "Hello"})
-        self.assertEqual(receive_message(first)["message"], "Hello")
+        self.assertEqual(
+            self.receive_message_of_type(first, "chat")["message"],
+            "Hello",
+        )
         self.assert_no_message(pending)
 
     def test_excluded_client(self):
         first, cid = self.register()
         second, _ = self.register("Alex")
+
+        # Consume lobby update from second client's registration
+        self.receive_message_of_type(first, "lobby_update")
+
         message = {"type": "notice", "message": "Hello"}
         self.server.broadcast(message, excluded_client_id=cid)
+
         self.assertEqual(receive_message(second), message)
         self.assert_no_message(first)
 
@@ -160,7 +186,7 @@ class TestMultiplayerServer(unittest.TestCase):
         first.shutdown(socket.SHUT_RDWR)
         first.close()
         self.assertEqual(
-            receive_message(second),
+            self.receive_message_of_type(second, "disconnected"),
             {
                 "type": "disconnected",
                 "client_id": cid,
@@ -186,6 +212,10 @@ class TestMultiplayerServer(unittest.TestCase):
     def test_shutdown(self):
         first, _ = self.register()
         second, _ = self.register("Alex")
+
+        # Consume lobby update from second client's registration
+        self.receive_message_of_type(first, "lobby_update")
+
         self.server.stop()
         self.assertIsNone(receive_message(first))
         self.assertIsNone(receive_message(second))
@@ -212,7 +242,10 @@ class TestMultiplayerServer(unittest.TestCase):
             thread.join(2)
             self.assertFalse(thread.is_alive())
         for sock in (first, second):
-            replies = [receive_message(sock), receive_message(sock)]
+            replies = [
+                self.receive_message_of_type(sock, "chat"),
+                self.receive_message_of_type(sock, "chat"),
+            ]
             self.assertEqual(
                 {(r["sender"], r["message"]) for r in replies},
                 {(cid, "One"), (other, "Two")},

@@ -5,6 +5,8 @@ from .message_protocol import (
     receive_exact_bytes,
 )
 from .connected_client import ConnectedClient
+from .lobby_player import LobbyPlayer
+from .lobby import Lobby
 from .client import Client
 from .server import Server
 
@@ -14,6 +16,8 @@ __all__ = [
     "receive_message",
     "receive_exact_bytes",
     "ConnectedClient",
+    "LobbyPlayer",
+    "Lobby",
     "Client",
     "Server",
 ]
