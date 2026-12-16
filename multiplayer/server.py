@@ -28,7 +28,6 @@ class Server:
 
         # Protect shared client data
         self.__lock = threading.Lock()
-
         # Prevent concurrent message transmissions
         self.__send_lock = threading.Lock()
 
@@ -164,8 +163,21 @@ class Server:
 
         # Confirm connection before any messages are sent to client
         with self.__send_lock:
-            # Set validated client name
+            # Set validated client name after checking that it is unique
             with self.__lock:
+                # Ensure nickname is unique
+                for other_client in self.__clients.values():
+                    # Ensure other clients are valid
+                    if other_client.is_registered():
+                        # Checks casefold of nickname to have users with more unique names - Better readability on UI
+                        if (
+                            other_client.get_client_name().casefold()
+                            == client_name.casefold()
+                        ):
+                            # Raise
+                            raise ProtocolError("Client name is already in use!")
+
+                # Set valid nickname
                 client.set_client_name(client_name)
 
             # Confirm registration and provide client/player ID

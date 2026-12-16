@@ -3,5 +3,274 @@ Author: Tony Pescatore
 Major:  Computer Science
 Creation Date: December 10, 2026
 Filename: client.py
-Purpose: Houses all client classes and methods to allowed players to join a server.
+Purpose: Houses all client classes and methods to allow players to join a server.
 """
+
+# Imports
+import socket
+import threading
+from queue import Queue, Empty
+from multiplayer import send_message, receive_message, ProtocolError
+
+
+# Client
+# Creates and manages a connection to a server
+class Client:
+
+    def __init__(self):
+        # Connection information
+        self.__client_socket = None
+        self.__connected = False
+
+        # Client information
+        self.__client_id = None
+        self.__client_name = None
+
+        # Background receiving thread
+        self.__receive_thread = None
+
+        # Stores received messages for later processing
+        self.__received_messages = Queue()
+
+        # Protects client information
+        self.__lock = threading.Lock()
+        # Prevents concurrent message transmissions
+        self.__send_lock = threading.Lock()
+
+    # Constants
+    CONNECTION_TIMEOUT = 5.0
+
+    # Connect
+    # Establishes a connection to a multiplayer server and registers the client
+    # Params:   host - str - Server IP address
+    #           port - int - Server port
+    #           client_name - str - Selected nickname
+    # Returns: None
+    def connect(self, host, port, client_name):
+        # Prevent multiple connections from the same client
+        if self.is_connected():
+            raise ValueError("Client is already connected!")
+
+        # Create client socket
+        client_socket = socket.socket(
+            socket.AF_INET,
+            socket.SOCK_STREAM,
+        )
+
+        try:
+            # Set timeout for connection and client registration
+            client_socket.settimeout(self.CONNECTION_TIMEOUT)
+
+            # Connect to server
+            client_socket.connect((host, port))
+
+            # Send registration request
+            send_message(
+                client_socket,
+                {
+                    "type": "register",
+                    "client_name": client_name,
+                },
+            )
+
+            # Receive registration confirmation
+            message = receive_message(client_socket)
+
+            # Server rejected registration or closed connection
+            if message is None:
+                raise ProtocolError("Server rejected client registration!")
+
+            # Handle error response from server
+            if message.get("type") == "error":
+                raise ProtocolError(message.get("message", "Registration failed!"))
+
+            # Ensure registration was successful
+            if message.get("type") != "connected":
+                raise ProtocolError("Invalid registration response!")
+
+            # Get assigned client information
+            client_id = message.get("client_id")
+            registered_name = message.get("client_name")
+
+            # Validate client ID
+            if type(client_id) is not int or client_id < 1:
+                raise ProtocolError("Invalid client ID!")
+
+            # Validate nickname
+            if not isinstance(registered_name, str):
+                raise ProtocolError("Invalid client name!")
+
+            # Remove timeout after successful registration
+            client_socket.settimeout(None)
+
+            # Update client information
+            with self.__lock:
+                self.__client_socket = client_socket
+                self.__client_id = client_id
+                self.__client_name = registered_name
+                self.__connected = True
+
+            # Start background message receiving thread
+            self.__receive_thread = threading.Thread(
+                target=self.__receive_messages,
+                args=(client_socket,),
+                daemon=True,
+            )
+
+            self.__receive_thread.start()
+
+        except Exception:
+            # Clean unsuccessful connection
+            self.disconnect()
+            client_socket.close()
+            raise
+
+    # Receive Messages
+    # Continuously receives messages from the server and stores them in the received message queue.
+    # Params: client_socket - socket - Active connection
+    # Returns: None
+    def __receive_messages(self, client_socket):
+        try:
+            while self.is_connected():
+                # Receive next message
+                message = receive_message(client_socket)
+
+                # Server closed the connection
+                if message is None:
+                    break
+
+                # Store message for later processing
+                self.__received_messages.put(message)
+
+        except (ProtocolError, OSError) as error:
+            # Store unexpected connection error
+            if self.is_connected():
+                self.__received_messages.put(
+                    {
+                        "type": "error",
+                        "message": str(error),
+                    }
+                )
+
+        finally:
+            # Clean up connection
+            self.disconnect()
+
+    # Send
+    # Sends a dictionary containing message data to the server.
+    # Params: message - dict - Message being sent
+    # Returns: None
+    def send(self, message):
+        # Prevent concurrent message transmissions
+        with self.__send_lock:
+            # Retrieve active client socket
+            with self.__lock:
+                if not self.__connected:
+                    raise ValueError("Client is not connected!")
+
+                client_socket = self.__client_socket
+
+            # Send message
+            send_message(client_socket, message)
+
+    # Send Chat Message
+    # Sends a chat message to the multiplayer server.
+    # Params: message - str - Chat message
+    # Returns: None
+    def send_chat_message(self, message):
+        # Validate chat message
+        if not isinstance(message, str):
+            raise ValueError("Invalid chat message!")
+
+        # Send chat message
+        self.send(
+            {
+                "type": "chat",
+                "message": message,
+            }
+        )
+
+    # Get Received Messages
+    # Retrieves and removes all currently queued messages.
+    # Params: None
+    # Returns: tuple - Received messages
+    def get_received_messages(self):
+        messages = []
+
+        # Retrieve all available messages
+        while True:
+            try:
+                messages.append(self.__received_messages.get_nowait())
+
+            except Empty:
+                break
+
+        return tuple(messages)
+
+    # Get Client ID
+    # Gets the ID assigned by the server.
+    # Params: None
+    # Returns: int or None - Client/player ID
+    def get_client_id(self):
+        with self.__lock:
+            return self.__client_id
+
+    # Get Client Name
+    # Gets the client nickname.
+    # Params: None
+    # Returns: str or None - Client nickname
+    def get_client_name(self):
+        with self.__lock:
+            return self.__client_name
+
+    # Get Display Name
+    # Create and return the client's formatted nickname and ID.
+    # Params: None
+    # Returns: str or None - Formatted client name
+    def get_display_name(self):
+        with self.__lock:
+            if self.__client_name is None:
+                return None
+
+            return f"{self.__client_name} ({self.__client_id})"
+
+    # Is Connected
+    # Determines whether the client is connected to a server.
+    # Params: None
+    # Returns: bool - Connection status
+    def is_connected(self):
+        with self.__lock:
+            return self.__connected
+
+    # Disconnect
+    # Closes the connection to the multiplayer server and clears the client's information.
+    # Params: None
+    # Returns: None
+    def disconnect(self):
+        # Retrieve connection and reset client information
+        with self.__lock:
+            client_socket = self.__client_socket
+            # Clear
+            self.__connected = False
+            self.__client_socket = None
+            self.__client_id = None
+            self.__client_name = None
+
+        # Close active connection
+        if client_socket is not None:
+            try:
+                client_socket.shutdown(socket.SHUT_RDWR)
+
+            except OSError:
+                pass
+            # Fully close connection
+            client_socket.close()
+
+        # Wait for receiving thread to finish
+        receive_thread = self.__receive_thread
+
+        if (
+            receive_thread is not None
+            and receive_thread is not threading.current_thread()
+        ):
+            receive_thread.join(timeout=2.0)

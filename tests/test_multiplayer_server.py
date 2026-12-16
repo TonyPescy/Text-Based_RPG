@@ -11,8 +11,7 @@ import socket
 import threading
 import time
 import unittest
-from multiplayer import send_message, receive_message
-from multiplayer.server import Server
+from multiplayer import send_message, receive_message, Server
 
 
 class TestMultiplayerServer(unittest.TestCase):
@@ -218,6 +217,167 @@ class TestMultiplayerServer(unittest.TestCase):
                 {(r["sender"], r["message"]) for r in replies},
                 {(cid, "One"), (other, "Two")},
             )
+
+    def test_duplicate_client_name_rejected(self):
+        _, client_id = self.register("Tony")
+
+        # Attempt to register the same nickname
+        duplicate = self.connect()
+        send_message(
+            duplicate,
+            {"type": "register", "client_name": "Tony"},
+        )
+
+        # Duplicate connection should be closed
+        self.assertIsNone(receive_message(duplicate))
+
+        # Original client should remain connected
+        self.wait_for(lambda: self.server.get_connected_clients() == (client_id,))
+        self.assertTrue(self.server.is_running())
+
+    def test_case_insensitive_duplicate_name_rejected(self):
+        _, client_id = self.register("Tony")
+
+        # Attempt to register different capitalizations
+        for name in ("tony", "TONY", "ToNy"):
+            with self.subTest(name=name):
+                duplicate = self.connect()
+                send_message(
+                    duplicate,
+                    {"type": "register", "client_name": name},
+                )
+
+                self.assertIsNone(receive_message(duplicate))
+                self.wait_for(
+                    lambda: self.server.get_connected_clients() == (client_id,)
+                )
+
+        self.assertTrue(self.server.is_running())
+
+    def test_whitespace_duplicate_name_rejected(self):
+        _, client_id = self.register("Tony")
+
+        # Attempt to bypass nickname uniqueness with whitespace
+        duplicate = self.connect()
+        send_message(
+            duplicate,
+            {"type": "register", "client_name": "  Tony  "},
+        )
+
+        self.assertIsNone(receive_message(duplicate))
+        self.wait_for(lambda: self.server.get_connected_clients() == (client_id,))
+        self.assertTrue(self.server.is_running())
+
+    def test_concurrent_duplicate_registration(self):
+        first = self.connect()
+        second = self.connect()
+
+        # Synchronize registration attempts
+        barrier = threading.Barrier(3)
+        errors = []
+
+        def register_client(sock):
+            try:
+                barrier.wait(timeout=2)
+                send_message(
+                    sock,
+                    {"type": "register", "client_name": "Tony"},
+                )
+            except Exception as error:
+                errors.append(error)
+
+        threads = [
+            threading.Thread(target=register_client, args=(first,)),
+            threading.Thread(target=register_client, args=(second,)),
+        ]
+
+        # Start both registration attempts
+        for thread in threads:
+            thread.start()
+
+        barrier.wait(timeout=2)
+
+        for thread in threads:
+            thread.join(2)
+            self.assertFalse(thread.is_alive())
+
+        self.assertEqual(errors, [])
+
+        # Retrieve registration responses
+        replies = [
+            receive_message(first),
+            receive_message(second),
+        ]
+
+        accepted = [reply for reply in replies if reply is not None]
+        rejected = [reply for reply in replies if reply is None]
+
+        # Exactly one client should be accepted
+        self.assertEqual(len(accepted), 1)
+        self.assertEqual(len(rejected), 1)
+
+        self.assertEqual(accepted[0]["type"], "connected")
+        self.assertEqual(accepted[0]["client_name"], "Tony")
+
+        # Only the accepted client should remain connected
+        client_id = accepted[0]["client_id"]
+        self.wait_for(lambda: self.server.get_connected_clients() == (client_id,))
+        self.assertTrue(self.server.is_running())
+
+    def test_name_reusable_after_disconnect(self):
+        first, first_id = self.register("Tony")
+
+        # Disconnect original client
+        first.shutdown(socket.SHUT_RDWR)
+        first.close()
+
+        self.wait_for(lambda: not self.server.get_connected_clients())
+
+        # Register using the previous client's nickname
+        _, second_id = self.register("Tony")
+
+        # Nickname can be reused, but client ID cannot
+        self.assertNotEqual(first_id, second_id)
+        self.assertGreater(second_id, first_id)
+
+        self.assertEqual(
+            self.server.get_connected_clients(),
+            (second_id,),
+        )
+
+    def test_duplicate_registration_does_not_disconnect_original_client(self):
+        original, client_id = self.register("Tony")
+
+        # Attempt duplicate registration
+        duplicate = self.connect()
+        send_message(
+            duplicate,
+            {"type": "register", "client_name": "Tony"},
+        )
+
+        self.assertIsNone(receive_message(duplicate))
+        self.wait_for(lambda: self.server.get_connected_clients() == (client_id,))
+
+        # Rejected registration should not trigger a disconnect notification
+        self.assert_no_message(original)
+
+        # Ensure original client can still send messages
+        send_message(
+            original,
+            {"type": "chat", "message": "Still connected!"},
+        )
+
+        self.assertEqual(
+            receive_message(original),
+            {
+                "type": "chat",
+                "sender": client_id,
+                "sender_name": "Tony",
+                "message": "Still connected!",
+            },
+        )
+
+        self.assertTrue(self.server.is_running())
 
 
 if __name__ == "__main__":
