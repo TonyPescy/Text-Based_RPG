@@ -748,6 +748,13 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
 - Mementos are snapshots of the current game state and include the information that is necessary to rebuild the object in its current state. These are immutable and do not expose the private fields as they use a dataclass that will then have the information copied into its fields.
 - Gitignore ignores local files that are not necessary
 
+### Multiplayer
+- Server thread manages connection of clients to the game server.
+- Each client is given a thread so that the server can handle multiple clients at one time and allows for clients to act simultaneously.
+- A game thread will manage and run the actual game for the players.
+- Client ID and Player Entity ID will be the same for easier idetification between players on grid, UI, and in the chat.
+- Players can join a run in progress????? - Balance issue !!
+
 ### Known Issues and Future Improvements
 - Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset.
     - Largest game save with fuzz based testing was ~2.35 GB
@@ -767,7 +774,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
     - [x] Better Enemy AI
         - [x] Fleeing cannot reactivate until unit has attacked the player again
     - [ ] Game Balance
-        - [x] Player Speed Nerf > Block random speed buffs on equipment
+        - [x] Player Speed Nerf > Block random speed buffs on equipment as it messes with enemy turns
         - [ ] Enemies act as walls to block movement through them
         - [ ] Mana regen for mage for every action they take, besides casting (5-10)
     - [ ] Additional player classes
@@ -777,7 +784,7 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
         - [ ] Barbarian > With Rage
     - [ ] Additional enemy types 
         - [ ] Casters
-        - [ ] Martials
+        - [ ] More Martials
     - [ ] Additional equipment
         - [ ] Consumables
         - [ ] Standard Equipment
@@ -792,6 +799,8 @@ Exit the game by using the keyboard interrupt or by entering "quit" as a command
         - [ ] Same terminal/device
         - [ ] Different terminals/devices via sockets
         - [ ] Game chat command
+        - [ ] UI describing allies classes and their symbol
+            - [ ] Symbol will be there client/entity ID for easy player identification on the grid and in chat
     - [ ] Mage
         - [ ] Spell List Command or Built-in spell list UI
     - [ ] File Structure

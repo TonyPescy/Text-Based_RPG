@@ -3,5 +3,355 @@ Author: Tony Pescatore
 Major:  Computer Science
 Creation Date: December 10, 2026
 Filename: server.py
-Purpose: Houses all server classes and methods to allowed players to create a server.
+Purpose: Houses all server classes and methods to allow players to create a server and manage client connections.
 """
+
+# Imports
+import socket
+import threading
+from multiplayer import send_message, receive_message, ProtocolError, ConnectedClient
+
+
+# Server
+# Hosts and manages multiplayer connections
+class Server:
+
+    def __init__(self, host="0.0.0.0", port=5000):
+        self.__host = host
+        self.__port = port
+        self.__server_socket = None
+        self.__running = False
+
+        # Connected clients and their assigned IDs
+        self.__clients = {}
+        self.__next_client_id = 1
+
+        # Protect shared client data
+        self.__lock = threading.Lock()
+
+        # Prevent concurrent message transmissions
+        self.__send_lock = threading.Lock()
+
+    # Constants
+    MAX_NAME_LEN = 12
+    MIN_NAME_LEN = 1
+
+    # Start
+    # Starts the TCP server and listens for incoming client connections.
+    # Params: None
+    # Returns: None
+    def start(self):
+        # Blocks multiple servers from being ran at once
+        if self.__running:
+            raise ValueError("Server is already running!")
+
+        # Create server socket
+        self.__server_socket = socket.socket(
+            socket.AF_INET,
+            socket.SOCK_STREAM,
+        )
+
+        try:
+            # Reuse local address and port
+            self.__server_socket.setsockopt(
+                socket.SOL_SOCKET,
+                socket.SO_REUSEADDR,
+                1,
+            )
+
+            self.__server_socket.bind((self.__host, self.__port))
+
+            # Listen for client connections
+            self.__server_socket.listen()
+            # Timeout for accept loop checks - 1 second
+            self.__server_socket.settimeout(1.0)
+            # Mark server as running
+            self.__running = True
+
+            print(f"Server listening on " f"{self.__server_socket.getsockname()}")
+
+            # Start accept loop
+            self.__accept_clients()
+
+        finally:
+            # Ensures sockets are closed when error or interruption occurs
+            self.stop()
+
+    # Accept Clients
+    # Accepts incoming connections while the server is running.
+    # Params: None
+    # Returns: None
+    def __accept_clients(self):
+        # While server is running
+        while self.__running:
+            try:
+                # Wait for client connection
+                client_socket, address = self.__server_socket.accept()
+
+            except socket.timeout:
+                # No connection found - Restart loop
+                continue
+
+            except OSError:
+                # Raise unexpected error
+                if self.__running:
+                    raise
+                # Exit loop if socket is not running
+                break
+
+            # Register the connected client
+            with self.__lock:
+                # Refuse conneciton if server is not running
+                if not self.__running:
+                    client_socket.close()
+                    break
+
+                # Assign current client ID and update ID number
+                client_id = self.__next_client_id
+                self.__next_client_id += 1
+
+                # Create ConnectedClient Instance
+                client = ConnectedClient(client_id, client_socket)
+
+                # Register client socket with matching ID
+                self.__clients[client_id] = client
+
+            print(f"Client {client_id} connected from {address}!")
+
+            # Create an independent thread for the client - So server is not stuck just waiting on a single client later
+            client_thread = threading.Thread(
+                target=self.__handle_client,
+                args=(client,),
+                daemon=True,
+            )
+            # Start client thread - Server continues waiting for more connetions
+            client_thread.start()
+
+    # Register Client
+    # Receives and validates client's nickname before allowing client to continue with mulitplayer.
+    # Params:   client - ConnectedClient - Client being registered
+    # Returns: None
+    def __register_client(self, client):
+        # Get Client socket
+        client_socket = client.get_client_socket()
+
+        # Receive client's initial registration message
+        message = receive_message(client_socket)
+
+        # Ensure client sent a registration message
+        if message is None or message.get("type") != "register":
+            raise ProtocolError("Client registration required!")
+
+        # Retrieve the client's chosen name
+        client_name = message.get("client_name")
+
+        # Ensure the client name is a string
+        if not isinstance(client_name, str):
+            raise ProtocolError("Invalid client name!")
+
+        # Remove whitespace
+        client_name = client_name.strip()
+
+        # Ensure the client name is within nickname bounds
+        if not self.MIN_NAME_LEN <= len(client_name) <= self.MAX_NAME_LEN:
+            raise ProtocolError(
+                f"Client name must contain {self.MIN_NAME_LEN}-{self.MAX_NAME_LEN} characters!"
+            )
+
+        # Prevent invalid characters in client nicknames
+        if not client_name.isprintable():
+            raise ProtocolError("Invalid client name!")
+
+        # Confirm connection before any messages are sent to client
+        with self.__send_lock:
+            # Set validated client name
+            with self.__lock:
+                client.set_client_name(client_name)
+
+            # Confirm registration and provide client/player ID
+            send_message(
+                client_socket,
+                {
+                    "type": "connected",
+                    "client_id": client.get_client_id(),
+                    "client_name": client.get_client_name(),
+                },
+            )
+
+    # Handle Client
+    # Receives and processes messages from a connected client.
+    # Params:   client - ConnectedClient - client to be handled
+    # Returns: None
+    def __handle_client(self, client):
+        # Get client ID
+        client_id = client.get_client_id()
+
+        try:
+            # Register client
+            self.__register_client(client)
+
+            # While server is running
+            while self.__running:
+                # Get clients message
+                message = receive_message(client.get_client_socket())
+
+                # Client disconnected - Exit loop
+                if message is None:
+                    break
+
+                # Process received message
+                self.__handle_message(client, message)
+
+        except (ProtocolError, OSError) as error:
+            print(f"Client {client_id} error: {error}!")
+
+        finally:
+            # Disconnect and clean client info when they disconnect or an error occurs
+            self.__disconnect_client(client_id)
+
+    # Handle Message
+    # Determines how an incoming client message should proceed.
+    # Params:   client - ConnectedClient - client sending message
+    #           message - dict
+    # Returns: None
+    def __handle_message(self, client, message):
+        # Get message type
+        message_type = message.get("type")
+
+        # Chat message
+        if message_type == "chat":
+            content = message.get("message")
+
+            # Validate message
+            if not isinstance(content, str):
+                raise ProtocolError("Invalid chat message!")
+
+            # Send message to all other clients
+            self.broadcast(
+                {
+                    "type": "chat",
+                    "sender": client.get_client_id(),
+                    "sender_name": client.get_client_name(),
+                    "message": content,
+                },
+            )
+
+        else:
+            raise ProtocolError("Unknown message type!")
+
+    # Broadcast
+    # Sends a message to all connected registered clients except an excluded client.
+    # Params:   message - dict
+    #           excluded_client_id - int or None
+    # Returns: None
+    def broadcast(self, message, excluded_client_id=None):
+        # Copy registered clients before attempting to send
+        with self.__lock:
+            clients = [
+                client for client in self.__clients.values() if client.is_registered()
+            ]
+
+        # Iterate through clients
+        for client in clients:
+            # Skip excluded client id
+            if client.get_client_id() == excluded_client_id:
+                continue
+
+            try:
+                # Block other messages during send
+                with self.__send_lock:
+                    send_message(client.get_client_socket(), message)
+
+            except OSError:
+                # Disconnect and clean client info when they disconnect or an error occurs
+                self.__disconnect_client(client.get_client_id())
+
+    # Disconnect Client
+    # Removes a client and closes their connection.
+    # Params: client - ConnectedClient - client sending message
+    # Returns: None
+    def __disconnect_client(self, client_id):
+        # Get client connection to close and clean
+        with self.__lock:
+            # Remove and get client from client dictionary
+            client = self.__clients.pop(client_id, None)
+
+        # If client is found
+        if client is not None:
+            # Get socket
+            client_socket = client.get_client_socket()
+
+            try:
+                # Shutdown client socket operations
+                client_socket.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+            # Close the client socket
+            client_socket.close()
+
+            # Disconnect Message
+            message = f"{client.get_display_name()} disconnected!"
+            # Display disconnection on server
+            print(message)
+
+            # Inform other clients of a clients disconnection
+            if client.is_registered() and self.__running:
+                self.broadcast(
+                    {
+                        "type": "disconnected",
+                        "client_id": client.get_client_id(),
+                        "client_name": client.get_client_name(),
+                        "message": message,
+                    }
+                )
+
+    # Get Connected Clients
+    # Returns the IDs of all connected clients.
+    # Params: None
+    # Returns: tuple - Connected client IDs
+    def get_connected_clients(self):
+        with self.__lock:
+            return tuple(self.__clients.keys())
+
+    # Is Running
+    # Determines whether the server is currently running.
+    # Params: None
+    # Returns: bool
+    def is_running(self):
+        return self.__running
+
+    # Stop
+    # Stops the server and disconnects all connected clients.
+    # Params: None
+    # Returns: None
+    def stop(self):
+        # Sets server status to not running
+        with self.__lock:
+            self.__running = False
+
+        # Get client ids - outside of lock to prevent server dealock when closing
+        client_ids = self.get_connected_clients()
+
+        # Iterate through clients and disconnect them
+        for client_id in client_ids:
+            self.__disconnect_client(client_id)
+
+        # If server socket is open - Close and set status to none
+        if self.__server_socket is not None:
+            self.__server_socket.close()
+            self.__server_socket = None
+
+
+# Server entry point for testing
+if __name__ == "__main__":
+    server = Server()
+
+    try:
+        server.start()
+
+    except KeyboardInterrupt:
+        print("\nShutting down server...")
+
+    finally:
+        server.stop()
