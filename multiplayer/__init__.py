@@ -9,6 +9,7 @@ from .lobby_player import LobbyPlayer
 from .lobby import Lobby
 from .client import Client
 from .server import Server
+from .session import Session
 
 __all__ = [
     "ProtocolError",
@@ -20,4 +21,5 @@ __all__ = [
     "Lobby",
     "Client",
     "Server",
+    "Session",
 ]

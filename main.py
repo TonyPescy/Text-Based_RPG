@@ -13,7 +13,12 @@ Purpose: Runs the command line interface.
 # Imports
 # from commands import CLI
 from commands.command_line_interface import CLI
-from ui import DungeonUI, is_interactive_terminal, clear_interactive_screen
+from ui import (
+    DungeonUI,
+    MultiplayerUI,
+    is_interactive_terminal,
+    clear_interactive_screen,
+)
 
 
 def main():
@@ -34,11 +39,26 @@ def main():
             if command.lower() == "quit":
                 break
 
-            # Process command
+            # Enter multiplayer without modifying the single-player game state.
+            if command.strip().lower() == "multiplayer":
+                try:
+                    if MultiplayerUI().run():
+                        break
+                except EOFError:
+                    break
+
+                if is_interactive_terminal():
+                    clear_interactive_screen()
+                    print(DungeonUI().render_title_screen())
+                continue
+
+            # Process single-player command
             main_cli.process_command(command)
+
     # Handle keybaord interrupt
     except KeyboardInterrupt:
         pass
+
     # Finally with good bye screen
     finally:
         if is_interactive_terminal():

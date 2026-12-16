@@ -13,6 +13,7 @@ Tony Pescatore
 ## Table of Contents
 
 - [Running The Game](#running-the-game)
+    - [Multiplayer Lobby](#multiplayer-lobby-wip)
 - [Entities](#entities)
 - [Equipment](#equipment)
 - [Tiles](#tiles)
@@ -60,9 +61,33 @@ When you reach the exit tile, the player can advance to the next floor by using:
 next floor
 ```
 
+### Multiplayer Lobby (WIP)
+
+The multiplayer menu can be opened from the title screen using:
+
+```
+multiplayer
+```
+
+To host, enter `create` (default port 5000) or `create [port]` and select a unique nickname. To join from another computer on the same trusted local network, enter `join [host IPv4 address] [port]` and select a nickname. On the host computer, run `ipconfig` in a separate Windows terminal to find the active network adapter's IPv4 address. A second game instance on the same computer can join using `127.0.0.1`. The host's firewall must allow the selected connection on the private network.
+
+The server assigns each client a unique ID. The lobby supports 2–4 players, and each player must select a class and ready up before the host can start.
+
+| Command | Description |
+| --- | --- |
+| `class warrior` / `class mage` | Select a character class |
+| `ready` / `unready` | Update ready status |
+| `chat [message]` | Send a message as Name (ID): message |
+| `refresh` or Enter | Display current lobby and chat updates |
+| `start` | Host-only request to start once all players are ready |
+| `leave` | Return to the multiplayer menu |
+| `quit` | Exit the game and clean up connections |
+
+Leaving a hosted lobby shuts down that server; a joining player can leave without ending the host's server. The networking and lobby start transition are implemented, but shared dungeon generation and synchronized gameplay are not yet connected. Multiplayer uses unencrypted TCP for local testing; do not expose it directly to the public internet.
+
 ### Exiting The Game
 
-Exit the game by using the keyboard interrupt or by entering "quit" as a command.
+Exit the game by using the keyboard interrupt or by entering `quit` as a command.
 
 
 ## Entities

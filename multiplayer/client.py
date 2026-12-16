@@ -119,8 +119,8 @@ class Client:
 
             self.__receive_thread.start()
 
-        except Exception:
-            # Clean unsuccessful connection
+        except BaseException:
+            # Clean unsuccessful or interrupted connection
             self.disconnect()
             client_socket.close()
             raise
@@ -163,7 +163,7 @@ class Client:
     def send(self, message):
         # Prevent concurrent message transmissions
         with self.__send_lock:
-            # Retrieve active client socket
+            # Get active client socket
             with self.__lock:
                 if not self.__connected:
                     raise ValueError("Client is not connected!")
@@ -191,13 +191,13 @@ class Client:
         )
 
     # Get Received Messages
-    # Retrieves and removes all currently queued messages.
+    # Gets and removes all currently queued messages.
     # Params: None
     # Returns: tuple - Received messages
     def get_received_messages(self):
         messages = []
 
-        # Retrieve all available messages
+        # Get all available messages
         while True:
             try:
                 messages.append(self.__received_messages.get_nowait())
@@ -293,7 +293,7 @@ class Client:
     # Params: None
     # Returns: None
     def disconnect(self):
-        # Retrieve connection and reset client information
+        # Get connection and reset client information
         with self.__lock:
             client_socket = self.__client_socket
             # Clear
@@ -315,8 +315,11 @@ class Client:
         # Wait for receiving thread to finish
         receive_thread = self.__receive_thread
 
+        # Ensure receive_thread exists and is not current thread
         if (
             receive_thread is not None
+            and receive_thread.ident is not None
             and receive_thread is not threading.current_thread()
         ):
+            # Wait up to 2 seconds to allow receive thread to finish
             receive_thread.join(timeout=2.0)

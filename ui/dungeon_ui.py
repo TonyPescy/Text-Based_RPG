@@ -594,18 +594,10 @@ class DungeonUI:
     # Params:   None
     # Returns: string
     def render_multiplayer_menu(self):
-        return (
-            self.render_header()
-            + "\n"
-            + "\n".join(
-                [
-                    "create <servername> - Host a multiplayer game",
-                    "join <servername> - Join a multiplayer game",
-                    "return - Return to main menu",
-                    "quit - Exit game",
-                ]
-            )
-        )
+        # Import locally to avoid a circular dependency between UI classes - Could be cleaned up > Get working first
+        from .multiplayer_ui import MultiplayerUI
+
+        return self.render_header() + "\n" + MultiplayerUI.render_menu()
 
     # Render UI
     # Generates the complete dungeon gameplay interface
