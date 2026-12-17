@@ -208,28 +208,37 @@ class Lobby:
         with self.__lock:
             return self.__can_start_game()
 
+    # Validate Start Game
+    # Checks that a requesting player is allowed to begin the game - Caller MUST hold lobby lock
+    # Params: player_id - int
+    # Returns: None
+    def __validate_start_game(self, player_id):
+        if self.__game_started:
+            raise ValueError("Game has already started!")
+
+        self.__get_player(player_id)
+
+        if player_id != self.__host_id:
+            raise ValueError("Only the host can start the game!")
+
+        if not self.__can_start_game():
+            raise ValueError("Lobby is not ready to start!")
+
+    # Validate Start Game
+    # Checks eligibility without marking the lobby as started.
+    # Params: player_id - int
+    # Returns: None
+    def validate_start_game(self, player_id):
+        with self.__lock:
+            self.__validate_start_game(player_id)
+
     # Start Game
-    # Marks the lobby as started and prevents further modifications
+    # Marks the lobby as started and prevents further modifications.
     # Params: player_id - int - ID of requesting player
     # Returns: None
     def start_game(self, player_id):
         with self.__lock:
-            # Prevent starting an active game
-            if self.__game_started:
-                raise ValueError("Game has already started!")
-
-            # Ensure requesting player exists
-            self.__get_player(player_id)
-
-            # Only allow host to start the game
-            if player_id != self.__host_id:
-                raise ValueError("Only the host can start the game!")
-
-            # Ensure all game start requirements are met
-            if not self.__can_start_game():
-                raise ValueError("Lobby is not ready to start!")
-
-            # Mark game as started
+            self.__validate_start_game(player_id)
             self.__game_started = True
 
     # Get Info

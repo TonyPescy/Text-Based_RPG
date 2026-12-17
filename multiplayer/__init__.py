@@ -10,6 +10,7 @@ from .lobby import Lobby
 from .client import Client
 from .server import Server
 from .session import Session
+from .multiplayer_game import MultiplayerGame
 
 __all__ = [
     "ProtocolError",
@@ -22,4 +23,5 @@ __all__ = [
     "Client",
     "Server",
     "Session",
+    "MultiplayerGame",
 ]

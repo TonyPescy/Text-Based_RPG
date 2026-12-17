@@ -9,6 +9,7 @@ Purpose: Houses functions needed for specific multiplayer ui elements.
 # Imports
 from multiplayer import Session, ProtocolError
 from .dungeon_ui import DungeonUI, clear_interactive_screen, is_interactive_terminal
+from .dungeon_map_renderer import DungeonMapRenderer
 
 
 # Multiplayer UI
@@ -84,7 +85,7 @@ class MultiplayerUI:
 
             if lobby["game_started"]:
                 lines.append("GAME STARTED - Lobby locked.")
-                lines.append("Shared dungeon gameplay is not connected yet.")
+                lines.append("Waiting for shared dungeon information...")
             elif lobby["can_start_game"]:
                 lines.append("Everyone is ready! Waiting for the host to start.")
             else:
@@ -104,7 +105,8 @@ class MultiplayerUI:
                 ]
             )
             if lobby is not None and lobby["host_id"] == session.get_client_id():
-                lines.append("start - Start the game (when everyone is ready)")
+                lines.append("start - Start the game (15x15;  when everyone is ready)")
+                lines.append("start <width> <height> - Set dungeon dimensions")
 
         lines.extend(
             [
@@ -208,8 +210,13 @@ class MultiplayerUI:
         notice = ""
         while True:
             self.__session.poll_messages()
+
             if not self.__session.is_connected():
                 return False, "Disconnected from server!"
+
+            # Transition to dungeon UI when game information is received
+            if self.__session.get_game_snapshot() is not None:
+                return self.__run_dungeon()
 
             clear_interactive_screen()
             print(self.render_lobby(self.__session))
@@ -243,8 +250,29 @@ class MultiplayerUI:
                 elif command == "chat" and argument:
                     self.__session.send_chat_message(argument)
 
-                elif command == "start" and not argument:
-                    self.__session.start_game()
+                elif command == "start":
+                    # Retrieve dungeon dimensions
+                    dimensions = argument.split()
+
+                    # Start with default dimensions
+                    if not dimensions:
+                        self.__session.start_game()
+
+                    # Start with custom dimensions
+                    elif len(dimensions) == 2:
+                        try:
+                            width = int(dimensions[0])
+                            height = int(dimensions[1])
+                        except ValueError:
+                            raise ValueError(
+                                "Dungeon dimensions must be integers!"
+                            ) from None
+
+                        self.__session.start_game(width, height)
+
+                    # Invalid number of arguments
+                    else:
+                        raise ValueError("Use start or start <width> <height>!")
 
                 elif command == "refresh" and not argument:
                     self.__session.request_lobby_info()
@@ -256,5 +284,202 @@ class MultiplayerUI:
                 # opportunity to reply before redrawing; Enter refreshes again.
                 self.__session.poll_messages(timeout=0.3)
 
+            except (ValueError, OSError, ProtocolError) as error:
+                notice = f"Error: {error}"
+
+    # Render Dungeon Map
+    # Draws the server's dungeon snapshot, centered on the local player.
+    # Params:   snapshot - dict
+    #           player_id - int
+    #           full_map - bool
+    # Returns: str
+    @staticmethod
+    def render_dungeon_map(snapshot, player_id, full_map=False):
+        width, height = snapshot["width"], snapshot["height"]
+        players = set(snapshot["player_ids"])
+        entities = {
+            tuple(entity["position"]): entity for entity in snapshot["entities"]
+        }
+        loot = {tuple(entry["position"]) for entry in snapshot["loot"]}
+        entrance, exit_position = tuple(snapshot["entrance"]), tuple(snapshot["exit"])
+        renderer = DungeonMapRenderer
+        local_player = next(
+            (entity for entity in snapshot["entities"] if entity["id"] == player_id),
+            None,
+        )
+
+        # Restrict the viewport to 11x11 tiles when the full map is not requested.
+        if not full_map and local_player is not None:
+            x, y = local_player["position"]
+            left = max(0, min(x - 5, width - 11))
+            top = max(0, min(y - 5, height - 11))
+            right, bottom = min(width, left + 11), min(height, top + 11)
+        else:
+            left, top, right, bottom = 0, 0, width, height
+
+        # Allow multi-digit player IDs without misaligning the map.
+        cell_width = max(2, *(len(str(pid)) for pid in players))
+        spacing = renderer.TILE_SPACING
+        lines = ["   " + spacing.join(f"{x:>{cell_width}}" for x in range(left, right))]
+        for y in range(top, bottom):
+            cells = []
+            for x in range(left, right):
+                position = (x, y)
+                entity = entities.get(position)
+                if entity is not None:
+                    if not entity["alive"]:
+                        symbol = renderer.DEAD_SYMBOL
+                    elif entity["id"] in players:
+                        symbol = str(entity["id"])
+                    else:
+                        symbol = renderer.ENTITY_SYMBOLS.get(
+                            entity["type"].lower(), renderer.UNKNOWN_SYMBOL
+                        )
+                elif position == entrance:
+                    symbol = renderer.ENTRANCE_SYMBOL
+                elif position == exit_position:
+                    symbol = renderer.EXIT_SYMBOL
+                elif position in loot:
+                    symbol = renderer.LOOT_SYMBOL
+                else:
+                    symbol = renderer.TERRAIN_SYMBOLS.get(
+                        snapshot["terrain"][y][x].lower(), renderer.UNKNOWN_SYMBOL
+                    )
+                cells.append(f"{symbol:>{cell_width}}")
+            lines.append(f"{y:>2} " + spacing.join(cells))
+        return "\n".join(lines)
+
+    # Render Dungeon
+    # Displays the shared map, local character HUD, party and action log.
+    # Params:   session - Session
+    #           full_map - bool
+    # Returns: str
+    def render_dungeon(self, session, full_map=False):
+        snapshot = session.get_game_snapshot()
+        if snapshot is None:
+            return "Waiting for shared dungeon information..."
+
+        player_id = session.get_client_id()
+        entities = {entity["id"]: entity for entity in snapshot["entities"]}
+        player = entities.get(player_id)
+        lines = [
+            self.__dungeon_ui.render_header(),
+            "MULTIPLAYER DUNGEON",
+            f"Floor: {snapshot['floor_number']} | Turn: {snapshot['turn_number']}",
+            f"You: {session.get_display_name()}",
+            DungeonUI.SUB_SEPARATOR,
+            self.render_dungeon_map(snapshot, player_id, full_map),
+            "Numbers = player IDs | G = Goblin | S = Skeleton | O = Ogre",
+            "# = Wall | . = Floor | ~ = Water | T = Forest | $ = Loot",
+            "< = Entrance | > = Exit | X = Dead",
+            DungeonUI.SUB_SEPARATOR,
+        ]
+
+        if player is not None:
+            health, max_health = player["health"], player["max_health"]
+            lines.append(
+                f"{player['name']} ({player_id}) - {player['type'].capitalize()}"
+            )
+            lines.append(
+                f"HP: {health}/{max_health} "
+                + self.__dungeon_ui.generate_stat_bar(health, max_health)
+            )
+            if "mana" in player:
+                mana, max_mana = player["mana"], player["max_mana"]
+                lines.append(
+                    f"MP: {mana}/{max_mana} "
+                    + self.__dungeon_ui.generate_stat_bar(mana, max_mana)
+                )
+            lines.append(
+                f"Attack: {player['attack']} | Defence: {player['defence']} "
+                f"| Speed: {player['speed']}"
+            )
+            for item in player["inventory"]:
+                lines.append(f"{item['slot']}: {item['name']} ({item['rarity']})")
+            modifiers = [
+                f"{stat}: {value:+g}{'%' if group == 'Percent_modifiers' else ''}"
+                for group, values in player["active_modifiers"].items()
+                for stat, value in values.items()
+            ]
+            lines.append("Modifiers: " + (", ".join(modifiers) or "None"))
+            lines.append("Buffs: " + (", ".join(player["buffs"]) or "None"))
+
+        lines.extend([DungeonUI.SUB_SEPARATOR, "PARTY"])
+        for member in snapshot["players"]:
+            member_id = member["player_id"]
+            entity = entities.get(member_id)
+            name = f"{member['player_name']} ({member_id})"
+            if member_id == player_id:
+                name += " [YOU]"
+            if not member["connected"]:
+                lines.append(f"{name} | Disconnected")
+            elif entity is not None:
+                lines.append(
+                    f"{name} | {entity['type'].capitalize()} | "
+                    f"HP: {entity['health']}/{entity['max_health']} "
+                    f"| Position: {tuple(entity['position'])}"
+                )
+
+        lines.extend([DungeonUI.SUB_SEPARATOR, "ACTION LOG"])
+        lines.extend(
+            [f"Turn {turn}: {message}" for turn, message in snapshot["action_log"]]
+            or ["No actions yet."]
+        )
+        lines.extend([DungeonUI.SUB_SEPARATOR, "CHAT"])
+        lines.extend(session.get_messages() or ("No messages yet.",))
+        lines.extend(
+            [
+                DungeonUI.SUB_SEPARATOR,
+                "map - Toggle full map / local viewport",
+                "refresh or Enter - Refresh dungeon and chat",
+                "chat <message> - Send a message",
+                "leave - Return to multiplayer menu | quit - Exit game",
+                "Movement and combat will be enabled in the next update.",
+            ]
+        )
+        return "\n".join(lines)
+
+    # Run Dungeon
+    # Renders the latest server snapshot between multiplayer commands.
+    # Params: None
+    # Returns: tuple - Quit status and message for the multiplayer menu
+    def __run_dungeon(self):
+        full_map = False
+        notice = ""
+        while True:
+            self.__session.poll_messages()
+            if not self.__session.is_connected():
+                return False, "Disconnected from server!"
+
+            clear_interactive_screen()
+            print(self.render_dungeon(self.__session, full_map))
+            if notice:
+                print(notice)
+                notice = ""
+
+            parts = self.__read_input("dungeon> ").strip().split(maxsplit=1)
+            command = parts[0].lower() if parts else "refresh"
+            argument = parts[1] if len(parts) == 2 else ""
+
+            if command == "leave" and not argument:
+                return False, "Left multiplayer dungeon."
+            if command == "quit" and not argument:
+                return True, ""
+
+            if not self.__session.is_connected():
+                return False, "Disconnected from server!"
+
+            try:
+                if command == "map" and not argument:
+                    full_map = not full_map
+                    continue
+                elif command == "chat" and argument:
+                    self.__session.send_chat_message(argument)
+                elif command == "refresh" and not argument:
+                    self.__session.request_game_state()
+                else:
+                    raise ValueError("Invalid dungeon command!")
+
+                self.__session.poll_messages(timeout=0.3)
             except (ValueError, OSError, ProtocolError) as error:
                 notice = f"Error: {error}"

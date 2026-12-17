@@ -270,15 +270,21 @@ class Client:
         )
 
     # Start Game
-    # Requests that the game be started.
+    # Requests that the host start the game, optionally specifying dimensions.
+    # Params: width/height - int or None
+    # Returns: None
+    def start_game(self, width=None, height=None):
+        message = {"type": "start_game"}
+        if width is not None or height is not None:
+            message.update({"width": width, "height": height})
+        self.send(message)
+
+    # Request Game State
+    # Requests the current shared dungeon snapshot from the server.
     # Params: None
     # Returns: None
-    def start_game(self):
-        self.send(
-            {
-                "type": "start_game",
-            }
-        )
+    def request_game_state(self):
+        self.send({"type": "get_game_state"})
 
     # Is Connected
     # Determines whether the client is connected to a server.
@@ -315,11 +321,9 @@ class Client:
         # Wait for receiving thread to finish
         receive_thread = self.__receive_thread
 
-        # Ensure receive_thread exists and is not current thread
         if (
             receive_thread is not None
             and receive_thread.ident is not None
             and receive_thread is not threading.current_thread()
         ):
-            # Wait up to 2 seconds to allow receive thread to finish
             receive_thread.join(timeout=2.0)

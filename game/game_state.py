@@ -28,6 +28,11 @@ PLAYER_ID = 1  # Always 1 as it is created first before anything else is created
 # GamesState Class to handle game state stats
 class GameState:
 
+    # Constants
+    MIN_PARTY_SIZE = 2
+    MAX_PARTY_SIZE = 4
+    MAX_SPAWN_ATTEMPTS = 10
+
     # Init with necessary variables
     def __init__(self):
         self.__grid = None
@@ -40,7 +45,7 @@ class GameState:
         self.__map_created = False
         self.__turn_number = 1
         self.__is_saved = True
-        self.__player_id = PLAYER_ID
+        self.__player_ids = (PLAYER_ID,)
         self.__dungeon_generator = DungeonGenerator()
         self.__item_ids_issued = 0
         self.__dungeon_population_manager = DungeonPopulationManager()
@@ -60,6 +65,7 @@ class GameState:
         enemy_action_points: tuple = ()
         action_log_memento: ActionLog.Memento = ActionLog.Memento(())
         enemies_defeated: int = 0
+        player_ids: tuple = (PLAYER_ID,)
 
     # Record Action
     # Records a gameplay event only during a dungeon run.
@@ -162,24 +168,9 @@ class GameState:
         ):
             raise ValueError("Player type must be Warrior or Mage")
 
-        # Generate the first dungeon floor
-        self.__current_floor = self.__dungeon_generator.generate(
-            1,
-            width,
-            height,
-        )
-
-        # Get the generated floor's grid
-        self.__grid = self.__current_floor.get_grid()
-
-        # Reset all entities and run information
-        self.__action_log.clear()
-        self.__enemies_defeated = 0
-        self.__enemy_action_points = {}
-        self.__entity_list = []
-        self.__turn_number = 1
-        self.__entity_ids_issued = 1
-        self.__item_ids_issued = 0
+        # Generate the floor before replacing the previous run.
+        floor = self.__dungeon_generator.generate(1, width, height)
+        self.__initialize_run(floor, (PLAYER_ID,))
 
         # Spawn in the player at the generated entrance (entity_id = 1)
         entrance_x, entrance_y = self.__current_floor.get_info().entrance
@@ -203,6 +194,108 @@ class GameState:
         # Mark the game as unsaved
         self.mark_as_unsaved()
 
+    # Initialize Run
+    # Resets shared game state for a new single-player or multiplayer floor.
+    # Params:   floor - DungeonFloor
+    #           player_ids - tuple
+    # Returns: None
+    def __initialize_run(self, floor, player_ids):
+        self.__current_floor = floor
+        self.__grid = floor.get_grid()
+        self.__player_ids = player_ids
+        self.__action_log.clear()
+        self.__enemies_defeated = 0
+        self.__enemy_action_points = {}
+        self.__entity_list = []
+        self.__turn_number = 1
+        self.__entity_ids_issued = 1
+        self.__item_ids_issued = 0
+
+    # Create Multiplayer Game
+    # Generates a shared dungeon and spawns each player with their client ID.
+    # Params:   width/height - ints - Grid dimensions
+    #           players - dict - Client IDs mapped to selected character classes
+    # Returns: None
+    def create_multiplayer_game(self, width, height, players):
+        # Validate roster before changing any game state
+        if (
+            not isinstance(players, dict)
+            or not self.MIN_PARTY_SIZE <= len(players) <= self.MAX_PARTY_SIZE
+        ):
+            raise ValueError("Multiplayer requires 2-4 players!")
+
+        # Iterate over and validate players
+        for player_id, player_type in players.items():
+            if type(player_id) is not int or player_id < 1:
+                raise ValueError("Player IDs must be positive integers!")
+
+            if not isinstance(player_type, str) or player_type.lower() not in (
+                "warrior",
+                "mage",
+            ):
+                raise ValueError("Player type must be Warrior or Mage")
+
+        # Sort the IDs for consistent placement, even when IDs contain gaps.
+        player_ids = tuple(sorted(players))
+
+        # Small/tight floors may not have room for the entire party
+        for _ in range(self.MAX_SPAWN_ATTEMPTS):
+            floor = self.__dungeon_generator.generate(1, width, height)
+            positions = self.__get_party_spawn_positions(floor, len(player_ids))
+            if len(positions) == len(player_ids):
+                break
+        else:
+            raise ValueError("Not enough room to spawn the entire party!")
+
+        self.__initialize_run(floor, player_ids)
+
+        # Reserve all player IDs before creating any enemy entities.
+        self.__entity_ids_issued = max(player_ids) + 1
+
+        # Spawn players on distinct, reachable tiles near the entrance.
+        for player_id, (x, y) in zip(player_ids, positions):
+            spawned_id = self.__spawn_entity_with_id(
+                x, y, players[player_id].lower(), player_id
+            )
+            if spawned_id != player_id:
+                raise RuntimeError("Failed to create multiplayer player!")
+
+        # Populate the floor only after the entire party is present.
+        self.mark_map_created()
+        self.__dungeon_population_manager.populate_floor(self)
+        self.mark_as_unsaved()
+
+    # Get Party Spawn Positions
+    # Uses BFS to find distinct reachable tiles closest to the entrance that is not an exit
+    # Params:   floor - DungeonFloor
+    #           count - int - Number of players
+    # Returns: list - Spawn coordinates, ordered by path distance
+    def __get_party_spawn_positions(self, floor, count):
+        info = floor.get_info()
+        grid = floor.get_grid()
+        queue = deque([info.entrance])
+        visited = {info.entrance}
+        positions = []
+
+        # BFS
+        while queue and len(positions) < count:
+            x, y = queue.popleft()
+            if (x, y) != info.exit:
+                positions.append((x, y))
+
+            # Explore passable neighboring tiles in all four directions.
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if (
+                    (nx, ny) not in visited
+                    and 0 <= nx < info.width
+                    and 0 <= ny < info.height
+                    and grid.is_passable(nx, ny)
+                ):
+                    visited.add((nx, ny))
+                    queue.append((nx, ny))
+
+        return positions
+
     # Advance Floor
     # Generates the next floor and transfers the existing player entity
     # Params:   width/height - ints - New floor dimensions
@@ -212,6 +305,10 @@ class GameState:
         if self.__current_floor is None:
             raise ValueError("Cannot advance without an active dungeon floor")
 
+        # Party floor progression will be handled by the multiplayer turn system.
+        if self.is_multiplayer():
+            raise ValueError("Multiplayer floor progression is not implemented yet!")
+
         # Get current floor dimensions and information
         current_info = self.__current_floor.get_info()
 
@@ -220,7 +317,7 @@ class GameState:
         height = current_info.height if height is None else height
 
         # Ensure the player exists
-        player = self.get_entity_from_list(self.__player_id)
+        player = self.get_entity_from_list(PLAYER_ID)
 
         if player is None:
             raise ValueError("No player entity exists!")
@@ -299,8 +396,9 @@ class GameState:
     def reset_map(self):
         self.__action_log.clear()
         self.__enemies_defeated = 0
-        # Reset the active floor
+        # Reset the active floor and default player roster
         self.__current_floor = None
+        self.__player_ids = (PLAYER_ID,)
         # Reset Grid
         self.__grid = None
         # reset entity id counter
@@ -424,8 +522,8 @@ class GameState:
             # Prevent processing a dead player during dungeon runs
             if (
                 self.__current_floor is not None
-                and entity_info.id == self.__player_id
-                and not entity.is_alive()
+                and entity_info.id in self.__player_ids
+                and (entity_info.health <= 0 or not entity.is_alive())
             ):
                 continue
 
@@ -482,7 +580,7 @@ class GameState:
             return
 
         # Prevent removing the player during dungeon runs
-        elif self.__current_floor is not None and entity_id == self.__player_id:
+        elif self.__current_floor is not None and entity_id in self.__player_ids:
             return
 
         # Get entity information
@@ -567,36 +665,41 @@ class GameState:
     # Returns: id - int - entity id
     def spawn_entity(self, x, y, entity_type):
 
-        # Ensure only one player exists during a dungeon run
+        # Procedural runs control player spawning during initialization.
         if self.__current_floor is not None and entity_type.lower() in (
             "warrior",
             "mage",
         ):
+            if self.is_multiplayer():
+                raise ValueError(
+                    "Players are assigned when the multiplayer game starts!"
+                )
 
-            # Check if a player already exists
             for existing_entity in self.__entity_list:
-                existing_info = existing_entity.get_info()
-
-                if existing_info.e_type.lower() in ("warrior", "mage"):
+                if existing_entity.get_info().e_type.lower() in ("warrior", "mage"):
                     raise ValueError("Only one player entity is allowed!")
 
-        # Spawn entity on grid
+        return self.__spawn_entity_with_id(x, y, entity_type, self.__entity_ids_issued)
+
+    # Spawn Entity With ID
+    # Creates an entity using an assigned ID, including a multiplayer client ID.
+    # Params:   x/y - ints
+    #           entity_type - str
+    #           entity_id - int
+    # Returns: int or None - Assigned entity ID
+    def __spawn_entity_with_id(self, x, y, entity_type, entity_id):
+        if self.get_entity_from_list(entity_id) is not None:
+            raise ValueError("Entity ID is already in use!")
+
         spawned_entity = self.__grid.spawn_entity(
-            int(x),
-            int(y),
-            entity_type,
-            self.__entity_ids_issued,
+            int(x), int(y), entity_type, entity_id
         )
 
-        # Check if entity was created successfully
         if spawned_entity is None:
             return None
 
-        # Get newly assigned entity ID
-        entity_id = self.__entity_ids_issued
-
-        # Increment entity IDs issued
-        self.__entity_ids_issued += 1
+        # Keep the next automatically issued ID above all assigned IDs.
+        self.__entity_ids_issued = max(self.__entity_ids_issued, entity_id + 1)
 
         # Add real entity object to list
         self.__entity_list.append(spawned_entity)
@@ -861,7 +964,7 @@ class GameState:
     # Params: entity_id - int - Defeated entity ID
     # Returns: None
     def record_enemy_defeat(self, entity_id):
-        if self.__current_floor is not None and entity_id != self.__player_id:
+        if self.__current_floor is not None and entity_id not in self.__player_ids:
             self.__enemies_defeated += 1
 
     # Get Enemies Defeated
@@ -959,6 +1062,7 @@ class GameState:
             enemy_action_points=tuple(sorted(self.__enemy_action_points.items())),
             action_log_memento=self.__action_log.create_memento(),
             enemies_defeated=self.__enemies_defeated,
+            player_ids=self.__player_ids,
         )
 
     # Restore Memento
@@ -981,6 +1085,20 @@ class GameState:
 
         if type(memento.enemies_defeated) is not int or memento.enemies_defeated < 0:
             raise ValueError("Invalid enemies defeated!")
+        # Validate the roster before replacing game state.
+        player_ids = memento.player_ids
+        if (
+            not isinstance(player_ids, tuple)
+            or not 1 <= len(player_ids) <= self.MAX_PARTY_SIZE
+            or any(
+                type(player_id) is not int or player_id < 1 for player_id in player_ids
+            )
+            or len(set(player_ids)) != len(player_ids)
+            or (len(player_ids) == 1 and player_ids != (PLAYER_ID,))
+            or (len(player_ids) > 1 and memento.floor_memento is None)
+        ):
+            raise ValueError("Invalid player IDs!")
+
         restored_log = ActionLog()
         restored_log.restore(memento.action_log_memento)
 
@@ -1018,6 +1136,22 @@ class GameState:
 
             # Add the restored Entity to the new list
             restored_entities.append(entity)
+
+        # A multiplayer memento must keep entity identities consistent.
+        if len(player_ids) > 1:
+            entity_ids = set()
+            for entity in restored_entities:
+                info = entity.get_info()
+                if (
+                    info.id in entity_ids
+                    or (info.id in player_ids)
+                    != (info.e_type.lower() in ("warrior", "mage"))
+                    or (info.id not in player_ids and info.id <= max(player_ids))
+                ):
+                    raise ValueError("Invalid multiplayer entity IDs!")
+                entity_ids.add(info.id)
+            if memento.entity_ids_issued <= max(set(player_ids) | entity_ids):
+                raise ValueError("Invalid multiplayer entity ID counter!")
 
         # Restore grid and dungeon floor
         restored_grid = None
@@ -1073,7 +1207,7 @@ class GameState:
 
         self.__map_created = memento.map_created
         self.__turn_number = memento.turn_number
-        self.__player_id = PLAYER_ID
+        self.__player_ids = tuple(sorted(player_ids))
 
         # Reconnect state managers after restoring entities
         for entity in self.__entity_list:
@@ -1100,6 +1234,9 @@ class GameState:
     # Params: entity_id - int - entity to remove
     # Returns:
     def undo_spawn(self, entity_id):
+        if self.is_multiplayer():
+            raise ValueError("Undo spawn is not available during multiplayer runs!")
+
         # Remove entity
         self.remove_entity_from_game(entity_id)
         # Reduce ids counter
@@ -1180,8 +1317,14 @@ class GameState:
             if player_info.e_type.lower() not in ("warrior", "mage"):
                 continue
 
+            if (
+                self.__current_floor is not None
+                and player_info.id not in self.__player_ids
+            ):
+                continue
+
             # Check if player is alive
-            if not entity.is_alive():
+            if player_info.health <= 0 or not entity.is_alive():
                 continue
 
             # Get player position
@@ -1277,6 +1420,9 @@ class GameState:
     # Params: None
     # Returns: None
     def process_ai_for_all_entities(self):
+        if self.is_multiplayer():
+            raise ValueError("Multiplayer turn synchronization is not implemented yet!")
+
         if self.__current_floor is not None:
             self.__process_dungeon_ai()
             return
@@ -1545,6 +1691,9 @@ class GameState:
     # Params: None
     # Returns: None
     def process_turn(self):
+        if self.is_multiplayer():
+            raise ValueError("Multiplayer turn synchronization is not implemented yet!")
+
         # Process turn only while player is alive
         if not self.is_game_over():
 
@@ -1574,31 +1723,63 @@ class GameState:
         if self.__current_floor is None:
             return False
 
-        # Get player entity
-        player = self.get_entity_from_list(self.__player_id)
+        # A dungeon run ends only when no registered player is alive.
+        return not self.get_living_player_ids()
 
-        # Ensure player exists
-        if player is None:
-            return True
+    # Is Multiplayer
+    # Determines whether the active dungeon has a multiplayer roster.
+    # Params: None
+    # Returns: bool
+    def is_multiplayer(self):
+        return self.__current_floor is not None and len(self.__player_ids) > 1
 
-        # Get player information
-        player_info = player.get_info()
+    # Get Player IDs
+    # Gets the reserved player IDs, including defeated or removed players.
+    # Params: None
+    # Returns: tuple
+    def get_player_ids(self):
+        return self.__player_ids if self.__current_floor is not None else ()
 
-        # Check player health and death status
-        return player_info.health <= 0 or not player.is_alive()
+    # Get Living Player IDs
+    # Gets all registered player IDs whose entities currently exist and are alive.
+    # Params: None
+    # Returns: tuple
+    def get_living_player_ids(self):
+        living = []
+        for player_id in self.get_player_ids():
+            player = self.get_entity_from_list(player_id)
+            if (
+                player is not None
+                and player.get_info().health > 0
+                and player.is_alive()
+            ):
+                living.append(player_id)
+        return tuple(living)
 
     # Get Player Info
-    # Gets information about the current player
-    # Params: None
-    # Returns: EntityInfo, MageInfo or None - Player information
-    def get_player_info(self):
-
-        # Ensure dungeon run exists
+    # Gets information for a registered player; defaults to the first player.
+    # Params: player_id - int or None
+    # Returns: EntityInfo, MageInfo or None
+    def get_player_info(self, player_id=None):
         if self.__current_floor is None:
             return None
+        if player_id is None:
+            player_id = self.__player_ids[0]
+        if player_id not in self.__player_ids:
+            return None
+        return self.get_entity_info_from_list(player_id)
 
-        # Return player information
-        return self.get_entity_info_from_list(self.__player_id)
+    # Get All Players Info
+    # Gets the information of all registered player entities still present.
+    # Params: None
+    # Returns: tuple
+    def get_all_players_info(self):
+        players = []
+        for player_id in self.get_player_ids():
+            info = self.get_player_info(player_id)
+            if info is not None:
+                players.append(info)
+        return tuple(players)
 
     # Get All Entities Info
     # Gets information about all entities currently in the game

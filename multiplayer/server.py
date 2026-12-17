@@ -16,6 +16,7 @@ from multiplayer import (
 )
 from .connected_client import ConnectedClient
 from .lobby import Lobby
+from .multiplayer_game import MultiplayerGame
 
 
 # Server
@@ -27,9 +28,7 @@ class Server:
         self.__port = port
         self.__server_socket = None
         self.__running = False
-        # Determines if server diagnostics are shown
         self.__verbose = verbose
-        # Signals when the server startup has been completed
         self.__startup_complete = threading.Event()
 
         # Connected clients and their assigned IDs
@@ -44,8 +43,9 @@ class Server:
         # Lobby
         # Manages lobby players
         self.__lobby = Lobby()
-        # Syncs lobby changes
+        # Synchronizes lobby and multiplayer game state changes.
         self.__lobby_lock = threading.RLock()
+        self.__game = None
 
     # Constants
     MAX_NAME_LEN = 12
@@ -56,17 +56,13 @@ class Server:
     # Params: None
     # Returns: None
     def start(self):
-        # Protect socket initialization from concurrent shutdown
+        # Protect socket initialization from concurrent shutdown.
         with self.__lock:
-            # Server can only run once
             if self.__running:
                 raise ValueError("Server is already running!")
 
-            # Reset startup completion status
             self.__startup_complete.clear()
-
             try:
-                # Create socket
                 self.__server_socket = socket.socket(
                     socket.AF_INET,
                     socket.SOCK_STREAM,
@@ -78,19 +74,13 @@ class Server:
                     socket.SO_REUSEADDR,
                     1,
                 )
-                # Bind socket to celected address and port
                 self.__server_socket.bind((self.__host, self.__port))
-                # Listen for client connections
                 self.__server_socket.listen()
-                # Timeout to check for server running status
                 self.__server_socket.settimeout(1.0)
-                # Set running status
                 self.__running = True
-                # Get actual address and port of socket
                 address = self.__server_socket.getsockname()
 
             except BaseException:
-                # Close and clear socket if startup fails
                 if self.__server_socket is not None:
                     self.__server_socket.close()
                     self.__server_socket = None
@@ -99,14 +89,13 @@ class Server:
                 raise
 
         try:
-            # Notify the host session that the socket is ready for connections
+            # Notify the host session that the listening socket is ready.
             self.__startup_complete.set()
             self.__log(f"Server listening on {address}")
-            # Begin accepting clients
             self.__accept_clients()
 
         finally:
-            # Ensure sockets are closed during failures or loop ending
+            # Ensure sockets are closed even when startup fails.
             self.stop()
             self.__startup_complete.set()
 
@@ -338,6 +327,7 @@ class Server:
             "set_ready",
             "get_lobby",
             "start_game",
+            "get_game_state",
         ):
             self.__handle_lobby_message(
                 client,
@@ -389,8 +379,11 @@ class Server:
             # If client is found
             if client is not None:
 
-                # Remove player from lobby
+                # Remove player from lobby and active dungeon if present.
                 self.__lobby.remove_player(client_id)
+                game_changed = self.__game is not None and self.__game.remove_player(
+                    client_id
+                )
 
                 # Get socket
                 client_socket = client.get_client_socket()
@@ -419,8 +412,10 @@ class Server:
                             "message": message,
                         }
                     )
-                    # Broadcast update
+                    # Broadcast updates to the remaining players.
                     self.__broadcast_lobby_update()
+                    if game_changed:
+                        self.__broadcast_game_snapshot()
             else:
                 return
 
@@ -496,17 +491,21 @@ class Server:
 
                 # Start game
                 elif message_type == "start_game":
-                    self.__lobby.start_game(client_id)
+                    self.__start_game(client_id, message)
+                    return
 
-                    self.__broadcast_lobby_update()
+                # Request a fresh copy of the current shared dungeon
+                elif message_type == "get_game_state":
+                    if self.__game is None:
+                        raise ValueError("Game has not started!")
 
-                    self.broadcast(
+                    self.__send_to_client(
+                        client,
                         {
-                            "type": "game_started",
-                            "lobby": self.__lobby.get_info(),
-                        }
+                            "type": "game_state",
+                            "game": self.__game.get_snapshot(),
+                        },
                     )
-
                     return
 
                 # Unknown lobby message
@@ -527,6 +526,69 @@ class Server:
 
             # Broadcast update
             self.__broadcast_lobby_update()
+
+    # Start Game
+    # Creates the server's shared dungeon and sends the first snapshot - Caller MUST hold lobby lock
+    # Params:   client_id - int
+    #           message - dict
+    # Returns: None
+    def __start_game(self, client_id, message):
+        # Validate
+        self.__lobby.validate_start_game(client_id)
+
+        # Both dimensions are optional, but if one exists the other is needed
+        if ("width" in message) != ("height" in message):
+            raise ValueError("Provide both dungeon width and height!")
+
+        width = message.get("width", MultiplayerGame.DEFAULT_WIDTH)
+        height = message.get("height", MultiplayerGame.DEFAULT_HEIGHT)
+        players = self.__lobby.get_info()["players"]
+
+        # Generate a candidate game before committing the transition - If it fails, the lobby remains open and players can retry.
+        try:
+            game = MultiplayerGame(width, height, players)
+            snapshot = game.get_snapshot()
+        except (ValueError, RuntimeError) as error:
+            raise ValueError(f"Unable to start game: {error}") from error
+
+        if not self.__running:
+            raise ValueError("Server is shutting down!")
+
+        self.__lobby.start_game(client_id)
+        self.__game = game
+        self.__broadcast_lobby_update()
+
+        # A client may have disconnected during the lobby broadcast
+        snapshot = self.__game.get_snapshot()
+        self.broadcast(
+            {
+                "type": "game_started",
+                "lobby": self.__lobby.get_info(),
+                "game": snapshot,
+            }
+        )
+
+    # Broadcast Game Snapshot
+    # Sends the latest game state to every registered client.
+    # Caller must hold the server lobby lock.
+    # Params: None
+    # Returns: None
+    def __broadcast_game_snapshot(self):
+        if self.__game is not None:
+            self.broadcast(
+                {
+                    "type": "game_state",
+                    "game": self.__game.get_snapshot(),
+                }
+            )
+
+    # Get Game Snapshot
+    # Returns a detached snapshot of the shared game, or None before start.
+    # Params: None
+    # Returns: dict or None
+    def get_game_snapshot(self):
+        with self.__lobby_lock:
+            return self.__game.get_snapshot() if self.__game is not None else None
 
     # Get Lobby Info
     # Gets a snapshot of the multiplayer lobby.
@@ -555,23 +617,24 @@ class Server:
     # Params: None
     # Returns: None
     def stop(self):
-        # Lock server info
+        # Stop accepting clients and detach the listening socket atomically.
         with self.__lock:
-            # Mark server as not running
             self.__running = False
-            # Get socket before clearing it
             server_socket = self.__server_socket
             self.__server_socket = None
-            # Get all connected client ids
             client_ids = tuple(self.__clients.keys())
 
         # Close the listening socket before disconnecting players.
         if server_socket is not None:
             server_socket.close()
 
-        # Disconnect all remaining clients - Lock handled within __disconnect_client()
+        # Disconnect clients without holding the client registry lock.
         for client_id in client_ids:
             self.__disconnect_client(client_id)
+
+        # Discard the server-owned game after all clients have been disconnected.
+        with self.__lobby_lock:
+            self.__game = None
 
 
 # Server entry point for testing

@@ -73,6 +73,8 @@ To host, enter `create` (default port 5000) or `create [port]` and select a uniq
 
 The server assigns each client a unique ID. The lobby supports 2–4 players, and each player must select a class and ready up before the host can start.
 
+Commands below do not follow pattern of gameplay commands, as they are used within the multiplayer lobby and for network communication
+
 | Command | Description |
 | --- | --- |
 | `class warrior` / `class mage` | Select a character class |
@@ -778,7 +780,7 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
 - Each client is given a thread so that the server can handle multiple clients at one time and allows for clients to act simultaneously.
 - A game thread will manage and run the actual game for the players.
 - Client ID and Player Entity ID will be the same for easier idetification between players on grid, UI, and in the chat.
-- Players can join a run in progress????? - Balance issue !!
+- Commands given to navigate multiplayer lobbies and setup do not follow the standard gameplay command pattern rules and therefore do not use the existing command pattern. The command pattern is reserved for gameplay while these "commands" are used for network communication and other connection/multiplayer based management or uses.
 
 ### Known Issues and Future Improvements
 - Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset.

@@ -32,6 +32,7 @@ class Session:
         self.__server_error = None
         self.__address = None
         self.__lobby_info = None
+        self.__game_snapshot = None
         self.__messages = deque(maxlen=self.MAX_LOG_ENTRIES)
 
     # Validate Port
@@ -245,7 +246,12 @@ class Session:
 
                 # Notify player of game start
                 if message_type == "game_started":
+                    self.__update_game_snapshot(message.get("game"))
                     self.__append_message("The host started the game!")
+
+            # Handle game state updates
+            elif message_type == "game_state":
+                self.__update_game_snapshot(message.get("game"))
 
             # Handle chat messages
             elif message_type == "chat":
@@ -267,6 +273,22 @@ class Session:
         # Return number of messages processed
         return len(messages)
 
+    # Update Game Snapshot
+    # Updates local game information with the latest server snapshot.
+    # Params: snapshot - dict
+    # Returns: None
+    def __update_game_snapshot(self, snapshot):
+        # Validate snapshot and revision number
+        if not isinstance(snapshot, dict) or type(snapshot.get("revision")) is not int:
+            return
+
+        # Update if there is no existing snapshot or the snapshot is up to date
+        if (
+            self.__game_snapshot is None
+            or snapshot["revision"] >= self.__game_snapshot["revision"]
+        ):
+            self.__game_snapshot = snapshot
+
     # Append Message
     # Stores a printable chat/status entry for the terminal
     # Params: message - str
@@ -283,6 +305,13 @@ class Session:
     # Returns: dict or None
     def get_lobby_info(self):
         return deepcopy(self.__lobby_info)
+
+    # Get Game Snapshot
+    # Returns a copy of the current dungeon information for the UI.
+    # Params: None
+    # Returns: dict or None
+    def get_game_snapshot(self):
+        return deepcopy(self.__game_snapshot)
 
     # Get Messages
     # Gets the recent chat and connection events.
@@ -369,10 +398,18 @@ class Session:
 
     # Start Game
     # Requests the game-start transition - the server checks host and readiness.
+    # Params:   width - int or None
+    #           height - int or None
+    # Returns: None
+    def start_game(self, width=None, height=None):
+        self.__get_active_client().start_game(width, height)
+
+    # Request Game State
+    # Requests updated dungeon information from the server.
     # Params: None
     # Returns: None
-    def start_game(self):
-        self.__get_active_client().start_game()
+    def request_game_state(self):
+        self.__get_active_client().request_game_state()
 
     # Leave
     # Disconnects the client and stops the server only when locally hosted.
@@ -411,4 +448,5 @@ class Session:
             self.__server_error = None
             self.__address = None
             self.__lobby_info = None
+            self.__game_snapshot = None
             self.__messages.clear()

@@ -180,6 +180,20 @@ class GameStateManager:
         if not isinstance(save_data["entities"], list):
             raise ValueError("Invalid entity data!")
 
+        # Older saves do not contain a party roster and remain single-player.
+        player_ids = game_data.get("player_ids", [1])
+        if (
+            not isinstance(player_ids, list)
+            or not 1 <= len(player_ids) <= GameState.MAX_PARTY_SIZE
+            or any(
+                type(player_id) is not int or player_id < 1 for player_id in player_ids
+            )
+            or len(set(player_ids)) != len(player_ids)
+            or (len(player_ids) == 1 and player_ids != [1])
+            or (len(player_ids) > 1 and save_data["dungeon_floor"] is None)
+        ):
+            raise ValueError("Invalid player IDs!")
+
         # Validate optional initiative data (older saves start with zero points).
         points = game_data.get("enemy_action_points", [])
         if not isinstance(points, list):
@@ -196,7 +210,8 @@ class GameStateManager:
                 or len(pair) != 2
                 or type(pair[0]) is not int
                 or type(pair[1]) is not int
-                or pair[0] <= 1
+                or pair[0] < 1
+                or pair[0] in player_ids
                 or pair[0] not in entity_ids
                 or pair[0] in seen
                 or pair[1] < 0
@@ -420,6 +435,7 @@ class GameStateManager:
                     list(entry) for entry in memento.action_log_memento.entries
                 ],
                 "enemies_defeated": memento.enemies_defeated,
+                "player_ids": list(memento.player_ids),
             },
             "command_manager": self.command_manager_memento_to_data(
                 memento.command_manager_memento
@@ -574,6 +590,7 @@ class GameStateManager:
                 tuple(tuple(entry) for entry in game_data.get("action_log", []))
             ),
             enemies_defeated=game_data.get("enemies_defeated", 0),
+            player_ids=tuple(game_data.get("player_ids", [1])),
         )
 
     # Delete Save
