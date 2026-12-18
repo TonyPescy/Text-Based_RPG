@@ -286,6 +286,35 @@ class Client:
     def request_game_state(self):
         self.send({"type": "get_game_state"})
 
+    # Move Player
+    # Requests movement to the given grid coordinates for the current turn.
+    # Params:   x/y - ints - Target grid position
+    #           turn_number - int or None - Turn shown to player
+    # Returns: None
+    def move_player(self, x, y, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "move",
+                "turn_number": turn_number,
+                "x": x,
+                "y": y,
+            }
+        )
+
+    # Wait Turn
+    # Requests to skip the player's action for the current turn.
+    # Params: turn_number - int or None - Turn shown to player
+    # Returns: None
+    def wait_turn(self, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "wait",
+                "turn_number": turn_number,
+            }
+        )
+
     # Is Connected
     # Determines whether the client is connected to a server.
     # Params: None

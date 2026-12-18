@@ -362,6 +362,8 @@ class MultiplayerUI:
         player_id = session.get_client_id()
         entities = {entity["id"]: entity for entity in snapshot["entities"]}
         player = entities.get(player_id)
+        pending_players = snapshot["pending_player_ids"]
+        acted_players = snapshot["acted_player_ids"]
         lines = [
             self.__dungeon_ui.render_header(),
             "MULTIPLAYER DUNGEON",
@@ -374,6 +376,14 @@ class MultiplayerUI:
             "< = Entrance | > = Exit | X = Dead",
             DungeonUI.SUB_SEPARATOR,
         ]
+
+        # Display whether the local player can still act
+        if player_id in pending_players:
+            lines.append("YOUR TURN - Move or wait.")
+        elif player_id in acted_players:
+            lines.append("Action complete - Waiting for party members.")
+        else:
+            lines.append("You cannot act this turn.")
 
         if player is not None:
             health, max_health = player["health"], player["max_health"]
@@ -404,6 +414,16 @@ class MultiplayerUI:
             lines.append("Modifiers: " + (", ".join(modifiers) or "None"))
             lines.append("Buffs: " + (", ".join(player["buffs"]) or "None"))
 
+            # Display the movement options calculated by the server
+            lines.append("Available movement positions:")
+            positions = player.get("available_moves", [])
+            if not positions:
+                lines.append("None")
+            else:
+                for index in range(0, len(positions), DungeonUI.POSITIONS_PER_LINE):
+                    row = positions[index : index + DungeonUI.POSITIONS_PER_LINE]
+                    lines.append(" ".join(str(tuple(position)) for position in row))
+
         lines.extend([DungeonUI.SUB_SEPARATOR, "PARTY"])
         for member in snapshot["players"]:
             member_id = member["player_id"]
@@ -414,10 +434,17 @@ class MultiplayerUI:
             if not member["connected"]:
                 lines.append(f"{name} | Disconnected")
             elif entity is not None:
+                if member_id in pending_players:
+                    turn_status = "Pending"
+                elif member_id in acted_players:
+                    turn_status = "Acted"
+                else:
+                    turn_status = "Unable to act"
+
                 lines.append(
                     f"{name} | {entity['type'].capitalize()} | "
                     f"HP: {entity['health']}/{entity['max_health']} "
-                    f"| Position: {tuple(entity['position'])}"
+                    f"| Position: {tuple(entity['position'])} | {turn_status}"
                 )
 
         lines.extend([DungeonUI.SUB_SEPARATOR, "ACTION LOG"])
@@ -430,11 +457,13 @@ class MultiplayerUI:
         lines.extend(
             [
                 DungeonUI.SUB_SEPARATOR,
+                "move <x> <y> - Move your character",
+                "wait - Skip your action this turn",
                 "map - Toggle full map / local viewport",
                 "refresh or Enter - Refresh dungeon and chat",
                 "chat <message> - Send a message",
                 "leave - Return to multiplayer menu | quit - Exit game",
-                "Movement and combat will be enabled in the next update.",
+                "Enemy AI and combat are not enabled yet.",
             ]
         )
         return "\n".join(lines)
@@ -475,6 +504,25 @@ class MultiplayerUI:
                     continue
                 elif command == "chat" and argument:
                     self.__session.send_chat_message(argument)
+                elif command == "move":
+                    # Get and validate the destination coordinates
+                    coordinates = argument.split()
+                    if len(coordinates) != 2:
+                        raise ValueError("Use move <x> <y>!")
+
+                    try:
+                        x = int(coordinates[0])
+                        y = int(coordinates[1])
+                    except ValueError:
+                        raise ValueError(
+                            "Dungeon coordinates must be integers!"
+                        ) from None
+
+                    self.__session.move_player(x, y)
+
+                elif command == "wait" and not argument:
+                    self.__session.wait_turn()
+
                 elif command == "refresh" and not argument:
                     self.__session.request_game_state()
                 else:

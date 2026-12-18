@@ -334,6 +334,10 @@ class Server:
                 message,
             )
 
+        # Gameplay commands
+        elif message_type == "game_command":
+            self.__handle_game_command(client, message)
+
         # Unknown message type
         else:
             raise ProtocolError("Unknown message type!")
@@ -526,6 +530,42 @@ class Server:
 
             # Broadcast update
             self.__broadcast_lobby_update()
+
+    # Handle Game Command
+    # Executes a gameplay command for its requesting client
+    # Params:   client - ConnectedClient
+    #           message - dict
+    # Returns: None
+    def __handle_game_command(self, client, message):
+        with self.__lobby_lock:
+            # Get client command
+            client_id = client.get_client_id()
+
+            # Ensure the requesting client is still registered
+            with self.__lock:
+                if not self.__running or self.__clients.get(client_id) is not client:
+                    return
+
+            try:
+                if self.__game is None:
+                    raise ValueError("Game has not started!")
+
+                # Use the server-assigned ID to execute the game command
+                self.__game.execute_game_command(client_id, message)
+
+            except ValueError as error:
+                # Invalid moves must not disconnect the player
+                self.__send_to_client(
+                    client,
+                    {
+                        "type": "error",
+                        "message": str(error),
+                    },
+                )
+                return
+
+            # Broadcast the updated dungeon to all clients
+            self.__broadcast_game_snapshot()
 
     # Start Game
     # Creates the server's shared dungeon and sends the first snapshot - Caller MUST hold lobby lock

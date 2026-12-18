@@ -411,6 +411,32 @@ class Session:
     def request_game_state(self):
         self.__get_active_client().request_game_state()
 
+    # Move Player
+    # Sends the player's movement request to the server.
+    # Params: x/y - ints - Target grid position
+    # Returns: None
+    def move_player(self, x, y):
+        # Use the turn from the last received snapshot
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().move_player(x, y, turn_number)
+
+    # Wait Turn
+    # Requests to skip the player's action for the current turn.
+    # Params: None
+    # Returns: None
+    def wait_turn(self):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().wait_turn(turn_number)
+
+    # Get Current Turn Number
+    # Returns the turn the player is viewing, if a game has started.
+    # Params: None
+    # Returns: int or None
+    def __get_current_turn_number(self):
+        if self.__game_snapshot is None:
+            return None
+        return self.__game_snapshot["turn_number"]
+
     # Leave
     # Disconnects the client and stops the server only when locally hosted.
     # Params: None
