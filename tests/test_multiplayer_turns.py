@@ -13,6 +13,7 @@ import time
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
+
 from game.game_state import GameState
 from multiplayer import MultiplayerGame, Session
 from ui import MultiplayerUI
@@ -233,7 +234,7 @@ class TestMultiplayerTurns(unittest.TestCase):
         session.get_messages.return_value = ()
         session.get_game_snapshot.side_effect = self.game.get_snapshot
         ui = MultiplayerUI()
-        self.assertIn("YOUR TURN - Move or wait.", ui.render_dungeon(session))
+        self.assertIn("YOUR TURN - Choose an action.", ui.render_dungeon(session))
         self.assertIn("wait - Skip", ui.render_dungeon(session))
         self.wait(12)
         screen = ui.render_dungeon(session)

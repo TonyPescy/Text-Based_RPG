@@ -420,6 +420,23 @@ class Session:
         turn_number = self.__get_current_turn_number()
         self.__get_active_client().move_player(x, y, turn_number)
 
+    # Attack Entity
+    # Sends the player's attack request for the current turn.
+    # Params: target_id - int
+    # Returns: None
+    def attack_entity(self, target_id):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().attack_entity(target_id, turn_number)
+
+    # Cast Spell
+    # Sends the player's spell request for the current turn.
+    # Params:   target_id - int
+    #           spell_name - str
+    # Returns: None
+    def cast_spell(self, target_id, spell_name):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().cast_spell(target_id, spell_name, turn_number)
+
     # Wait Turn
     # Requests to skip the player's action for the current turn.
     # Params: None

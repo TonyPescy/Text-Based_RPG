@@ -781,6 +781,7 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
 - A game thread will manage and run the actual game for the players.
 - Client ID and Player Entity ID will be the same for easier idetification between players on grid, UI, and in the chat.
 - Commands given to navigate multiplayer lobbies and setup do not follow the standard gameplay command pattern rules and therefore do not use the existing command pattern. The command pattern is reserved for gameplay while these "commands" are used for network communication and other connection/multiplayer based management or uses.
+- During the game there will be no undo command available as each players actions are final. Each game is forced into an Ironman style of play.
 
 ### Known Issues and Future Improvements
 - Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset.

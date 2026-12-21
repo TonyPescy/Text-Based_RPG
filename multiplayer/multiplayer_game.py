@@ -14,6 +14,7 @@ class MultiplayerGame:
     # Constants
     DEFAULT_WIDTH = 15
     DEFAULT_HEIGHT = 15
+    SPELL_NAMES = ("Fireball", "Heal", "Frostbolt")
 
     def __init__(self, width, height, lobby_players):
         # Import lazily to avoid the game/UI/multiplayer package import cycle. - Fix later
@@ -53,6 +54,20 @@ class MultiplayerGame:
             if set(message) != {"type", "command", "x", "y", "turn_number"}:
                 raise ValueError("Invalid move command!")
 
+        elif message.get("command") == "attack":
+            if set(message) != {"type", "command", "target_id", "turn_number"}:
+                raise ValueError("Invalid attack command!")
+
+        elif message.get("command") == "cast":
+            if set(message) != {
+                "type",
+                "command",
+                "target_id",
+                "spell_name",
+                "turn_number",
+            }:
+                raise ValueError("Invalid cast command!")
+
         elif message.get("command") == "wait":
             if set(message) != {"type", "command", "turn_number"}:
                 raise ValueError("Invalid wait command!")
@@ -75,6 +90,10 @@ class MultiplayerGame:
         # Execute the action
         if message["command"] == "move":
             self.__move_player(player_id, message["x"], message["y"])
+        elif message["command"] == "attack":
+            self.__attack_entity(player_id, message["target_id"])
+        elif message["command"] == "cast":
+            self.__cast_spell(player_id, message["target_id"], message["spell_name"])
         else:
             # Waiting consumes the action without moving the player
             self.__game_state.record_action(
@@ -98,7 +117,8 @@ class MultiplayerGame:
         )
 
     # Complete Turn If Ready
-    # Advances the shared turn when all remaining living players have acted - Caller must have the lock
+    # Advances the shared turn when all remaining living players have acted.
+    # Caller must hold the server lobby lock.
     # Params: None
     # Returns: None
     def __complete_turn_if_ready(self):
@@ -154,10 +174,170 @@ class MultiplayerGame:
         from commands import MoveCommand
 
         command = MoveCommand(self.__game_state, player_id, x, y)
+        self.__execute_command(command)
+
+    # Execute Command
+    # Executes an existing engine command without retaining multiplayer undo history.
+    # Params: command - Command
+    # Returns: None
+    def __execute_command(self, command):
         self.__command_manager.execute_command(command)
 
         # Multiplayer undo/redo is not supported; do not retain an unbounded history
         self.__command_manager.clear_history()
+
+    # Get Living Target
+    # Validates a combat target ID and checks that the entity is alive.
+    # Params: target_id - int
+    # Returns: EntityInfo or MageInfo
+    def __get_living_target(self, target_id):
+        if type(target_id) is not int or target_id < 1:
+            raise ValueError("Target ID must be a positive integer!")
+
+        target = self.__game_state.get_entity_info_from_list(target_id)
+        if target is None:
+            raise ValueError("Target entity does not exist!")
+
+        if not self.__is_alive(target):
+            raise ValueError("Target is dead!")
+
+        return target
+
+    # Is Alive
+    # Checks both health and the Dead status of an entity.
+    # Params: entity_info - EntityInfo or MageInfo
+    # Returns: bool
+    @staticmethod
+    def __is_alive(entity_info):
+        return entity_info.health > 0 and not any(
+            dict(buff).get("Name") == "Dead" for buff in entity_info.temp_buffs
+        )
+
+    # Is Combat Target In Range
+    # Uses the same range calculation as the single-player CLI.
+    # Params:   attacker - EntityInfo or MageInfo
+    #           target - EntityInfo or MageInfo
+    #           attack_range - int
+    # Returns: bool
+    def __is_combat_target_in_range(self, attacker, target, attack_range):
+        return self.__game_state.is_within_range(
+            *attacker.position, *target.position, attack_range
+        )
+
+    # Get Attack Range
+    # Determines physical attack range using the existing attack type.
+    # Params: attacker - EntityInfo or MageInfo
+    # Returns: int
+    @staticmethod
+    def __get_attack_range(attacker):
+        import domain_library as dl
+
+        if attacker.attack_type == dl.AttackTypes.MELEE:
+            return dl.MELEE_RANGE
+        return dl.RANGED_RANGE
+
+    # Is Valid Spell Target
+    # Restricts support spells to living party members and damage spells to enemies.
+    # Params:   target_id - int
+    #           spell_info - SpellInfo
+    # Returns: bool
+    def __is_valid_spell_target(self, target_id, spell_info):
+        import domain_library as dl
+
+        if spell_info.spell_type == dl.SpellTypes.SUPPORT.value:
+            return target_id in self.__get_active_player_ids()
+        return target_id not in self.__game_state.get_player_ids()
+
+    # Attack Entity
+    # Validates and executes an attack against a living enemy.
+    # Params:   player_id - int
+    #           target_id - int
+    # Returns: None
+    def __attack_entity(self, player_id, target_id):
+        target = self.__get_living_target(target_id)
+        if target_id in self.__game_state.get_player_ids():
+            raise ValueError("Cannot attack a party member!")
+
+        attacker = self.__game_state.get_player_info(player_id)
+        if not self.__is_combat_target_in_range(
+            attacker, target, self.__get_attack_range(attacker)
+        ):
+            raise ValueError("Target is out of attack range!")
+
+        from commands import AttackCommand
+
+        self.__execute_command(AttackCommand(self.__game_state, player_id, target_id))
+
+    # Cast Spell
+    # Validates spell, mana, target, and range before executing the engine command.
+    # Params:   player_id - int
+    #           target_id - int
+    #           spell_name - str
+    # Returns: None
+    def __cast_spell(self, player_id, target_id, spell_name):
+        import domain_library as dl
+
+        caster = self.__game_state.get_player_info(player_id)
+        if caster.e_type.lower() != "mage":
+            raise ValueError("Only Mages can cast spells!")
+
+        if not dl.is_valid_spell(spell_name):
+            raise ValueError("Spell does not exist!")
+
+        spell = self.__game_state.get_spell_info(spell_name.lower())
+
+        target = self.__get_living_target(target_id)
+        if not self.__is_valid_spell_target(target_id, spell):
+            raise ValueError("Invalid target for this spell!")
+
+        if caster.mana < spell.mana_cost:
+            raise ValueError("Not enough mana!")
+
+        if not self.__is_combat_target_in_range(caster, target, spell.spell_range):
+            raise ValueError("Target is out of spell range!")
+
+        from commands import CastSpellCommand
+
+        self.__execute_command(
+            CastSpellCommand(self.__game_state, player_id, target_id, spell.name)
+        )
+
+    # Get Combat Options
+    # Calculates valid attack and spell targets for a player's current action.
+    # Params:   player - EntityInfo or MageInfo
+    #           entity_infos - tuple - Current entity information
+    # Returns: tuple - Available attack IDs and spell information
+    def __get_combat_options(self, player, entity_infos):
+        living_targets = [info for info in entity_infos if self.__is_alive(info)]
+        player_ids = self.__game_state.get_player_ids()
+        attack_range = self.__get_attack_range(player)
+        attacks = [
+            target.id
+            for target in living_targets
+            if target.id not in player_ids
+            and self.__is_combat_target_in_range(player, target, attack_range)
+        ]
+
+        spells = {}
+        if player.e_type.lower() == "mage":
+            for spell_name in self.SPELL_NAMES:
+                spell = self.__game_state.get_spell_info(spell_name.lower())
+                targets = []
+                if player.mana >= spell.mana_cost:
+                    targets = [
+                        target.id
+                        for target in living_targets
+                        if self.__is_valid_spell_target(target.id, spell)
+                        and self.__is_combat_target_in_range(
+                            player, target, spell.spell_range
+                        )
+                    ]
+                spells[spell.name] = {
+                    "mana_cost": spell.mana_cost,
+                    "targets": targets,
+                }
+
+        return attacks, spells
 
     # Remove Player
     # Removes a disconnected player's entity while retaining their reserved ID.
@@ -224,7 +404,8 @@ class MultiplayerGame:
 
         # Include the stats needed by each player's dashboard.
         entities = []
-        for info in game_state.get_all_entities_info():
+        entity_infos = game_state.get_all_entities_info()
+        for info in entity_infos:
             buffs = [dict(buff) for buff in info.temp_buffs]
             entry = {
                 "id": info.id,
@@ -236,8 +417,7 @@ class MultiplayerGame:
                 "attack": info.attack,
                 "defence": info.defence,
                 "speed": info.speed,
-                "alive": info.health > 0
-                and not any(buff.get("Name") == "Dead" for buff in buffs),
+                "alive": self.__is_alive(info),
                 "inventory": [self.__get_item_info(item) for item in info.inventory],
                 "backpack": [self.__get_item_info(item) for item in info.backpack],
                 "active_modifiers": {
@@ -250,7 +430,7 @@ class MultiplayerGame:
                 entry["max_mana"] = info.max_mana
                 entry["spell_power"] = info.spell_power
 
-            # Provide the existing movement hints for player entities only
+            # Provide movement and combat hints for players who can still act
             if info.id in player_ids:
                 if info.id in pending_players:
                     entry["available_moves"] = [
@@ -259,8 +439,13 @@ class MultiplayerGame:
                             info.id
                         )
                     ]
+                    attacks, spells = self.__get_combat_options(info, entity_infos)
+                    entry["available_attacks"] = attacks
+                    entry["available_spells"] = spells
                 else:
                     entry["available_moves"] = []
+                    entry["available_attacks"] = []
+                    entry["available_spells"] = {}
 
             entities.append(entry)
 

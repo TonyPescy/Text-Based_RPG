@@ -302,6 +302,38 @@ class Client:
             }
         )
 
+    # Attack Entity
+    # Requests a physical attack against the target entity.
+    # Params:   target_id - int
+    #           turn_number - int or None - Turn shown to player
+    # Returns: None
+    def attack_entity(self, target_id, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "attack",
+                "target_id": target_id,
+                "turn_number": turn_number,
+            }
+        )
+
+    # Cast Spell
+    # Requests to cast the specified spell against a target.
+    # Params:   target_id - int
+    #           spell_name - str
+    #           turn_number - int or None - Turn shown to player
+    # Returns: None
+    def cast_spell(self, target_id, spell_name, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "cast",
+                "target_id": target_id,
+                "spell_name": spell_name,
+                "turn_number": turn_number,
+            }
+        )
+
     # Wait Turn
     # Requests to skip the player's action for the current turn.
     # Params: turn_number - int or None - Turn shown to player

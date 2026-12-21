@@ -379,7 +379,7 @@ class MultiplayerUI:
 
         # Display whether the local player can still act
         if player_id in pending_players:
-            lines.append("YOUR TURN - Move or wait.")
+            lines.append("YOUR TURN - Choose an action.")
         elif player_id in acted_players:
             lines.append("Action complete - Waiting for party members.")
         else:
@@ -424,6 +424,37 @@ class MultiplayerUI:
                     row = positions[index : index + DungeonUI.POSITIONS_PER_LINE]
                     lines.append(" ".join(str(tuple(position)) for position in row))
 
+            # Display valid combat targets with IDs, positions, and current health
+            if player_id in pending_players:
+                lines.append("Available attack targets:")
+                targets = player["available_attacks"]
+                if not targets:
+                    lines.append("None")
+                for target_id in targets:
+                    target = entities[target_id]
+                    lines.append(
+                        f"{target['name']} ({target_id}) | "
+                        f"Position: {tuple(target['position'])} | "
+                        f"HP: {target['health']:g}/{target['max_health']:g}"
+                    )
+
+                # Display the Mage's spells with their mana costs and valid targets
+                if player["available_spells"]:
+                    lines.append("Available spell targets:")
+                    for spell_name, spell in player["available_spells"].items():
+                        lines.append(f"{spell_name} ({spell['mana_cost']} MP):")
+                        if player["mana"] < spell["mana_cost"]:
+                            lines.append("  Not enough mana")
+                        elif not spell["targets"]:
+                            lines.append("  None")
+                        for target_id in spell["targets"]:
+                            target = entities[target_id]
+                            lines.append(
+                                f"  {target['name']} ({target_id}) | "
+                                f"Position: {tuple(target['position'])} | "
+                                f"HP: {target['health']:g}/{target['max_health']:g}"
+                            )
+
         lines.extend([DungeonUI.SUB_SEPARATOR, "PARTY"])
         for member in snapshot["players"]:
             member_id = member["player_id"]
@@ -458,12 +489,20 @@ class MultiplayerUI:
             [
                 DungeonUI.SUB_SEPARATOR,
                 "move <x> <y> - Move your character",
+                "attack <target_id> - Attack an enemy",
+            ]
+        )
+        if player is not None and player["type"].lower() == "mage":
+            lines.append("cast <target_id> <spell> - Cast a spell")
+
+        lines.extend(
+            [
                 "wait - Skip your action this turn",
                 "map - Toggle full map / local viewport",
                 "refresh or Enter - Refresh dungeon and chat",
                 "chat <message> - Send a message",
                 "leave - Return to multiplayer menu | quit - Exit game",
-                "Enemy AI and combat are not enabled yet.",
+                "Enemy AI is not enabled yet.",
             ]
         )
         return "\n".join(lines)
@@ -519,6 +558,28 @@ class MultiplayerUI:
                         ) from None
 
                     self.__session.move_player(x, y)
+
+                elif command == "attack":
+                    arguments = argument.split()
+                    if len(arguments) != 1:
+                        raise ValueError("Use attack <target_id>!")
+                    try:
+                        target_id = int(arguments[0])
+                    except ValueError:
+                        raise ValueError("Target ID must be an integer!") from None
+
+                    self.__session.attack_entity(target_id)
+
+                elif command == "cast":
+                    arguments = argument.split()
+                    if len(arguments) != 2:
+                        raise ValueError("Use cast <target_id> <spell>!")
+                    try:
+                        target_id = int(arguments[0])
+                    except ValueError:
+                        raise ValueError("Target ID must be an integer!") from None
+
+                    self.__session.cast_spell(target_id, arguments[1])
 
                 elif command == "wait" and not argument:
                     self.__session.wait_turn()
