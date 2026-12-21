@@ -6,12 +6,12 @@ Filename: test_multiplayer_game_state.py
 Purpose: Utilizes unittest to test shared dungeon initialization and multiplayer player management.
 """
 
+# Imports
 import json
 import unittest
 from collections import deque
 from dataclasses import replace
 from unittest.mock import patch
-
 from commands.command_manager import CommandManager
 from dungeons import DungeonFloor, DungeonGenerator
 from game.game_state import GameState
@@ -232,7 +232,6 @@ class TestMultiplayerGameState(unittest.TestCase):
         before = self.gs.create_memento(self.cm)
         for operation in (
             self.gs.process_turn,
-            self.gs.process_ai_for_all_entities,
             self.gs.advance_floor,
         ):
             with self.assertRaisesRegex(ValueError, "Multiplayer"):

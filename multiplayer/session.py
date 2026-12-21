@@ -366,7 +366,7 @@ class Session:
         return self.__client
 
     # Select Class
-    # Sends the selected character class to the server.
+    # Sends the selected character class to the server
     # Params: player_class - str
     # Returns: None
     def select_class(self, player_class):
@@ -397,7 +397,7 @@ class Session:
         self.__get_active_client().request_lobby_info()
 
     # Start Game
-    # Requests the game-start transition - the server checks host and readiness.
+    # Requests the game-start transition - the server checks host and readiness
     # Params:   width - int or None
     #           height - int or None
     # Returns: None
@@ -405,14 +405,14 @@ class Session:
         self.__get_active_client().start_game(width, height)
 
     # Request Game State
-    # Requests updated dungeon information from the server.
+    # Requests updated dungeon information from the server
     # Params: None
     # Returns: None
     def request_game_state(self):
         self.__get_active_client().request_game_state()
 
     # Move Player
-    # Sends the player's movement request to the server.
+    # Sends the player's movement request to the server
     # Params: x/y - ints - Target grid position
     # Returns: None
     def move_player(self, x, y):
@@ -436,6 +436,46 @@ class Session:
     def cast_spell(self, target_id, spell_name):
         turn_number = self.__get_current_turn_number()
         self.__get_active_client().cast_spell(target_id, spell_name, turn_number)
+
+    # Pickup Item
+    # Sends the player's request to pick up an item on the player's tile
+    # Params: item_id - int
+    # Returns: None
+    def pickup_item(self, item_id):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().pickup_item(item_id, turn_number)
+
+    # Drop Item
+    # Sends the player's request to drop an item from the player's backpack
+    # Params: item_id - int
+    # Returns: None
+    def drop_item(self, item_id):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().drop_item(item_id, turn_number)
+
+    # Swap Item
+    # Sends the player's request to equip a backpack item in the specified slot
+    # Params: slot - str; item_id - int
+    # Returns: None
+    def swap_item(self, slot, item_id):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().swap_item(slot, item_id, turn_number)
+
+    # Use Item
+    # Sends the player's request to consume an item from the player's backpack
+    # Params: item_id - int
+    # Returns: None
+    def use_item(self, item_id):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().use_item(item_id, turn_number)
+
+    # Descend Floor
+    # Sends the player's cooperative descent request to the server
+    # Params: None
+    # Returns: None
+    def descend_floor(self):
+        turn_number = self.__get_current_turn_number()
+        self.__get_active_client().descend_floor(turn_number)
 
     # Wait Turn
     # Requests to skip the player's action for the current turn.

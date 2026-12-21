@@ -6,13 +6,13 @@ Filename: test_multiplayer_game.py
 Purpose: Utilizes unittest to test shared dungeon snapshots, snycing, and multiplayer rendering.
 """
 
+# Imports
 import io
 import json
 import time
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
-
 from multiplayer import MultiplayerGame, Session
 from multiplayer.message_protocol import MAX_MESSAGE_SIZE
 from ui import MultiplayerUI

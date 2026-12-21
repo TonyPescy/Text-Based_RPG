@@ -216,7 +216,7 @@ class Client:
             return self.__client_id
 
     # Get Client Name
-    # Gets the client nickname.
+    # Gets the client nickname
     # Params: None
     # Returns: str or None - Client nickname
     def get_client_name(self):
@@ -224,7 +224,7 @@ class Client:
             return self.__client_name
 
     # Get Display Name
-    # Create and return the client's formatted nickname and ID.
+    # Create and return the client's formatted nickname and ID
     # Params: None
     # Returns: str or None - Formatted client name
     def get_display_name(self):
@@ -270,7 +270,7 @@ class Client:
         )
 
     # Start Game
-    # Requests that the host start the game, optionally specifying dimensions.
+    # Requests that the host start the game, optionally specifying dimensions
     # Params: width/height - int or None
     # Returns: None
     def start_game(self, width=None, height=None):
@@ -280,7 +280,7 @@ class Client:
         self.send(message)
 
     # Request Game State
-    # Requests the current shared dungeon snapshot from the server.
+    # Requests the current shared dungeon snapshot from the server
     # Params: None
     # Returns: None
     def request_game_state(self):
@@ -334,8 +334,82 @@ class Client:
             }
         )
 
+    # Pickup Item
+    # Requests to pick up an item on the player's tile
+    # Params:   item_id - int
+    #           turn_number - int or None - Turn shown to player
+    # Returns: None
+    def pickup_item(self, item_id, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "pickup",
+                "turn_number": turn_number,
+                "item_id": item_id,
+            }
+        )
+
+    # Drop Item
+    # Requests to drop an item from the player's backpack
+    # Params:   item_id - int
+    #           turn_number - int or None - Turn shown to player
+    # Returns: None
+    def drop_item(self, item_id, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "drop",
+                "turn_number": turn_number,
+                "item_id": item_id,
+            }
+        )
+
+    # Swap Item
+    # Requests to equip a backpack item in the specified slot
+    # Params:   slot - str; item_id - int
+    #           turn_number - int or None - Turn shown to player
+    # Returns: None
+    def swap_item(self, slot, item_id, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "swap",
+                "turn_number": turn_number,
+                "item_id": item_id,
+                "slot": slot,
+            }
+        )
+
+    # Use Item
+    # Requests to consume an item from the player's backpack
+    # Params:   item_id - int
+    #           turn_number - int or None - Turn shown to player
+    # Returns: None
+    def use_item(self, item_id, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "use",
+                "turn_number": turn_number,
+                "item_id": item_id,
+            }
+        )
+
+    # Descend Floor
+    # Requests to descend with the party during the current turn
+    # Params: turn_number - int or None - Turn shown to player
+    # Returns: None
+    def descend_floor(self, turn_number=None):
+        self.send(
+            {
+                "type": "game_command",
+                "command": "descend",
+                "turn_number": turn_number,
+            }
+        )
+
     # Wait Turn
-    # Requests to skip the player's action for the current turn.
+    # Requests to skip the player's action for the current turn
     # Params: turn_number - int or None - Turn shown to player
     # Returns: None
     def wait_turn(self, turn_number=None):

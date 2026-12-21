@@ -7,14 +7,12 @@ Purpose: Utlizes unittest to test server movement and multiplayer syncing.
 """
 
 # Imports
-
 import io
 import threading
 import time
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
-
 from commands import CommandManager, MoveCommand
 from multiplayer import MultiplayerGame, Session
 from ui import MultiplayerUI

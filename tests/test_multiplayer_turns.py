@@ -13,8 +13,7 @@ import time
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
-
-from game.game_state import GameState
+from game import GameState
 from multiplayer import MultiplayerGame, Session
 from ui import MultiplayerUI
 
@@ -198,15 +197,24 @@ class TestMultiplayerTurns(unittest.TestCase):
         self.assertEqual(self.game.get_snapshot()["turn_number"], 2)
         self.assertEqual(self.game.get_snapshot()["pending_player_ids"], [1])
 
-    def test_ticks_once_per_round_without_enemy_ai(self):
+    def test_ai_and_ticks_once_per_round_in_order(self):
+        phases = []
         with patch.object(
-            GameState, "process_tick_for_all_entities", return_value=[]
-        ) as tick, patch.object(GameState, "process_ai_for_all_entities") as ai:
+            GameState,
+            "process_tick_for_all_entities",
+            side_effect=lambda: phases.append("tick") or [],
+        ) as tick, patch.object(
+            GameState,
+            "process_ai_for_all_entities",
+            side_effect=lambda: phases.append("ai"),
+        ) as ai:
             self.wait(12)
             tick.assert_not_called()
-            self.wait(1)
-            tick.assert_called_once_with()
             ai.assert_not_called()
+            self.wait(1)
+            ai.assert_called_once_with()
+            tick.assert_called_once_with()
+            self.assertEqual(phases, ["ai", "tick"])
 
     def test_temporary_buffs_expire_only_after_completed_rounds(self):
         state = self.game._MultiplayerGame__game_state

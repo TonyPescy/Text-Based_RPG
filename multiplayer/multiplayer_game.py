@@ -17,7 +17,7 @@ class MultiplayerGame:
     SPELL_NAMES = ("Fireball", "Heal", "Frostbolt")
 
     def __init__(self, width, height, lobby_players):
-        # Import lazily to avoid the game/UI/multiplayer package import cycle. - Fix later
+        # Import lazily to avoid the game/UI/multiplayer package import cycle - Fix later
         from game.game_state import GameState
         from commands import CommandManager
 
@@ -29,6 +29,7 @@ class MultiplayerGame:
         self.__connected_players = set(self.__player_names)
         self.__revision = 1
         self.__players_acted = set()
+        self.__players_descending = set()
 
         # Match each player's entity ID to client ID.
         player_classes = {
@@ -37,7 +38,7 @@ class MultiplayerGame:
         self.__game_state.create_multiplayer_game(width, height, player_classes)
 
     # Execute Game Command
-    # Validates the requested game action and executes it for the connected player.
+    # Validates the requested game action and executes it for the connected player
     # Params:   player_id - int - ID assigned by the server
     #           message - dict - Received game command
     # Returns: None
@@ -68,9 +69,17 @@ class MultiplayerGame:
             }:
                 raise ValueError("Invalid cast command!")
 
-        elif message.get("command") == "wait":
+        elif message.get("command") in ("pickup", "drop", "use"):
+            if set(message) != {"type", "command", "item_id", "turn_number"}:
+                raise ValueError("Invalid item command!")
+
+        elif message.get("command") == "swap":
+            if set(message) != {"type", "command", "item_id", "slot", "turn_number"}:
+                raise ValueError("Invalid swap command!")
+
+        elif message.get("command") in ("wait", "descend"):
             if set(message) != {"type", "command", "turn_number"}:
-                raise ValueError("Invalid wait command!")
+                raise ValueError(f"Invalid {message['command']} command!")
 
         else:
             raise ValueError("Unknown game command!")
@@ -94,6 +103,10 @@ class MultiplayerGame:
             self.__attack_entity(player_id, message["target_id"])
         elif message["command"] == "cast":
             self.__cast_spell(player_id, message["target_id"], message["spell_name"])
+        elif message["command"] in ("pickup", "drop", "swap", "use"):
+            self.__execute_item_command(player_id, message)
+        elif message["command"] == "descend":
+            self.__request_descent(player_id)
         else:
             # Waiting consumes the action without moving the player
             self.__game_state.record_action(
@@ -107,6 +120,30 @@ class MultiplayerGame:
         # Update revision once for the entire successful action
         self.__revision += 1
 
+    # Request Descent
+    # Commits the player's action to a cooperative floor transition.
+    # Params: player_id - int - ID assigned by the server
+    # Returns: None
+    def __request_descent(self, player_id):
+        active_players = self.__get_active_player_ids()
+        exit_ready = set(self.__game_state.get_exit_ready_player_ids())
+
+        # All active players must be within range of the staircase.
+        if not active_players.issubset(exit_ready):
+            raise ValueError(
+                f"All living players must be within "
+                f"{self.__game_state.PARTY_EXIT_RANGE} walkable tiles of the exit!"
+            )
+
+        # A round containing a different action cannot be a unanimous descent.
+        if (active_players & self.__players_acted) - self.__players_descending:
+            raise ValueError("Party members already acted! Descend together next turn.")
+
+        self.__players_descending.add(player_id)
+        self.__game_state.record_action(
+            f"{self.__player_names[player_id]} ({player_id}) is ready to descend."
+        )
+
     # Get Active Player IDs
     # Gets connected, living players eligible to participate in a turn.
     # Params: None
@@ -117,8 +154,7 @@ class MultiplayerGame:
         )
 
     # Complete Turn If Ready
-    # Advances the shared turn when all remaining living players have acted.
-    # Caller must hold the server lobby lock.
+    # Advances the shared turn when all remaining living players have acted - Caller has lobby lock
     # Params: None
     # Returns: None
     def __complete_turn_if_ready(self):
@@ -128,8 +164,30 @@ class MultiplayerGame:
         if not active_players or not active_players.issubset(self.__players_acted):
             return
 
-        # Process entity timers once per completed turn, not once per player
-        # Enemy AI will be integrated in a separate update.
+        # A unanimous descent replaces the normal enemy phase but preserves buff/debuff durations
+        if active_players.issubset(self.__players_descending):
+            try:
+                self.__game_state.advance_multiplayer_floor()
+            except ValueError as error:
+                # If generation fails, finish this round normally and allow a retry.
+                self.__game_state.record_action(f"Descent failed: {error}")
+            else:
+                self.__command_manager.clear_history()
+                self.__game_state.advance_turn()
+                self.__players_acted.clear()
+                self.__players_descending.clear()
+                return
+
+        elif self.__players_descending:
+            self.__game_state.record_action(
+                "Descent cancelled - not everyone chose to descend."
+            )
+
+        # Resolve the enemy phase once after all living players have acted.
+        # AI runs before buff timers so effects like Frostbolt affect this phase.
+        self.__game_state.process_ai_for_all_entities()
+
+        # Process entity timers and corpse removal once per completed turn.
         entities_to_remove = self.__game_state.process_tick_for_all_entities()
         for entity_id in entities_to_remove:
             self.__game_state.remove_defeated_entity(entity_id)
@@ -138,6 +196,7 @@ class MultiplayerGame:
 
         # Begin the next turn with a fresh action for every living player
         self.__players_acted.clear()
+        self.__players_descending.clear()
 
     # Move Player
     # Validates movement using the same rules as the single-player CLI.
@@ -177,7 +236,7 @@ class MultiplayerGame:
         self.__execute_command(command)
 
     # Execute Command
-    # Executes an existing engine command without retaining multiplayer undo history.
+    # Executes an existing engine command without retaining multiplayer undo history
     # Params: command - Command
     # Returns: None
     def __execute_command(self, command):
@@ -185,6 +244,64 @@ class MultiplayerGame:
 
         # Multiplayer undo/redo is not supported; do not retain an unbounded history
         self.__command_manager.clear_history()
+
+    # Execute Item Command
+    # Uses existing inventory commands for the requesting player's entity only
+    # Params:   player_id - int - ID assigned by the server
+    #           message - dict - Validated item command
+    # Returns: None
+    def __execute_item_command(self, player_id, message):
+        from commands import (
+            PickupCommand,
+            DropItemCommand,
+            SwapItemCommand,
+            UseItemCommand,
+        )
+        from domain_library import EquipmentSlot
+
+        item_id = message["item_id"]
+        if type(item_id) is not int or item_id <= 0:
+            raise ValueError("Item ID must be a positive integer!")
+
+        command_name = message["command"]
+        if command_name == "pickup":
+            # PickupCommand checks the player's current tile and backpack capacity.
+            command = PickupCommand(self.__game_state, player_id, item_id)
+
+        elif command_name == "drop":
+            command = DropItemCommand(self.__game_state, player_id, item_id)
+
+        elif command_name == "swap":
+            # Validate and normalize the slot before changing equipment.
+            slot = message["slot"]
+            if not isinstance(slot, str):
+                raise ValueError("Invalid equipment slot!")
+            slot = next(
+                (
+                    valid.value
+                    for valid in EquipmentSlot
+                    if valid.value.lower() == slot.lower()
+                ),
+                None,
+            )
+            if slot is None:
+                raise ValueError("Invalid equipment slot!")
+
+            command = SwapItemCommand(self.__game_state, player_id, slot, item_id)
+
+        else:
+            from game.game_state_manager import GameStateManager
+
+            command = UseItemCommand(
+                self.__game_state,
+                player_id,
+                item_id,
+                self.__command_manager,
+                GameStateManager(),
+            )
+
+        # Commands validate item ownership and preserve the original item instance.
+        self.__execute_command(command)
 
     # Get Living Target
     # Validates a combat target ID and checks that the entity is alive.
@@ -285,7 +402,6 @@ class MultiplayerGame:
             raise ValueError("Spell does not exist!")
 
         spell = self.__game_state.get_spell_info(spell_name.lower())
-
         target = self.__get_living_target(target_id)
         if not self.__is_valid_spell_target(target_id, spell):
             raise ValueError("Invalid target for this spell!")
@@ -353,6 +469,7 @@ class MultiplayerGame:
 
         # A disconnected player must not block everyone else's next turn
         self.__players_acted.discard(player_id)
+        self.__players_descending.discard(player_id)
         self.__complete_turn_if_ready()
 
         self.__revision += 1
@@ -364,12 +481,26 @@ class MultiplayerGame:
     # Returns: dict
     @staticmethod
     def __get_item_info(item):
-        return {
+        info = {
             "item_id": item.item_id,
             "name": item.name,
             "rarity": item.rarity,
             "slot": getattr(item, "slot", None),
         }
+
+        # Include the actual rolled effects so players can compare loot.
+        if hasattr(item, "instant_effects"):
+            info["instant_effects"] = {
+                group: dict(modifiers) for group, modifiers in item.instant_effects
+            }
+            info["over_time_effects"] = {
+                group: dict(modifiers) for group, modifiers in item.over_time_effects
+            }
+            info["duration"] = item.duration
+        else:
+            info["effects"] = dict(item.effects)
+
+        return info
 
     # Get Snapshot
     # Creates a detached, JSON-compatible view of the current dungeon.
@@ -446,6 +577,9 @@ class MultiplayerGame:
                     entry["available_moves"] = []
                     entry["available_attacks"] = []
                     entry["available_spells"] = {}
+            else:
+                # Include the enemy's current behavioral state for the HUD.
+                entry["state"] = info.state_manager
 
             entities.append(entry)
 
@@ -465,6 +599,11 @@ class MultiplayerGame:
             "turn_number": game_state.get_game_state_info()[0],
             "acted_player_ids": sorted(active_players & self.__players_acted),
             "pending_player_ids": sorted(pending_players),
+            "exit_ready_player_ids": sorted(
+                active_players & set(game_state.get_exit_ready_player_ids())
+            ),
+            "descending_player_ids": sorted(active_players & self.__players_descending),
+            "exit_range": game_state.PARTY_EXIT_RANGE,
             "width": floor.width,
             "height": floor.height,
             "entrance": list(floor.entrance),

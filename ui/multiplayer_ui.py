@@ -308,6 +308,17 @@ class MultiplayerUI:
             None,
         )
 
+        # A defeated player can follow the surviving party after floor transitions.
+        if local_player is None or not local_player["alive"]:
+            local_player = next(
+                (
+                    entity
+                    for entity in snapshot["entities"]
+                    if entity["id"] in players and entity["alive"]
+                ),
+                local_player,
+            )
+
         # Restrict the viewport to 11x11 tiles when the full map is not requested.
         if not full_map and local_player is not None:
             x, y = local_player["position"]
@@ -349,6 +360,37 @@ class MultiplayerUI:
             lines.append(f"{y:>2} " + spacing.join(cells))
         return "\n".join(lines)
 
+    # Format Item
+    # Displays an item's ID, rarity, slot, and actual effects.
+    # Params: item - dict
+    # Returns: str
+    @staticmethod
+    def __format_item(item):
+        name = f"[{item['item_id']}] {item['name']} ({item['rarity']})"
+        if item.get("slot"):
+            effects = ", ".join(
+                f"{stat} {value}" for stat, value in item.get("effects", {}).items()
+            )
+            return f"{item['slot']}: {name}" + (f" | {effects}" if effects else "")
+
+        effects = []
+        for label, key in (
+            ("Instant", "instant_effects"),
+            ("Buff", "over_time_effects"),
+        ):
+            values = [
+                f"{stat} {int(value):+d}{'%' if group == 'Percent_modifiers' else ''}"
+                for group, modifiers in item.get(key, {}).items()
+                for stat, value in modifiers.items()
+            ]
+            if values:
+                duration = (
+                    f" ({item['duration']} turns)" if key == "over_time_effects" else ""
+                )
+                effects.append(f"{label}: {', '.join(values)}{duration}")
+
+        return name + " | Consumable" + (" | " + " | ".join(effects) if effects else "")
+
     # Render Dungeon
     # Displays the shared map, local character HUD, party and action log.
     # Params:   session - Session
@@ -364,6 +406,9 @@ class MultiplayerUI:
         player = entities.get(player_id)
         pending_players = snapshot["pending_player_ids"]
         acted_players = snapshot["acted_player_ids"]
+        exit_ready_players = snapshot.get("exit_ready_player_ids", [])
+        descending_players = snapshot.get("descending_player_ids", [])
+        active_players = set(pending_players) | set(acted_players)
         lines = [
             self.__dungeon_ui.render_header(),
             "MULTIPLAYER DUNGEON",
@@ -378,12 +423,34 @@ class MultiplayerUI:
         ]
 
         # Display whether the local player can still act
-        if player_id in pending_players:
+        if snapshot["game_over"]:
+            lines.append("PARTY DEFEATED - All players have fallen.")
+        elif player is None or not player["alive"]:
+            lines.append("You are defeated - Spectating the remaining party.")
+        elif player_id in descending_players:
+            lines.append("Ready to descend - Waiting for party members.")
+        elif player_id in pending_players:
             lines.append("YOUR TURN - Choose an action.")
         elif player_id in acted_players:
             lines.append("Action complete - Waiting for party members.")
         else:
             lines.append("You cannot act this turn.")
+
+        # Show the exit area and the party's progress towards unanimous descent.
+        if active_players:
+            lines.append(
+                f"Exit: {tuple(snapshot['exit'])} | "
+                f"Nearby: {len(exit_ready_players)}/{len(active_players)} | "
+                f"Ready to descend: {len(descending_players)}/{len(active_players)}"
+            )
+            lines.append(
+                f"Gather within {snapshot.get('exit_range', 3)} walkable tiles of the exit."
+            )
+            if active_players.issubset(exit_ready_players):
+                if set(acted_players) - set(descending_players):
+                    lines.append("Descend together next turn.")
+                else:
+                    lines.append("Everyone is near the exit! All players: descend.")
 
         if player is not None:
             health, max_health = player["health"], player["max_health"]
@@ -405,7 +472,25 @@ class MultiplayerUI:
                 f"| Speed: {player['speed']}"
             )
             for item in player["inventory"]:
-                lines.append(f"{item['slot']}: {item['name']} ({item['rarity']})")
+                if item["item_id"] > 0:
+                    lines.append(self.__format_item(item))
+                else:
+                    lines.append(f"{item['slot']}: {item['name']} ({item['rarity']})")
+
+            lines.append(f"BACKPACK ({len(player['backpack'])} items)")
+            lines.extend(
+                [self.__format_item(item) for item in player["backpack"]] or ["Empty"]
+            )
+
+            # Only items on the local player's tile are available for pickup.
+            lines.append("LOOT ON YOUR TILE")
+            items = [
+                item
+                for tile in snapshot["loot"]
+                if tile["position"] == player["position"]
+                for item in tile["items"]
+            ]
+            lines.extend([self.__format_item(item) for item in items] or ["None"])
             modifiers = [
                 f"{stat}: {value:+g}{'%' if group == 'Percent_modifiers' else ''}"
                 for group, values in player["active_modifiers"].items()
@@ -435,7 +520,8 @@ class MultiplayerUI:
                     lines.append(
                         f"{target['name']} ({target_id}) | "
                         f"Position: {tuple(target['position'])} | "
-                        f"HP: {target['health']:g}/{target['max_health']:g}"
+                        f"HP: {target['health']:g}/{target['max_health']:g} | "
+                        f"State: {target['state']}"
                     )
 
                 # Display the Mage's spells with their mana costs and valid targets
@@ -453,6 +539,11 @@ class MultiplayerUI:
                                 f"  {target['name']} ({target_id}) | "
                                 f"Position: {tuple(target['position'])} | "
                                 f"HP: {target['health']:g}/{target['max_health']:g}"
+                                + (
+                                    f" | State: {target['state']}"
+                                    if "state" in target
+                                    else ""
+                                )
                             )
 
         lines.extend([DungeonUI.SUB_SEPARATOR, "PARTY"])
@@ -465,7 +556,9 @@ class MultiplayerUI:
             if not member["connected"]:
                 lines.append(f"{name} | Disconnected")
             elif entity is not None:
-                if member_id in pending_players:
+                if member_id in descending_players:
+                    turn_status = "Ready to descend"
+                elif member_id in pending_players:
                     turn_status = "Pending"
                 elif member_id in acted_players:
                     turn_status = "Acted"
@@ -476,7 +569,11 @@ class MultiplayerUI:
                     f"{name} | {entity['type'].capitalize()} | "
                     f"HP: {entity['health']}/{entity['max_health']} "
                     f"| Position: {tuple(entity['position'])} | {turn_status}"
+                    + (" | Near exit" if member_id in exit_ready_players else "")
                 )
+            else:
+                # Defeated players are not transferred to later floors.
+                lines.append(f"{name} | Defeated - Spectating")
 
         lines.extend([DungeonUI.SUB_SEPARATOR, "ACTION LOG"])
         lines.extend(
@@ -497,12 +594,19 @@ class MultiplayerUI:
 
         lines.extend(
             [
+                "pickup <item_id> - Pick up loot on your tile",
+                "drop <item_id> - Drop an item from your backpack",
+                "swap <slot> <item_id> - Equip a backpack item",
+                "use <item_id> - Use a consumable",
+                "inventory - View your equipment, backpack, and local loot",
+                "descend (or next floor) - Descend together when everyone is near the exit",
                 "wait - Skip your action this turn",
                 "map - Toggle full map / local viewport",
                 "refresh or Enter - Refresh dungeon and chat",
                 "chat <message> - Send a message",
                 "leave - Return to multiplayer menu | quit - Exit game",
-                "Enemy AI is not enabled yet.",
+                "Enemies act after all living players finish their actions.",
+                "Unanimous descent replaces the enemy phase.",
             ]
         )
         return "\n".join(lines)
@@ -580,6 +684,36 @@ class MultiplayerUI:
                         raise ValueError("Target ID must be an integer!") from None
 
                     self.__session.cast_spell(target_id, arguments[1])
+
+                elif command in ("pickup", "drop", "use", "swap"):
+                    arguments = argument.split()
+                    expected = 2 if command == "swap" else 1
+                    if len(arguments) != expected:
+                        usage = "<slot> <item_id>" if command == "swap" else "<item_id>"
+                        raise ValueError(f"Use {command} {usage}!")
+
+                    try:
+                        item_id = int(arguments[-1])
+                    except ValueError:
+                        raise ValueError("Item ID must be an integer!") from None
+
+                    if command == "pickup":
+                        self.__session.pickup_item(item_id)
+                    elif command == "drop":
+                        self.__session.drop_item(item_id)
+                    elif command == "swap":
+                        self.__session.swap_item(arguments[0], item_id)
+                    else:
+                        self.__session.use_item(item_id)
+
+                elif command == "inventory" and not argument:
+                    # Inventory is already included in the dashboard.
+                    continue
+
+                elif (command == "descend" and not argument) or (
+                    command == "next" and argument.lower() == "floor"
+                ):
+                    self.__session.descend_floor()
 
                 elif command == "wait" and not argument:
                     self.__session.wait_turn()

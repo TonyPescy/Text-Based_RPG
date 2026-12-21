@@ -20,6 +20,7 @@ from spells import get_spell
 from entities import entity as ent
 import domain_library as dl
 from dungeons import DungeonFloor, DungeonGenerator, DungeonPopulationManager
+from math import ceil
 
 # CONSTANTS
 PLAYER_ID = 1  # Always 1 as it is created first before anything else is created
@@ -32,6 +33,7 @@ class GameState:
     MIN_PARTY_SIZE = 2
     MAX_PARTY_SIZE = 4
     MAX_SPAWN_ATTEMPTS = 10
+    PARTY_EXIT_RANGE = 3
 
     # Init with necessary variables
     def __init__(self):
@@ -239,13 +241,9 @@ class GameState:
         player_ids = tuple(sorted(players))
 
         # Small/tight floors may not have room for the entire party
-        for _ in range(self.MAX_SPAWN_ATTEMPTS):
-            floor = self.__dungeon_generator.generate(1, width, height)
-            positions = self.__get_party_spawn_positions(floor, len(player_ids))
-            if len(positions) == len(player_ids):
-                break
-        else:
-            raise ValueError("Not enough room to spawn the entire party!")
+        floor, positions = self.__generate_party_floor(
+            1, width, height, len(player_ids)
+        )
 
         self.__initialize_run(floor, player_ids)
 
@@ -264,6 +262,19 @@ class GameState:
         self.mark_map_created()
         self.__dungeon_population_manager.populate_floor(self)
         self.mark_as_unsaved()
+
+    # Generate Party Floor
+    # Retries dungeon generation until there is space for all living players.
+    # Params: floor_number/width/height/count - ints
+    # Returns: tuple - DungeonFloor and spawn positions
+    def __generate_party_floor(self, floor_number, width, height, count):
+        for _ in range(self.MAX_SPAWN_ATTEMPTS):
+            floor = self.__dungeon_generator.generate(floor_number, width, height)
+            positions = self.__get_party_spawn_positions(floor, count)
+            if len(positions) == count:
+                return floor, positions
+
+        raise ValueError("Not enough room to spawn the entire party!")
 
     # Get Party Spawn Positions
     # Uses BFS to find distinct reachable tiles closest to the entrance that is not an exit
@@ -387,6 +398,82 @@ class GameState:
         )
 
         # Return the new floor
+        return new_floor
+
+    # Get Exit Ready Player IDs
+    # Finds living players within walking distance of the exit staircase.
+    # Params: None
+    # Returns: tuple - Player IDs in the party's exit area
+    def get_exit_ready_player_ids(self):
+        if not self.is_multiplayer():
+            return ()
+
+        exit_position = self.__current_floor.get_info().exit
+        if exit_position is None or not self.__grid.is_passable(*exit_position):
+            return ()
+
+        ready_players = []
+        for player_id in self.get_living_player_ids():
+            position = self.get_player_info(player_id).position
+
+            # Use pathfinding so a wall cannot count as a shortcut to the exit.
+            if self.is_within_range(*position, *exit_position, self.PARTY_EXIT_RANGE):
+                ready_players.append(player_id)
+
+        return tuple(ready_players)
+
+    # Advance Multiplayer Floor
+    # Generates the next shared floor and transfers the surviving party - unamious decision to move forward
+    # Params: None
+    # Returns: DungeonFloor - Newly generated floor
+    def advance_multiplayer_floor(self):
+        if not self.is_multiplayer():
+            raise ValueError("A multiplayer dungeon must be active!")
+
+        living_ids = self.get_living_player_ids()
+        if not living_ids:
+            raise ValueError("No living players remain!")
+
+        if self.get_exit_ready_player_ids() != living_ids:
+            raise ValueError("All living players must be near the exit!")
+
+        current_info = self.__current_floor.get_info()
+
+        # Generate and validate enough spawn positions before replacing the floor.
+        new_floor, positions = self.__generate_party_floor(
+            current_info.floor_number + 1,
+            current_info.width,
+            current_info.height,
+            len(living_ids),
+        )
+
+        # Retain the actual surviving players and their existing equipment/items.
+        players = [self.get_entity_from_list(player_id) for player_id in living_ids]
+        grid = new_floor.get_grid()
+
+        # Occupy distinct spawn tiles before populating the new dungeon.
+        for player_id, (x, y) in zip(living_ids, positions):
+            grid.occupy(x, y, player_id)
+
+        self.__current_floor = new_floor
+        self.__grid = grid
+        self.__entity_list = players
+
+        # Discard enemy action points from the abandoned floor.
+        # Keep the original roster, ID counters, action log and run metrics.
+        self.__enemy_action_points = {}
+
+        for player, position in zip(players, positions):
+            player.move_to(*position)
+            player.reconnect_state_manager(self)
+            player.update_stats(self)
+
+        # Scale enemy stats and loot rarity using the new floor number.
+        self.__dungeon_population_manager.populate_floor(self)
+        self.record_action(
+            f"Party entered dungeon floor {new_floor.get_info().floor_number}."
+        )
+        self.mark_as_unsaved()
         return new_floor
 
     # Reset Map
@@ -1420,9 +1507,7 @@ class GameState:
     # Params: None
     # Returns: None
     def process_ai_for_all_entities(self):
-        if self.is_multiplayer():
-            raise ValueError("Multiplayer turn synchronization is not implemented yet!")
-
+        # During multiplayer runs, this is called only after the party has acted.
         if self.__current_floor is not None:
             self.__process_dungeon_ai()
             return
@@ -1470,11 +1555,28 @@ class GameState:
         if self.is_game_over():
             return
 
-        player_speed = max(1, self.get_player_info().speed)
+        # A multiplayer round represents one action from each living player - Uses average speed
+        if self.is_multiplayer():
+            living_players = self.get_living_player_ids()
+            player_speed = max(
+                1,
+                ceil(
+                    sum(self.get_player_info(pid).speed for pid in living_players)
+                    / len(living_players)
+                ),
+            )
+        else:
+            player_speed = max(1, self.get_player_info().speed)
+
         enemies = []
         for entity in self.__entity_list:
             info = entity.get_info()
-            if entity.get_entity_state_name() is None or not entity.is_alive():
+            if (
+                info.id in self.__player_ids
+                or entity.get_entity_state_name() is None
+                or info.health <= 0
+                or not entity.is_alive()
+            ):
                 self.__enemy_action_points.pop(info.id, None)
                 continue
             speed = max(0, info.speed)
@@ -1495,7 +1597,11 @@ class GameState:
                 if self.is_game_over():
                     return
                 entity = self.get_entity_from_list(entity_id)
-                if entity is None or not entity.is_alive():
+                if (
+                    entity is None
+                    or entity.get_info().health <= 0
+                    or not entity.is_alive()
+                ):
                     self.__enemy_action_points.pop(entity_id, None)
                     continue
                 if entity.get_info().speed <= 0:
@@ -1692,7 +1798,7 @@ class GameState:
     # Returns: None
     def process_turn(self):
         if self.is_multiplayer():
-            raise ValueError("Multiplayer turn synchronization is not implemented yet!")
+            raise ValueError("Multiplayer turns are managed by MultiplayerGame!")
 
         # Process turn only while player is alive
         if not self.is_game_over():
