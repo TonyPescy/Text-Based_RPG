@@ -33,6 +33,7 @@ class Session:
         self.__address = None
         self.__lobby_info = None
         self.__game_snapshot = None
+        self.__closed_run_id = 0
         self.__messages = deque(maxlen=self.MAX_LOG_ENTRIES)
 
     # Validate Port
@@ -236,18 +237,25 @@ class Session:
             # Get type
             message_type = message.get("type")
 
-            # Handle lobby updates and gmae start messages from server
-            if message_type in ("lobby_update", "game_started"):
+            # Handle lobby updates from server
+            if message_type == "lobby_update":
                 # Get updated info
                 lobby = message.get("lobby")
                 # Validate and update
                 if isinstance(lobby, dict):
                     self.__lobby_info = lobby
 
-                # Notify player of game start
-                if message_type == "game_started":
-                    self.__update_game_snapshot(message.get("game"))
+            # Handle game start messages from server
+            elif message_type == "game_started":
+                # Notify player of game start only if the snapshot is valid
+                if self.__update_game_snapshot(message.get("game")):
+                    lobby = message.get("lobby")
+                    if isinstance(lobby, dict):
+                        self.__lobby_info = lobby
                     self.__append_message("The host started the game!")
+
+            elif message_type == "lobby_returned":
+                self.__return_to_lobby(message)
 
             # Handle game state updates
             elif message_type == "game_state":
@@ -273,21 +281,55 @@ class Session:
         # Return number of messages processed
         return len(messages)
 
-    # Update Game Snapshot
-    # Updates local game information with the latest server snapshot.
-    # Params: snapshot - dict
+    # Return To Lobby
+    # Clears the completed dungeon while retaining the existing client connection
+    # Params: message - dict - Lobby return notification
     # Returns: None
+    def __return_to_lobby(self, message):
+        run_id = message.get("run_id")
+        lobby = message.get("lobby")
+        if (
+            type(run_id) is not int
+            or run_id <= self.__closed_run_id
+            or not isinstance(lobby, dict)
+        ):
+            return
+
+        # Ignore a delayed completion notice for an older run.
+        current_run = self.__get_current_run_id()
+        if current_run is not None and run_id < current_run:
+            return
+
+        self.__closed_run_id = run_id
+        self.__game_snapshot = None
+        self.__lobby_info = lobby
+        self.__append_message("Returned to lobby. Ready up for a new dungeon!")
+
+    # Update Game Snapshot
+    # Updates local game information with the latest server snapshot
+    # Params: snapshot - dict
+    # Returns: bool - Whether the snapshot was accepted
     def __update_game_snapshot(self, snapshot):
         # Validate snapshot and revision number
         if not isinstance(snapshot, dict) or type(snapshot.get("revision")) is not int:
-            return
+            return False
 
-        # Update if there is no existing snapshot or the snapshot is up to date
-        if (
-            self.__game_snapshot is None
-            or snapshot["revision"] >= self.__game_snapshot["revision"]
-        ):
-            self.__game_snapshot = snapshot
+        # Reject snapshots from completed runs
+        run_id = snapshot.get("run_id", 1)
+        if type(run_id) is not int or run_id <= self.__closed_run_id:
+            return False
+
+        # Revisions restart at 1 for each run, so compare run IDs first.
+        if self.__game_snapshot is not None:
+            current_run = self.__get_current_run_id()
+            if run_id < current_run or (
+                run_id == current_run
+                and snapshot["revision"] < self.__game_snapshot["revision"]
+            ):
+                return False
+
+        self.__game_snapshot = snapshot
+        return True
 
     # Append Message
     # Stores a printable chat/status entry for the terminal
@@ -411,6 +453,13 @@ class Session:
     def request_game_state(self):
         self.__get_active_client().request_game_state()
 
+    # Return To Lobby
+    # Requests to return the defeated party to the lobby without disconnecting
+    # Params: None
+    # Returns: None
+    def return_to_lobby(self):
+        self.__get_active_client().return_to_lobby(self.__get_current_run_id())
+
     # Move Player
     # Sends the player's movement request to the server
     # Params: x/y - ints - Target grid position
@@ -418,7 +467,9 @@ class Session:
     def move_player(self, x, y):
         # Use the turn from the last received snapshot
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().move_player(x, y, turn_number)
+        self.__get_active_client().move_player(
+            x, y, turn_number, self.__get_current_run_id()
+        )
 
     # Attack Entity
     # Sends the player's attack request for the current turn.
@@ -426,7 +477,9 @@ class Session:
     # Returns: None
     def attack_entity(self, target_id):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().attack_entity(target_id, turn_number)
+        self.__get_active_client().attack_entity(
+            target_id, turn_number, self.__get_current_run_id()
+        )
 
     # Cast Spell
     # Sends the player's spell request for the current turn.
@@ -435,7 +488,9 @@ class Session:
     # Returns: None
     def cast_spell(self, target_id, spell_name):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().cast_spell(target_id, spell_name, turn_number)
+        self.__get_active_client().cast_spell(
+            target_id, spell_name, turn_number, self.__get_current_run_id()
+        )
 
     # Pickup Item
     # Sends the player's request to pick up an item on the player's tile
@@ -443,7 +498,9 @@ class Session:
     # Returns: None
     def pickup_item(self, item_id):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().pickup_item(item_id, turn_number)
+        self.__get_active_client().pickup_item(
+            item_id, turn_number, self.__get_current_run_id()
+        )
 
     # Drop Item
     # Sends the player's request to drop an item from the player's backpack
@@ -451,7 +508,9 @@ class Session:
     # Returns: None
     def drop_item(self, item_id):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().drop_item(item_id, turn_number)
+        self.__get_active_client().drop_item(
+            item_id, turn_number, self.__get_current_run_id()
+        )
 
     # Swap Item
     # Sends the player's request to equip a backpack item in the specified slot
@@ -459,7 +518,9 @@ class Session:
     # Returns: None
     def swap_item(self, slot, item_id):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().swap_item(slot, item_id, turn_number)
+        self.__get_active_client().swap_item(
+            slot, item_id, turn_number, self.__get_current_run_id()
+        )
 
     # Use Item
     # Sends the player's request to consume an item from the player's backpack
@@ -467,7 +528,9 @@ class Session:
     # Returns: None
     def use_item(self, item_id):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().use_item(item_id, turn_number)
+        self.__get_active_client().use_item(
+            item_id, turn_number, self.__get_current_run_id()
+        )
 
     # Descend Floor
     # Sends the player's cooperative descent request to the server
@@ -475,7 +538,9 @@ class Session:
     # Returns: None
     def descend_floor(self):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().descend_floor(turn_number)
+        self.__get_active_client().descend_floor(
+            turn_number, self.__get_current_run_id()
+        )
 
     # Wait Turn
     # Requests to skip the player's action for the current turn.
@@ -483,7 +548,16 @@ class Session:
     # Returns: None
     def wait_turn(self):
         turn_number = self.__get_current_turn_number()
-        self.__get_active_client().wait_turn(turn_number)
+        self.__get_active_client().wait_turn(turn_number, self.__get_current_run_id())
+
+    # Get Current Run ID
+    # Returns the dungeon run currently shown to the player.
+    # Params: None
+    # Returns: int or None
+    def __get_current_run_id(self):
+        if self.__game_snapshot is None:
+            return None
+        return self.__game_snapshot.get("run_id", 1)
 
     # Get Current Turn Number
     # Returns the turn the player is viewing, if a game has started.
@@ -532,4 +606,5 @@ class Session:
             self.__address = None
             self.__lobby_info = None
             self.__game_snapshot = None
+            self.__closed_run_id = 0
             self.__messages.clear()

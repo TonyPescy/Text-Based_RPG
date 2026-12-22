@@ -2,7 +2,7 @@
 Author: Tony Pescatore
 Major: Computer Science
 Creation Date: December 21, 2026
-Filename: test_multiplayer_floor_progression.py
+Filename: test_multiplayer_progression.py
 Purpose: Utilizes unittest to test shared floor transitions, cooperative descent, and player preservation.
 """
 
@@ -76,7 +76,7 @@ def find_entity(snapshot, player_id):
     return next(entity for entity in snapshot["entities"] if entity["id"] == player_id)
 
 
-class TestMultiplayerFloorProgression(unittest.TestCase):
+class TestMultiplayerProgression(unittest.TestCase):
 
     def setUp(self):
         self.game = self.make_game()

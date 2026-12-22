@@ -286,140 +286,115 @@ class Client:
     def request_game_state(self):
         self.send({"type": "get_game_state"})
 
+    # Send Game Command
+    # Sends an action with the run and turn the player was viewing.
+    # Params:   command - str - Gameplay command
+    #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
+    #           fields - dict - Additional command data
+    # Returns: None
+    def __send_game_command(self, command, turn_number, run_id, **fields):
+        message = {
+            "type": "game_command",
+            "command": command,
+            "turn_number": turn_number,
+            **fields,
+        }
+        # Include the run ID when supplied by the session
+        if run_id is not None:
+            message["run_id"] = run_id
+        self.send(message)
+
+    # Return To Lobby
+    # Requests that the host return the defeated party to the lobby.
+    # Params: run_id - int - Active run ID
+    # Returns: None
+    def return_to_lobby(self, run_id):
+        self.send({"type": "return_to_lobby", "run_id": run_id})
+
     # Move Player
-    # Requests movement to the given grid coordinates for the current turn.
+    # Requests movement to the given grid coordinates for the current turn
     # Params:   x/y - ints - Target grid position
     #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def move_player(self, x, y, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "move",
-                "turn_number": turn_number,
-                "x": x,
-                "y": y,
-            }
-        )
+    def move_player(self, x, y, turn_number=None, run_id=None):
+        self.__send_game_command("move", turn_number, run_id, x=x, y=y)
 
     # Attack Entity
-    # Requests a physical attack against the target entity.
+    # Requests a physical attack against the target entity
     # Params:   target_id - int
     #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def attack_entity(self, target_id, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "attack",
-                "target_id": target_id,
-                "turn_number": turn_number,
-            }
-        )
+    def attack_entity(self, target_id, turn_number=None, run_id=None):
+        self.__send_game_command("attack", turn_number, run_id, target_id=target_id)
 
     # Cast Spell
     # Requests to cast the specified spell against a target.
     # Params:   target_id - int
     #           spell_name - str
     #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def cast_spell(self, target_id, spell_name, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "cast",
-                "target_id": target_id,
-                "spell_name": spell_name,
-                "turn_number": turn_number,
-            }
+    def cast_spell(self, target_id, spell_name, turn_number=None, run_id=None):
+        self.__send_game_command(
+            "cast", turn_number, run_id, target_id=target_id, spell_name=spell_name
         )
 
     # Pickup Item
     # Requests to pick up an item on the player's tile
     # Params:   item_id - int
     #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def pickup_item(self, item_id, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "pickup",
-                "turn_number": turn_number,
-                "item_id": item_id,
-            }
-        )
+    def pickup_item(self, item_id, turn_number=None, run_id=None):
+        self.__send_game_command("pickup", turn_number, run_id, item_id=item_id)
 
     # Drop Item
     # Requests to drop an item from the player's backpack
     # Params:   item_id - int
     #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def drop_item(self, item_id, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "drop",
-                "turn_number": turn_number,
-                "item_id": item_id,
-            }
-        )
+    def drop_item(self, item_id, turn_number=None, run_id=None):
+        self.__send_game_command("drop", turn_number, run_id, item_id=item_id)
 
     # Swap Item
     # Requests to equip a backpack item in the specified slot
     # Params:   slot - str; item_id - int
     #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def swap_item(self, slot, item_id, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "swap",
-                "turn_number": turn_number,
-                "item_id": item_id,
-                "slot": slot,
-            }
+    def swap_item(self, slot, item_id, turn_number=None, run_id=None):
+        self.__send_game_command(
+            "swap", turn_number, run_id, slot=slot, item_id=item_id
         )
 
     # Use Item
     # Requests to consume an item from the player's backpack
     # Params:   item_id - int
     #           turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def use_item(self, item_id, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "use",
-                "turn_number": turn_number,
-                "item_id": item_id,
-            }
-        )
+    def use_item(self, item_id, turn_number=None, run_id=None):
+        self.__send_game_command("use", turn_number, run_id, item_id=item_id)
 
     # Descend Floor
     # Requests to descend with the party during the current turn
-    # Params: turn_number - int or None - Turn shown to player
+    # Params:   turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def descend_floor(self, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "descend",
-                "turn_number": turn_number,
-            }
-        )
+    def descend_floor(self, turn_number=None, run_id=None):
+        self.__send_game_command("descend", turn_number, run_id)
 
     # Wait Turn
     # Requests to skip the player's action for the current turn
-    # Params: turn_number - int or None - Turn shown to player
+    # Params:   turn_number - int or None - Turn shown to player
+    #           run_id - int or None - Run shown to player
     # Returns: None
-    def wait_turn(self, turn_number=None):
-        self.send(
-            {
-                "type": "game_command",
-                "command": "wait",
-                "turn_number": turn_number,
-            }
-        )
+    def wait_turn(self, turn_number=None, run_id=None):
+        self.__send_game_command("wait", turn_number, run_id)
 
     # Is Connected
     # Determines whether the client is connected to a server.

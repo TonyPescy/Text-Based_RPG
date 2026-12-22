@@ -80,6 +80,10 @@ class Lobby:
                     None,
                 )
 
+            # An empty lobby cannot keep a completed or abandoned game locked.
+            if not self.__players:
+                self.__game_started = False
+
     # Set Player Class
     # Updates a player's selected character class.
     # Params:   player_id - int - ID of player
@@ -240,6 +244,24 @@ class Lobby:
         with self.__lock:
             self.__validate_start_game(player_id)
             self.__game_started = True
+
+    # Return To Lobby
+    # Reopens the lobby and resets readiness while keeping player identities/classes - run should be verifiably over before call
+    # Params: player_id - int - Requesting host ID
+    # Returns: None
+    def return_to_lobby(self, player_id):
+        with self.__lock:
+            self.__get_player(player_id)
+            if player_id != self.__host_id:
+                raise ValueError("Only the host can return the party to the lobby!")
+
+            if not self.__game_started:
+                raise ValueError("Game has not started!")
+
+            for player in self.__players.values():
+                player.set_ready(False)
+
+            self.__game_started = False
 
     # Get Info
     # Gets a snapshot of the current lobby state.

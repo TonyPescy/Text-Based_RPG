@@ -216,7 +216,11 @@ class MultiplayerUI:
 
             # Transition to dungeon UI when game information is received
             if self.__session.get_game_snapshot() is not None:
-                return self.__run_dungeon()
+                result = self.__run_dungeon()
+                # A completed run may return the whole party to this same lobby.
+                if result is None:
+                    continue
+                return result
 
             clear_interactive_screen()
             print(self.render_lobby(self.__session))
@@ -391,6 +395,59 @@ class MultiplayerUI:
 
         return name + " | Consumable" + (" | " + " | ".join(effects) if effects else "")
 
+    # Render Game Over
+    # Summarizes the ended run and presents the available next steps.
+    # Params:   session - Session
+    #           snapshot - dict - Completed run information
+    # Returns: str
+    def render_game_over(self, session, snapshot):
+        lobby = session.get_lobby_info()
+        is_host = (
+            isinstance(lobby, dict) and lobby["host_id"] == session.get_client_id()
+        )
+        lines = [
+            self.__dungeon_ui.render_header(),
+            "GAME OVER - PARTY DEFEATED",
+            "All remaining adventurers have fallen.",
+            DungeonUI.SUB_SEPARATOR,
+            f"Run: {snapshot.get('run_id', 1)}",
+            f"Floor reached: {snapshot['floor_number']}",
+            f"Turns completed: {max(0, snapshot['turn_number'] - 1)}",
+            f"Enemies defeated: {snapshot.get('enemies_defeated', 0)}",
+            f"Original party size: {len(snapshot['players'])}",
+            DungeonUI.SUB_SEPARATOR,
+            "PARTY",
+        ]
+
+        for player in snapshot["players"]:
+            status = "Defeated" if player["connected"] else "Disconnected"
+            lines.append(f"{player['player_name']} ({player['player_id']}) | {status}")
+
+        lines.extend([DungeonUI.SUB_SEPARATOR, "ACTION LOG"])
+        lines.extend(
+            [f"Turn {turn}: {message}" for turn, message in snapshot["action_log"]]
+            or ["No actions yet."]
+        )
+        lines.extend([DungeonUI.SUB_SEPARATOR, "CHAT"])
+        lines.extend(session.get_messages() or ("No messages yet.",))
+        lines.extend([DungeonUI.SUB_SEPARATOR, "COMMANDS"])
+
+        if is_host:
+            lines.append(
+                "restart (or lobby) - Return everyone to the lobby and ready up again"
+            )
+        else:
+            lines.append("Waiting for the host to return the party to the lobby.")
+
+        lines.extend(
+            [
+                "chat <message> - Send a message",
+                "refresh or Enter - Refresh the party status",
+                "leave - Disconnect | quit - Exit game",
+            ]
+        )
+        return "\n".join(lines)
+
     # Render Dungeon
     # Displays the shared map, local character HUD, party and action log.
     # Params:   session - Session
@@ -400,6 +457,9 @@ class MultiplayerUI:
         snapshot = session.get_game_snapshot()
         if snapshot is None:
             return "Waiting for shared dungeon information..."
+
+        if snapshot["game_over"]:
+            return self.render_game_over(session, snapshot)
 
         player_id = session.get_client_id()
         entities = {entity["id"]: entity for entity in snapshot["entities"]}
@@ -423,9 +483,7 @@ class MultiplayerUI:
         ]
 
         # Display whether the local player can still act
-        if snapshot["game_over"]:
-            lines.append("PARTY DEFEATED - All players have fallen.")
-        elif player is None or not player["alive"]:
+        if player is None or not player["alive"]:
             lines.append("You are defeated - Spectating the remaining party.")
         elif player_id in descending_players:
             lines.append("Ready to descend - Waiting for party members.")
@@ -614,14 +672,21 @@ class MultiplayerUI:
     # Run Dungeon
     # Renders the latest server snapshot between multiplayer commands.
     # Params: None
-    # Returns: tuple - Quit status and message for the multiplayer menu
+    # Returns: tuple - Quit status and message, or None to return to this lobby
     def __run_dungeon(self):
         full_map = False
         notice = ""
+        entered_dungeon = self.__session.get_game_snapshot() is not None
         while True:
             self.__session.poll_messages()
             if not self.__session.is_connected():
                 return False, "Disconnected from server!"
+
+            snapshot = self.__session.get_game_snapshot()
+            if snapshot is None and entered_dungeon:
+                return None
+            if snapshot is not None:
+                entered_dungeon = True
 
             clear_interactive_screen()
             print(self.render_dungeon(self.__session, full_map))
@@ -629,7 +694,9 @@ class MultiplayerUI:
                 print(notice)
                 notice = ""
 
-            parts = self.__read_input("dungeon> ").strip().split(maxsplit=1)
+            game_over = snapshot is not None and snapshot["game_over"]
+            prompt = "game over> " if game_over else "dungeon> "
+            parts = self.__read_input(prompt).strip().split(maxsplit=1)
             command = parts[0].lower() if parts else "refresh"
             argument = parts[1] if len(parts) == 2 else ""
 
@@ -642,7 +709,24 @@ class MultiplayerUI:
                 return False, "Disconnected from server!"
 
             try:
-                if command == "map" and not argument:
+                if command in ("restart", "lobby") and not argument:
+                    if not game_over:
+                        raise ValueError(
+                            "Cannot restart while the party is still alive!"
+                        )
+                    self.__session.return_to_lobby()
+
+                elif game_over:
+                    if command == "chat" and argument:
+                        self.__session.send_chat_message(argument)
+                    elif command == "refresh" and not argument:
+                        self.__session.request_game_state()
+                    else:
+                        raise ValueError(
+                            "Game over! Wait for the host to restart or leave."
+                        )
+
+                elif command == "map" and not argument:
                     full_map = not full_map
                     continue
                 elif command == "chat" and argument:

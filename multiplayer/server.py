@@ -46,6 +46,7 @@ class Server:
         # Synchronizes lobby and multiplayer game state changes.
         self.__lobby_lock = threading.RLock()
         self.__game = None
+        self.__run_id = 0
 
     # Constants
     MAX_NAME_LEN = 12
@@ -328,6 +329,7 @@ class Server:
             "get_lobby",
             "start_game",
             "get_game_state",
+            "return_to_lobby",
         ):
             self.__handle_lobby_message(
                 client,
@@ -388,6 +390,10 @@ class Server:
                 game_changed = self.__game is not None and self.__game.remove_player(
                     client_id
                 )
+
+                # No players remain to finish the active run.
+                if self.__lobby.get_player_count() == 0:
+                    self.__game = None
 
                 # Get socket
                 client_socket = client.get_client_socket()
@@ -498,6 +504,11 @@ class Server:
                     self.__start_game(client_id, message)
                     return
 
+                # Reopen the lobby after a completed run.
+                elif message_type == "return_to_lobby":
+                    self.__return_to_lobby(client_id, message)
+                    return
+
                 # Request a fresh copy of the current shared dungeon
                 elif message_type == "get_game_state":
                     if self.__game is None:
@@ -586,7 +597,7 @@ class Server:
 
         # Generate a candidate game before committing the transition - If it fails, the lobby remains open and players can retry.
         try:
-            game = MultiplayerGame(width, height, players)
+            game = MultiplayerGame(width, height, players, self.__run_id + 1)
             snapshot = game.get_snapshot()
         except (ValueError, RuntimeError) as error:
             raise ValueError(f"Unable to start game: {error}") from error
@@ -596,9 +607,12 @@ class Server:
 
         self.__lobby.start_game(client_id)
         self.__game = game
+        self.__run_id = game.get_run_id()
         self.__broadcast_lobby_update()
 
         # A client may have disconnected during the lobby broadcast
+        if self.__game is None:
+            return
         snapshot = self.__game.get_snapshot()
         self.broadcast(
             {
@@ -607,6 +621,42 @@ class Server:
                 "game": snapshot,
             }
         )
+
+    # Return To Lobby
+    # Ends a defeated party's run without disconnecting the registered clients - Caller has lobby lock
+    # Params:   client_id - int
+    #           message - dict - Request with current run ID
+    # Returns: None
+    def __return_to_lobby(self, client_id, message):
+        if self.__game is None:
+            raise ValueError("Game has not started!")
+
+        # Validate that the request is for the active run
+        if set(message) != {"type", "run_id"}:
+            raise ValueError("Invalid return to lobby request!")
+
+        if type(message["run_id"]) is not int or message["run_id"] != self.__run_id:
+            raise ValueError("Run has changed! Refresh before acting.")
+
+        # Only the host can return a defeated party to the lobby
+        if not self.__lobby.is_host(client_id):
+            raise ValueError("Only the host can return the party to the lobby!")
+
+        if not self.__game.is_game_over():
+            raise ValueError("Cannot restart while the party is still alive!")
+
+        # Preserve the lobby and connection registry, but discard the ended dungeon.
+        self.__lobby.return_to_lobby(client_id)
+        self.__game = None
+        self.broadcast(
+            {
+                "type": "lobby_returned",
+                "run_id": self.__run_id,
+                "lobby": self.__lobby.get_info(),
+            }
+        )
+        # Send the current roster again in case a client disconnected mid-broadcast.
+        self.__broadcast_lobby_update()
 
     # Broadcast Game Snapshot
     # Sends the latest game state to every registered client.

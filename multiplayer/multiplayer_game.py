@@ -16,7 +16,7 @@ class MultiplayerGame:
     DEFAULT_HEIGHT = 15
     SPELL_NAMES = ("Fireball", "Heal", "Frostbolt")
 
-    def __init__(self, width, height, lobby_players):
+    def __init__(self, width, height, lobby_players, run_id=1):
         # Import lazily to avoid the game/UI/multiplayer package import cycle - Fix later
         from game.game_state import GameState
         from commands import CommandManager
@@ -27,6 +27,7 @@ class MultiplayerGame:
             player["player_id"]: player["player_name"] for player in lobby_players
         }
         self.__connected_players = set(self.__player_names)
+        self.__run_id = run_id
         self.__revision = 1
         self.__players_acted = set()
         self.__players_descending = set()
@@ -36,6 +37,20 @@ class MultiplayerGame:
             player["player_id"]: player["player_class"] for player in lobby_players
         }
         self.__game_state.create_multiplayer_game(width, height, player_classes)
+
+    # Get Run ID
+    # Identifies this dungeon run independently of the turn number
+    # Params: None
+    # Returns: int - Run ID
+    def get_run_id(self):
+        return self.__run_id
+
+    # Is Game Over
+    # Determines whether every remaining party member has been defeated
+    # Params: None
+    # Returns: bool
+    def is_game_over(self):
+        return self.__game_state.is_game_over()
 
     # Execute Game Command
     # Validates the requested game action and executes it for the connected player
@@ -49,6 +64,15 @@ class MultiplayerGame:
 
         if player_id not in self.__game_state.get_living_player_ids():
             raise ValueError("Player is not alive!")
+
+        # A delayed command from an earlier dungeon must not act in a new run
+        run_id = message.get("run_id", 1)
+        if type(run_id) is not int or run_id != self.__run_id:
+            raise ValueError("Run has changed! Refresh before acting.")
+
+        # Keep the existing per-command field validation after checking the run
+        message = dict(message)
+        message.pop("run_id", None)
 
         # Only allow supported gameplay commands and their expected fields
         if message.get("command") == "move":
@@ -594,9 +618,11 @@ class MultiplayerGame:
         ]
 
         return {
+            "run_id": self.__run_id,
             "revision": self.__revision,
             "floor_number": floor.floor_number,
             "turn_number": game_state.get_game_state_info()[0],
+            "enemies_defeated": game_state.get_enemies_defeated(),
             "acted_player_ids": sorted(active_players & self.__players_acted),
             "pending_player_ids": sorted(pending_players),
             "exit_ready_player_ids": sorted(
