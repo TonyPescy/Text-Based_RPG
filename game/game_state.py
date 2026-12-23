@@ -120,7 +120,9 @@ class GameState:
     # Return: None
     def advance_turn(self):
         self.__turn_number += 1
-        print(f"ok: advanced to turn {self.__turn_number}!")
+        # Multiplayer clients display the new turn through the shared dashboard
+        if not self.is_multiplayer():
+            print(f"ok: advanced to turn {self.__turn_number}!")
         self.mark_as_unsaved()
 
     # Mark As Unsaved Start
@@ -718,11 +720,12 @@ class GameState:
                 f"{entity_info.e_type.capitalize()} [{entity_id}] dropped {rarity} {item_name} at ({x}, {y})."
             )
 
-            # Display generated loot
-            print(
-                f"ok: {entity_info.e_type} dropped "
-                f"{rarity} {item_name} at {x}, {y}!"
-            )
+            # Display generated loot - Multiplayer clients use the action log
+            if not self.is_multiplayer():
+                print(
+                    f"ok: {entity_info.e_type} dropped "
+                    f"{rarity} {item_name} at {x}, {y}!"
+                )
 
     # Update Entity
     # Updates the matching entity

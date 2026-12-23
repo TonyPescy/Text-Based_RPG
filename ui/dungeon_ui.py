@@ -405,7 +405,7 @@ class DungeonUI:
             return ""
 
         # Store backpack information
-        lines = [f"BACKPACK ({len(player_info.backpack)}" f"/{Entity.BACKPACK_SIZE})"]
+        lines = [f"Backpack: ({len(player_info.backpack)}" f"/{Entity.BACKPACK_SIZE})"]
 
         # Iterate through available backpack slots
         for index in range(Entity.BACKPACK_SIZE):
@@ -674,7 +674,7 @@ class DungeonUI:
             return ""
 
         # Store tile item information
-        lines = [f"ITEMS ON CURRENT TILE ({len(tile_info.item_list)})"]
+        lines = [f"ITEMS ON CURRENT TILE: ({len(tile_info.item_list)})"]
 
         # Ensure items exist
         if not tile_info.item_list:

@@ -10,6 +10,7 @@ Purpose: Houses functions needed for specific multiplayer ui elements.
 from multiplayer import Session, ProtocolError
 from .dungeon_ui import DungeonUI, clear_interactive_screen, is_interactive_terminal
 from .dungeon_map_renderer import DungeonMapRenderer
+from .live_terminal_input import LiveTerminalInput
 
 
 # Multiplayer UI
@@ -111,7 +112,7 @@ class MultiplayerUI:
         lines.extend(
             [
                 "chat <message> - Send a message",
-                "refresh or Enter - Refresh lobby and chat",
+                "refresh or Enter - Manually refresh lobby and chat (automatic updates enabled)",
                 "leave - Return to multiplayer menu",
                 "quit - Exit game",
             ]
@@ -125,6 +126,98 @@ class MultiplayerUI:
     @staticmethod
     def __read_input(prompt):
         return input(prompt) if is_interactive_terminal() else input()
+
+    # Get Screen Context
+    # Identifies the current screen and dungeon floor
+    # Params: snapshot - dict or None - Current dungeon snapshot
+    # Returns: tuple - Screen identifier
+    @staticmethod
+    def __get_screen_context(snapshot):
+        if snapshot is None:
+            return ("lobby",)
+
+        return (
+            "game over" if snapshot["game_over"] else "dungeon",
+            snapshot.get("run_id", 1),
+            snapshot["floor_number"],
+        )
+
+    # Draw Session Screen
+    # Refreshes the connected multiplayer dashboard and any local error message
+    # Params:   render - callable - Renders the current lobby or dungeon
+    #           notice - str - Local command error
+    # Returns: None
+    @staticmethod
+    def __draw_session_screen(render, notice):
+        clear_interactive_screen()
+        print(render())
+        if notice:
+            print(notice)
+
+    # Read Session Input
+    # Reads multiplayer commands while also refreshing the UI for incoming messages
+    # Params:   prompt - str
+    #           render - callable - Renders the current lobby or dungeon
+    #           context - tuple - Screen identifier when input began
+    #           notice - str - Local command error
+    # Returns: str or None - Completed command, or None if the screen changed
+    def __read_session_input(self, prompt, render, context, notice):
+        # Preserve regular input for redirected files and existing CLI tests
+        if not is_interactive_terminal():
+            return self.__read_input(prompt)
+
+        # Keep the current command intact while redrawing the dashboard
+        command = ""
+        with LiveTerminalInput() as keyboard:
+            print(prompt, end="", flush=True)
+
+            while True:
+                # Process messages already received by the client's receiving thread
+                messages = self.__session.poll_messages()
+
+                # Return to the menu immediately if the connection is lost
+                if not self.__session.is_connected():
+                    print()
+                    return None
+
+                if messages:
+                    snapshot = self.__session.get_game_snapshot()
+
+                    # Discard unfinished commands when switching screens or floors
+                    if self.__get_screen_context(snapshot) != context:
+                        print()
+                        return None
+
+                    # Redraw shared information without losing the typed command
+                    self.__draw_session_screen(render, notice)
+                    print(prompt + command, end="", flush=True)
+
+                # Wait briefly for a keystroke, then check for more updates
+                key = keyboard.read_key()
+                if key is None:
+                    continue
+
+                # Enter submits the completed command
+                if key in ("\r", "\n"):
+                    print()
+                    return command
+
+                # Ensure keyboard interrupts and EOF still exit cleanly
+                if key == "\x03":
+                    raise KeyboardInterrupt
+                if key in ("\x04", "\x1a") and not command:
+                    raise EOFError
+
+                # Backspace removes the previous character; Ctrl+U clears the line
+                if key in ("\x08", "\x7f", "\x15"):
+                    if command:
+                        command = "" if key == "\x15" else command[:-1]
+                        self.__draw_session_screen(render, notice)
+                        print(prompt + command, end="", flush=True)
+
+                elif key.isprintable():
+                    command += key
+                    print(key, end="", flush=True)
 
     # Parse Port
     # Validates an optional user-entered TCP port.
@@ -222,14 +315,16 @@ class MultiplayerUI:
                     continue
                 return result
 
-            clear_interactive_screen()
-            print(self.render_lobby(self.__session))
-            if notice:
-                print(notice)
-                notice = ""
+            # Render the lobby and read commands while listening for server updates
+            render = lambda: self.render_lobby(self.__session)
+            self.__draw_session_screen(render, notice)
+            line = self.__read_session_input("lobby> ", render, ("lobby",), notice)
+            if line is None:
+                continue
+            notice = ""
 
             # Split only once so chat messages retain capitalization and spacing.
-            parts = self.__read_input("lobby> ").strip().split(maxsplit=1)
+            parts = line.strip().split(maxsplit=1)
             command = parts[0].lower() if parts else "refresh"
             argument = parts[1] if len(parts) == 2 else ""
 
@@ -284,9 +379,9 @@ class MultiplayerUI:
                 else:
                     raise ValueError("Invalid lobby command!")
 
-                # The server may answer asynchronously. Give it a short
-                # opportunity to reply before redrawing; Enter refreshes again.
-                self.__session.poll_messages(timeout=0.3)
+                # Redirected input still waits briefly for the server's response
+                if not is_interactive_terminal():
+                    self.__session.poll_messages(timeout=0.3)
 
             except (ValueError, OSError, ProtocolError) as error:
                 notice = f"Error: {error}"
@@ -442,7 +537,7 @@ class MultiplayerUI:
         lines.extend(
             [
                 "chat <message> - Send a message",
-                "refresh or Enter - Refresh the party status",
+                "refresh or Enter - Manually refresh party status (automatic updates enabled)",
                 "leave - Disconnect | quit - Exit game",
             ]
         )
@@ -535,13 +630,13 @@ class MultiplayerUI:
                 else:
                     lines.append(f"{item['slot']}: {item['name']} ({item['rarity']})")
 
-            lines.append(f"BACKPACK ({len(player['backpack'])} items)")
+            lines.append(f"Backpack: ({len(player['backpack'])} items)")
             lines.extend(
                 [self.__format_item(item) for item in player["backpack"]] or ["Empty"]
             )
 
             # Only items on the local player's tile are available for pickup.
-            lines.append("LOOT ON YOUR TILE")
+            lines.append("Loot on your tile: ")
             items = [
                 item
                 for tile in snapshot["loot"]
@@ -660,11 +755,10 @@ class MultiplayerUI:
                 "descend (or next floor) - Descend together when everyone is near the exit",
                 "wait - Skip your action this turn",
                 "map - Toggle full map / local viewport",
-                "refresh or Enter - Refresh dungeon and chat",
+                "refresh or Enter - Manually refresh dungeon and chat (auto-updates are active)",
                 "chat <message> - Send a message",
                 "leave - Return to multiplayer menu | quit - Exit game",
                 "Enemies act after all living players finish their actions.",
-                "Unanimous descent replaces the enemy phase.",
             ]
         )
         return "\n".join(lines)
@@ -688,15 +782,19 @@ class MultiplayerUI:
             if snapshot is not None:
                 entered_dungeon = True
 
-            clear_interactive_screen()
-            print(self.render_dungeon(self.__session, full_map))
-            if notice:
-                print(notice)
-                notice = ""
-
+            # Render the dungeon and read commands while listening for server updates
+            render = lambda: self.render_dungeon(self.__session, full_map)
+            self.__draw_session_screen(render, notice)
             game_over = snapshot is not None and snapshot["game_over"]
             prompt = "game over> " if game_over else "dungeon> "
-            parts = self.__read_input(prompt).strip().split(maxsplit=1)
+            line = self.__read_session_input(
+                prompt, render, self.__get_screen_context(snapshot), notice
+            )
+            if line is None:
+                continue
+            notice = ""
+
+            parts = line.strip().split(maxsplit=1)
             command = parts[0].lower() if parts else "refresh"
             argument = parts[1] if len(parts) == 2 else ""
 
@@ -807,6 +905,7 @@ class MultiplayerUI:
                 else:
                     raise ValueError("Invalid dungeon command!")
 
-                self.__session.poll_messages(timeout=0.3)
+                if not is_interactive_terminal():
+                    self.__session.poll_messages(timeout=0.3)
             except (ValueError, OSError, ProtocolError) as error:
                 notice = f"Error: {error}"

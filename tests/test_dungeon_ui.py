@@ -192,7 +192,9 @@ class TestDungeonUI(unittest.TestCase):
         for count in range(Entity.BACKPACK_SIZE + 1):
             with self.subTest(count=count):
                 lines = self.ui.render_backpack(self.game).splitlines()
-                self.assertEqual(lines[0], f"BACKPACK ({count}/{Entity.BACKPACK_SIZE})")
+                self.assertEqual(
+                    lines[0], f"Backpack: ({count}/{Entity.BACKPACK_SIZE})"
+                )
                 self.assertEqual(len(lines), Entity.BACKPACK_SIZE + 1)
                 for i, item in enumerate(self.game.get_player_info().backpack, 1):
                     self.assertEqual(
@@ -273,13 +275,13 @@ class TestDungeonUI(unittest.TestCase):
         pos = self.game.get_player_info().position
         self.assertEqual(
             self.ui.render_current_tile_items(self.game),
-            "ITEMS ON CURRENT TILE (0)\nNo items on current tile.",
+            "ITEMS ON CURRENT TILE: (0)\nNo items on current tile.",
         )
         items = [self.game.create_item("IronSword", r) for r in ("Common", "Rare")]
         for item in items:
             self.game.add_item_to_tile(*pos, item)
         lines = self.ui.render_current_tile_items(self.game).splitlines()
-        self.assertEqual(lines[0], "ITEMS ON CURRENT TILE (2)")
+        self.assertEqual(lines[0], "ITEMS ON CURRENT TILE: (2)")
         for line, item in zip(lines[1:3], items):
             info = item.get_info()
             self.assertEqual(line, f"[{info.item_id}] {info.rarity} {info.name}")

@@ -803,8 +803,8 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
         - [x] Fleeing cannot reactivate until unit has attacked the player again
     - [ ] Game Balance
         - [x] Player Speed Nerf > Block random speed buffs on equipment as it messes with enemy turns
-        - [ ] Enemies act as walls to block movement through them
-        - [ ] Mana regen for mage for every action they take, besides casting (5-10)
+        - [ ] Enemies act as walls to block movement through them ?
+        - [ ] Mana regen for mage for every action they take, besides casting (5-10) > Doubled when waiting
     - [ ] Additional player classes
         - [ ] Rogue
         - [ ] War Caster > More bulk + attack than a mage but little to no natural mana regen
@@ -823,14 +823,18 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
     - [ ] Additional terrain
     - [ ] Weather/Environmental conditions
     - [x] Proper Sign-Off Screen
-    - [ ] Multiplayer gameplay > Entity Overhaul Needed
-        - [ ] Same terminal/device
-        - [ ] Different terminals/devices via sockets
-        - [ ] Game chat command
-        - [ ] UI describing allies classes and their symbol
-            - [ ] Symbol will be there client/entity ID for easy player identification on the grid and in chat
+    - [ ] Multiplayer gameplay
+        - [x] Same terminal/device
+        - [x] Different terminals/devices
+        - [x] Game chat command
+        - [x] UI describing allies classes and their symbol
+            - [x] Symbol will be there client/entity ID for easy player identification on the grid and in chat
+        - [x] UI auto refreshes upon non-local commands being called
+            - [ ] Allow for arrow keys to be used for quicker commands
+        - [x] Lobby before game starts
+        - [ ] Save and load commands + memento functionality
     - [ ] Mage
-        - [ ] Spell List Command or Built-in spell list UI
+        - [ ] Spell List Command or Built-in spell list UI in SP and MP
     - [ ] File Structure
         - [ ] Organize into packages
         - [ ] Clean equipment imports and usage
