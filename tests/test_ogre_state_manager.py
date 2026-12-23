@@ -26,12 +26,23 @@ these functions are handled within the CLI prior to calling this function.
 import unittest
 from unittest.mock import MagicMock
 from itertools import product
-from entity import Entity, Ogre, Goblin, Skeleton, Warrior, Mage
-from entity_state import DefendingState, AttackingState, FleeingState
-from entity_state_manager import EntityStateManager
-from ogre_state import OgreDefendingState, OgreAttackingState, RagingState
-from ogre_state_manager import OgreStateManager
-from game_state import GameState
+from entities import (
+    Entity,
+    Ogre,
+    Goblin,
+    Skeleton,
+    Warrior,
+    Mage,
+    DefendingState,
+    AttackingState,
+    FleeingState,
+    EntityStateManager,
+    OgreDefendingState,
+    OgreAttackingState,
+    RagingState,
+    OgreStateManager,
+)
+from game import GameState
 
 
 class TestOgreStateManager(unittest.TestCase):

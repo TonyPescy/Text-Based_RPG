@@ -27,17 +27,17 @@ import unittest
 from copy import deepcopy
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-
-from entity_state import EntityState, DETECTION_RANGE
-from ogre_state import (
+from entities import (
+    EntityState,
+    DETECTION_RANGE,
     OgreDefendingState,
     OgreAttackingState,
     RagingState,
     RAGING_BUFF,
     RAGE_HEALTH_THRESHOLD,
+    OgreStateManager,
 )
-from ogre_state_manager import OgreStateManager
-from game_state import GameState
+from game import GameState
 
 
 class TestOgreState(unittest.TestCase):

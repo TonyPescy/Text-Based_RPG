@@ -12,7 +12,7 @@ Purpose: Houses all functions necessary for proper dungeon floor functionality.
 
 # Imports
 from dataclasses import dataclass
-from grid import Grid
+from grids import Grid
 
 
 # Immutable dataclass for dungeon floor

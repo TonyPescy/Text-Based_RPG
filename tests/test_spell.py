@@ -25,8 +25,8 @@ these functions are handled within the CLI prior to calling this function.
 # Imports
 import unittest
 import domain_library as dl
-import spell
-from game_state import GameState
+import spells as spell
+from game import GameState
 
 
 class TestSpell(unittest.TestCase):

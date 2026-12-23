@@ -16,9 +16,8 @@ import re
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
-from command_line_interface import CLI
-from dungeon_map_renderer import DungeonMapRenderer
-from dungeon_ui import DungeonUI, clear_interactive_screen
+from commands.command_line_interface import CLI
+from ui import DungeonMapRenderer, DungeonUI, clear_interactive_screen
 
 
 class TestUI(unittest.TestCase):
@@ -42,7 +41,7 @@ class TestUI(unittest.TestCase):
                     r"^(\d\d)  (.+)$", renderer.render_viewport(self.gs), re.M
                 )
                 self.assertEqual(len(rows), 11)
-                self.assertTrue(all(len(row) == 11 for _, row in rows))
+                self.assertTrue(all(len(row) == 21 for _, row in rows))
                 self.assertIn(position[1], [int(y) for y, _ in rows])
         self.assertEqual(
             len(re.findall(r"^\d\d  ", renderer.render_map(self.gs), re.M)), 50
@@ -50,24 +49,24 @@ class TestUI(unittest.TestCase):
 
     def test_interactive_clear(self):
         # Non-interactive terminal
-        with patch("dungeon_ui.is_interactive_terminal", return_value=False), patch(
-            "dungeon_ui.os.system"
+        with patch("ui.dungeon_ui.is_interactive_terminal", return_value=False), patch(
+            "ui.dungeon_ui.os.system"
         ) as system, redirect_stdout(io.StringIO()) as output:
             clear_interactive_screen()
             system.assert_not_called()
             self.assertEqual(output.getvalue(), "")
 
         # Linux terminal
-        with patch("dungeon_ui.is_interactive_terminal", return_value=True), patch(
-            "dungeon_ui.os.name", "posix"
+        with patch("ui.dungeon_ui.is_interactive_terminal", return_value=True), patch(
+            "ui.dungeon_ui.os.name", "posix"
         ), redirect_stdout(io.StringIO()) as output:
             clear_interactive_screen()
             self.assertEqual(output.getvalue(), "\033[2J\033[H")
 
         # Windows terminal
-        with patch("dungeon_ui.is_interactive_terminal", return_value=True), patch(
-            "dungeon_ui.os.name", "nt"
-        ), patch("dungeon_ui.os.system") as system:
+        with patch("ui.dungeon_ui.is_interactive_terminal", return_value=True), patch(
+            "ui.dungeon_ui.os.name", "nt"
+        ), patch("ui.dungeon_ui.os.system") as system:
             clear_interactive_screen()
             system.assert_called_once_with("cls")
 

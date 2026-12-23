@@ -14,10 +14,8 @@ Purpose: Tests the Command manager methods and classes.
 import unittest
 from unittest.mock import MagicMock, patch, call
 from dataclasses import FrozenInstanceError
-from game_state_manager import GameStateManager
-from game_state import GameState
-from command_manager import CommandManager, create_command_from_memento
-from command import (
+from game import GameStateManager, GameState
+from commands import (
     Command,
     MoveCommand,
     SpawnCommand,
@@ -37,6 +35,8 @@ from command import (
     SimulateCommand,
     ForceStateCommand,
     PlayerTurnCommand,
+    CommandManager,
+    create_command_from_memento,
 )
 
 
@@ -386,7 +386,7 @@ class TestCommandManager(unittest.TestCase):
 
         # Mock the factory to verify the manager uses it for both histories
         with patch(
-            "command_manager.create_command_from_memento",
+            "commands.command_manager.create_command_from_memento",
             side_effect=[undo_command, redo_command],
         ) as mock_factory:
             game_state_manager = GameStateManager()
@@ -802,7 +802,7 @@ class TestCommandManager(unittest.TestCase):
         )
         restored_undo, restored_redo = self.make_command(), self.make_command()
         with patch(
-            "command_manager.create_command_from_memento",
+            "commands.command_manager.create_command_from_memento",
             side_effect=[restored_undo, restored_redo],
         ) as factory:
             self.manager.restore(
@@ -859,7 +859,7 @@ class TestCommandManager(unittest.TestCase):
             redo_history=(),
         )
         with patch(
-            "command_manager.create_command_from_memento",
+            "commands.command_manager.create_command_from_memento",
             side_effect=[self.make_command(), ValueError("bad memento")],
         ):
             with self.assertRaisesRegex(ValueError, "bad memento"):
@@ -872,7 +872,7 @@ class TestCommandManager(unittest.TestCase):
     def test_factory_propagates_restore_failure(self):
         memento = Command.Memento("MoveCommand", {})
         with patch(
-            "command_manager.MoveCommand.restore",
+            "commands.command_manager.MoveCommand.restore",
             side_effect=ValueError("invalid data"),
         ):
             with self.assertRaisesRegex(ValueError, "invalid data"):
@@ -989,7 +989,7 @@ class TestCommandManager(unittest.TestCase):
         manager.undo_last_command()
         saved = manager.create_memento()
         with patch(
-            "command_manager.create_command_from_memento",
+            "commands.command_manager.create_command_from_memento",
             side_effect=[self.make_command(), ValueError("bad redo")],
         ):
             with self.assertRaisesRegex(ValueError, "bad redo"):

@@ -29,9 +29,8 @@ from dataclasses import replace
 from collections import deque
 from random import Random
 from unittest.mock import patch
-import domain_library as dl
-from grid import Grid, Tile
-import equipment
+from grids import Grid, Tile
+from equipment import equipment
 
 
 class TestGrid(unittest.TestCase):
@@ -1610,8 +1609,10 @@ class TestGrid(unittest.TestCase):
         snapshot = grid.create_memento()
         restored = Grid(10, 10)
         with patch(
-            "equipment.rand.randint", side_effect=AssertionError("reroll")
-        ), patch("equipment.rand.sample", side_effect=AssertionError("reroll")):
+            "equipment.equipment.rand.randint", side_effect=AssertionError("reroll")
+        ), patch(
+            "equipment.equipment.rand.sample", side_effect=AssertionError("reroll")
+        ):
             restored.restore(snapshot)
         self.assertEqual(restored.create_memento(), snapshot)
         restored.clear_tile_item_list(4, 6)

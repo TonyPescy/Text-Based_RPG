@@ -14,8 +14,8 @@ Purpose: Houses all functions necessary for proper grid/tile handling and logic 
 from copy import deepcopy
 import heapq
 import domain_library as dl
-import equipment
-import entity
+from equipment import equipment
+import entities as entity
 from enum import Enum
 from dataclasses import dataclass
 

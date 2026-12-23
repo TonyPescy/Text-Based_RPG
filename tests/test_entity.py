@@ -24,16 +24,27 @@ these functions are handled within the CLI prior to calling this function.
 
 # Imports
 from dataclasses import replace
-from copy import deepcopy
 import unittest
 from dataclasses import FrozenInstanceError
 from unittest.mock import patch
-from entity_state import DefendingState, AttackingState, FleeingState
-from ogre_state import RagingState, OgreAttackingState, OgreDefendingState
+from entities import (
+    DefendingState,
+    AttackingState,
+    FleeingState,
+    RagingState,
+    OgreAttackingState,
+    OgreDefendingState,
+    Warrior,
+    Mage,
+    Goblin,
+    Skeleton,
+    Ogre,
+    create_entity,
+    Entity,
+)
+from equipment import equipment
 import domain_library as dl
-from entity import Warrior, Mage, Goblin, Skeleton, Ogre, create_entity, Entity
-import equipment
-from game_state import GameState
+from game import GameState
 
 
 # Class for testing entities
@@ -1248,7 +1259,7 @@ class TestEntity(unittest.TestCase):
 
         # Mock the State Manager update method
         with patch(
-            "entity.EntityStateManager.update", return_value=True
+            "entities.entity.EntityStateManager.update", return_value=True
         ) as mock_update:
             result = entity.update_entity_state()
 

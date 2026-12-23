@@ -14,8 +14,8 @@ Purpose: Utilizes unittest to test all of the classes and methods in dungeon_flo
 import unittest
 from dataclasses import replace, FrozenInstanceError
 from equipment import create_equipment
-from dungeon_floor import DungeonFloor
-from grid import Grid
+from dungeons import DungeonFloor
+from grids import Grid
 
 
 # Testing class

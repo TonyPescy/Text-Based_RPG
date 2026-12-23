@@ -16,8 +16,7 @@ import random
 import unittest
 from collections import deque
 from unittest.mock import patch
-from dungeon_generator import DungeonGenerator
-from dungeon_floor import DungeonFloor
+from dungeons import DungeonGenerator, DungeonFloor
 
 
 class TestDungeonGenerator(unittest.TestCase):

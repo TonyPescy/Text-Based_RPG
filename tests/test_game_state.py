@@ -23,17 +23,17 @@ TLDR: This will primarily test only success cases as any and all error handling 
 these functions are handled within the CLI prior to calling this function.
 """
 
+
 # Imports
 import contextlib
 import io
 import unittest
 from unittest.mock import patch, MagicMock, call
 import domain_library as dl
-import equipment
-import entity as ent
-from game_state import GameState
-from command_manager import CommandManager
-from game_state_manager import GameStateManager
+from equipment import equipment
+from entities import entity as ent
+from game import GameState, GameStateManager
+from commands import CommandManager
 
 
 # Class for testing GameState

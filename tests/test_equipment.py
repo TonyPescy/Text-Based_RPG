@@ -27,8 +27,8 @@ import unittest
 from unittest.mock import patch
 from dataclasses import replace
 from copy import deepcopy
-import equipment
-from game_state import GameState
+from equipment import equipment
+from game import GameState
 
 
 # Test Equipment
@@ -885,9 +885,11 @@ class TestEquipmentEdgeCases(unittest.TestCase):
     def assert_round_trip(self, item):
         snapshot = item.create_memento()
         with patch(
-            "equipment.rand.randint", side_effect=AssertionError("Unexpected reroll")
+            "equipment.equipment.rand.randint",
+            side_effect=AssertionError("Unexpected reroll"),
         ), patch(
-            "equipment.rand.sample", side_effect=AssertionError("Unexpected sampling")
+            "equipment.equipment.rand.sample",
+            side_effect=AssertionError("Unexpected sampling"),
         ):
             restored = equipment.restore_equipment_from_memento(snapshot)
         self.assertIsNot(restored, item)
@@ -920,7 +922,7 @@ class TestEquipmentEdgeCases(unittest.TestCase):
         for rarity, (n, lo, hi) in self.RARITIES.items():
             for bound in (lo, hi):
                 with self.subTest(rarity=rarity, bound=bound), patch(
-                    "equipment.rand.randint", return_value=bound
+                    "equipment.equipment.rand.randint", return_value=bound
                 ):
                     rolled = equipment.roll_equipment_effects(base, rarity)
                     if rarity == "Common":
@@ -963,7 +965,7 @@ class TestEquipmentEdgeCases(unittest.TestCase):
         for rarity, (_, lo, hi) in self.RARITIES.items():
             for bound in (lo, hi):
                 with self.subTest(rarity=rarity, bound=bound), patch(
-                    "equipment.rand.randint", return_value=bound
+                    "equipment.equipment.rand.randint", return_value=bound
                 ):
                     result = equipment.scale_consumable_effects(effects, rarity)
                     self.assertEqual(
@@ -980,7 +982,8 @@ class TestEquipmentEdgeCases(unittest.TestCase):
 
     def test_explicit_empty_rolls_do_not_reroll(self):
         with patch(
-            "equipment.rand.randint", side_effect=AssertionError("Unexpected reroll")
+            "equipment.equipment.rand.randint",
+            side_effect=AssertionError("Unexpected reroll"),
         ):
             item = equipment.create_equipment(
                 "ironsword", 99, "Exotic", rolled_effects={}

@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 from contextlib import redirect_stdout
 import io
-from command_line_interface import CLI
+from commands.command_line_interface import CLI
 
 
 class TestTurnSynchronization(unittest.TestCase):
@@ -89,7 +89,7 @@ class TestTurnSynchronization(unittest.TestCase):
         self.assertEqual(self.snapshot().enemy_action_points, ())
 
     def test_rage_speed_and_credit_roundtrip(self):
-        from ogre_state import RagingState, OgreAttackingState
+        from entities.ogre_state import RagingState, OgreAttackingState
 
         ogre = self.enemy(None, "ogre")
         eid = ogre.get_info().id

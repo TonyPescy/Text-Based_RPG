@@ -11,8 +11,8 @@ Purpose: Houses dungeon ui rendering logic.
 """
 
 # Imports
-from dungeon_map_renderer import DungeonMapRenderer
-from entity import Entity, MageInfo
+from .dungeon_map_renderer import DungeonMapRenderer
+from entities import Entity, MageInfo
 import os
 import sys
 
@@ -73,7 +73,7 @@ class DungeonUI:
         lines = [
             self.SEPARATOR,
             "TEXT-BASED RPG".center(len(self.SEPARATOR)),
-            "ROGUELITE DUNGEON".center(len(self.SEPARATOR)),
+            "ROGUELIKE DUNGEON".center(len(self.SEPARATOR)),
             self.SEPARATOR,
         ]
 
@@ -405,7 +405,7 @@ class DungeonUI:
             return ""
 
         # Store backpack information
-        lines = [f"BACKPACK ({len(player_info.backpack)}" f"/{Entity.BACKPACK_SIZE})"]
+        lines = [f"Backpack: ({len(player_info.backpack)}" f"/{Entity.BACKPACK_SIZE})"]
 
         # Iterate through available backpack slots
         for index in range(Entity.BACKPACK_SIZE):
@@ -583,10 +583,21 @@ class DungeonUI:
                     "new game <width> <height> <warrior|mage> - Start a run",
                     "Example: new game 15 15 warrior",
                     "load <filename> - Continue a saved run",
+                    "multiplayer - Continue to multiplayer menu",
                     "quit - Exit game",
                 ]
             )
         )
+
+    # Render Multiplayer Menu
+    # Displays menu for multiplayer screen
+    # Params:   None
+    # Returns: string
+    def render_multiplayer_menu(self):
+        # Import locally to avoid a circular dependency between UI classes - Could be cleaned up > Get working first
+        from .multiplayer_ui import MultiplayerUI
+
+        return self.render_header() + "\n" + MultiplayerUI.render_menu()
 
     # Render UI
     # Generates the complete dungeon gameplay interface
@@ -663,7 +674,7 @@ class DungeonUI:
             return ""
 
         # Store tile item information
-        lines = [f"ITEMS ON CURRENT TILE ({len(tile_info.item_list)})"]
+        lines = [f"ITEMS ON CURRENT TILE: ({len(tile_info.item_list)})"]
 
         # Ensure items exist
         if not tile_info.item_list:

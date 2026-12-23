@@ -25,11 +25,17 @@ these functions are handled within the CLI prior to calling this function.
 # Imports
 import unittest
 from unittest.mock import MagicMock
-from entity_state_manager import EntityStateManager
-from entity_state import DefendingState, AttackingState, FleeingState
+from entities import (
+    EntityStateManager,
+    DefendingState,
+    AttackingState,
+    FleeingState,
+    OgreDefendingState,
+    OgreAttackingState,
+    RagingState,
+)
 from domain_library import AttackTypes, MELEE_RANGE, RANGED_RANGE
-from game_state import GameState
-from ogre_state import OgreDefendingState, OgreAttackingState, RagingState
+from game import GameState
 
 
 # Class for testing entity state manager

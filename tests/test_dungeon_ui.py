@@ -22,16 +22,15 @@ TLDR: This will primarily test only success cases as any and all error handling 
 these functions are handled within the CLI prior to calling this function.
 """
 
-#
+
 # Imports
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
-from dungeon_ui import DungeonUI
-from dungeon_map_renderer import DungeonMapRenderer
-from game_state import GameState
-from command_manager import CommandManager
-from entity import Entity
+from ui import DungeonUI, DungeonMapRenderer
+from game import GameState
+from commands import CommandManager
+from entities import Entity
 
 
 class TestDungeonUI(unittest.TestCase):
@@ -55,22 +54,22 @@ class TestDungeonUI(unittest.TestCase):
             (-1, 100, 0),
             (0, 100, 0),
             (1, 100, 0),
-            (4.99, 100, 0),
-            (5, 100, 1),
-            (49.99, 100, 9),
-            (50, 100, 10),
-            (99.99, 100, 19),
-            (100, 100, 20),
-            (101, 100, 20),
+            (4.99, 100, 1),
+            (5, 100, 2),
+            (49.99, 100, 19),
+            (50, 100, 20),
+            (99.99, 100, 39),
+            (100, 100, 40),
+            (101, 100, 40),
             (1, 0, 0),
             (0, 0, 0),
             (5, -1, 0),
-            (0.5, 1, 10),
+            (0.5, 1, 20),
         ]:
             with self.subTest(current=current, maximum=maximum):
                 self.assertEqual(
                     self.ui.generate_stat_bar(current, maximum),
-                    "[" + "#" * filled + "-" * (20 - filled) + "]",
+                    "[" + "#" * filled + "-" * (40 - filled) + "]",
                 )
 
     def test_header_exact(self):
@@ -78,10 +77,10 @@ class TestDungeonUI(unittest.TestCase):
             self.ui.render_header(),
             "\n".join(
                 [
-                    "=" * 60,
-                    "TEXT-BASED RPG".center(60),
-                    "ROGUELITE DUNGEON".center(60),
-                    "=" * 60,
+                    "=" * 120,
+                    "TEXT-BASED RPG".center(120),
+                    "ROGUELIKE DUNGEON".center(120),
+                    "=" * 120,
                 ]
             ),
         )
@@ -106,13 +105,13 @@ class TestDungeonUI(unittest.TestCase):
                 text = self.ui.render_player_hud(self.game)
                 self.assertIn(f"Player: {p.e_type} [1]", text)
                 self.assertIn("Status: Alive", text)
-                self.assertIn(f'HP: [{"#"*20}] {p.health:g}/{p.max_health:g}', text)
+                self.assertIn(f'HP: [{"#"*40}] {p.health:g}/{p.max_health:g}', text)
                 self.assertIn(
                     f"Attack: {p.attack:g} | Defence: {p.defence:g} | Speed: {p.speed:g}",
                     text,
                 )
                 if kind == "Mage":
-                    self.assertIn(f'MP: [{"#"*20}] {p.mana:g}/{p.max_mana:g}', text)
+                    self.assertIn(f'MP: [{"#"*40}] {p.mana:g}/{p.max_mana:g}', text)
                     self.assertIn(f"Spell Power: {p.spell_power:g}", text)
                 else:
                     self.assertNotIn("MP:", text)
@@ -125,7 +124,7 @@ class TestDungeonUI(unittest.TestCase):
         self.assertIn("Status: Dead", self.ui.render_player_hud(self.game))
 
     def test_movement_wrapping(self):
-        for count in (0, 1, 5, 6, 7, 12, 13):
+        for count in (0, 1, 5, 6, 7, 11, 12, 13, 24, 25):
             with self.subTest(count=count):
                 game = self.mock_player()
                 positions = [(i, 2) for i in range(count)]
@@ -137,8 +136,8 @@ class TestDungeonUI(unittest.TestCase):
                     self.assertEqual(
                         lines[1:-1],
                         [
-                            "  ".join(map(str, positions[i : i + 6]))
-                            for i in range(0, count, 6)
+                            "  ".join(map(str, positions[i : i + 12]))
+                            for i in range(0, count, 12)
                         ],
                     )
                     self.assertEqual(lines[-1], "Move using: move 1 <x> <y>")
@@ -193,7 +192,9 @@ class TestDungeonUI(unittest.TestCase):
         for count in range(Entity.BACKPACK_SIZE + 1):
             with self.subTest(count=count):
                 lines = self.ui.render_backpack(self.game).splitlines()
-                self.assertEqual(lines[0], f"BACKPACK ({count}/{Entity.BACKPACK_SIZE})")
+                self.assertEqual(
+                    lines[0], f"Backpack: ({count}/{Entity.BACKPACK_SIZE})"
+                )
                 self.assertEqual(len(lines), Entity.BACKPACK_SIZE + 1)
                 for i, item in enumerate(self.game.get_player_info().backpack, 1):
                     self.assertEqual(
@@ -274,13 +275,13 @@ class TestDungeonUI(unittest.TestCase):
         pos = self.game.get_player_info().position
         self.assertEqual(
             self.ui.render_current_tile_items(self.game),
-            "ITEMS ON CURRENT TILE (0)\nNo items on current tile.",
+            "ITEMS ON CURRENT TILE: (0)\nNo items on current tile.",
         )
         items = [self.game.create_item("IronSword", r) for r in ("Common", "Rare")]
         for item in items:
             self.game.add_item_to_tile(*pos, item)
         lines = self.ui.render_current_tile_items(self.game).splitlines()
-        self.assertEqual(lines[0], "ITEMS ON CURRENT TILE (2)")
+        self.assertEqual(lines[0], "ITEMS ON CURRENT TILE: (2)")
         for line, item in zip(lines[1:3], items):
             info = item.get_info()
             self.assertEqual(line, f"[{info.item_id}] {info.rarity} {info.name}")
@@ -381,9 +382,9 @@ class TestDungeonUI(unittest.TestCase):
                 ]
                 expected = (
                     "\n"
-                    + ("\n" + "-" * 60 + "\n").join(filter(None, sections))
+                    + ("\n" + "-" * 120 + "\n").join(filter(None, sections))
                     + "\n"
-                    + "=" * 60
+                    + "=" * 120
                 )
                 self.assertEqual(self.ui.render_ui(self.game), expected)
                 self.assertEqual(self.ui.render_ui(self.game), expected)

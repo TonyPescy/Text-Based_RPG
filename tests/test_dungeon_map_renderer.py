@@ -26,11 +26,10 @@ these functions are handled within the CLI prior to calling this function.
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
-
-from dungeon_map_renderer import DungeonMapRenderer
-from dungeon_floor import DungeonFloor
-from game_state import GameState
-from command_manager import CommandManager
+from ui import DungeonMapRenderer
+from dungeons import DungeonFloor
+from game import GameState
+from commands import CommandManager
 
 
 class TestDungeonMapRenderer(unittest.TestCase):
@@ -167,13 +166,13 @@ class TestDungeonMapRenderer(unittest.TestCase):
                 [
                     "Game Map - Turn 1",
                     "",
-                    "    0000000",
-                    "    0123456",
-                    "00  #.....T",
-                    "01  .......",
-                    "02  ...@...",
-                    "03  .......",
-                    "04  ~.....$",
+                    "    0 0 0 0 0 0 0",
+                    "    0 1 2 3 4 5 6",
+                    "00  # . . . . . T",
+                    "01  . . . . . . .",
+                    "02  . . . @ . . .",
+                    "03  . . . . . . .",
+                    "04  ~ . . . . . $",
                     "",
                     "Legend:",
                     "@ = Player | G = Goblin | S = Skeleton | O = Ogre",
@@ -192,13 +191,15 @@ class TestDungeonMapRenderer(unittest.TestCase):
                 lines = self.renderer.render_map(game).splitlines()
                 self.assertEqual(len(lines), height + 10)
                 self.assertEqual(
-                    lines[2], "    " + "".join(str(x // 10) for x in range(width))
+                    lines[2], "    " + " ".join(str(x // 10) for x in range(width))
                 )
                 self.assertEqual(
-                    lines[3], "    " + "".join(str(x % 10) for x in range(width))
+                    lines[3], "    " + " ".join(str(x % 10) for x in range(width))
                 )
                 for y in range(height):
-                    self.assertEqual(lines[4 + y], f"{y:02d}  " + "." * width)
+                    self.assertEqual(
+                        lines[4 + y], f"{y:02d}  " + " ".join(["."] * width)
+                    )
 
     def test_row_major_iteration(self):
         with patch.object(self.renderer, "get_tile_symbol", return_value=".") as symbol:
@@ -238,9 +239,9 @@ class TestDungeonMapRenderer(unittest.TestCase):
                 info = game.get_current_floor_info()
                 lines = rendered.splitlines()
                 x, y = info.entrance
-                self.assertEqual(lines[4 + y][4 + x], "@")
+                self.assertEqual(lines[4 + y][4 + 2 * x], "@")
                 x, y = info.exit
-                self.assertEqual(lines[4 + y][4 + x], ">")
+                self.assertEqual(lines[4 + y][4 + 2 * x], ">")
                 self.assertEqual(
                     sum(row[4:].count("@") for row in lines[4 : 4 + info.height]), 1
                 )

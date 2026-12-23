@@ -11,7 +11,7 @@ Purpose: Houses all private facing functions that will be used to run the game, 
 """
 
 # Imports
-import equipment
+from equipment import equipment
 from enum import Enum
 
 # Constants

@@ -14,8 +14,8 @@ Purpose: Utilizes unittest to test all of the fron facing functions to insure th
 import unittest
 from unittest.mock import patch
 import io
-from command_line_interface import CLI
-from entity import Entity
+from commands.command_line_interface import CLI
+from entities import Entity
 from unittest.mock import MagicMock
 from io import StringIO
 import uuid
@@ -1976,7 +1976,9 @@ class TestCLI(unittest.TestCase):
         test_cli = self.create_test_cli()
         self.create_test_map(test_cli)
 
-        with patch("command_line_interface.GameStateManager.save_game") as mock_save:
+        with patch(
+            "commands.command_line_interface.GameStateManager.save_game"
+        ) as mock_save:
             output = self.process_command_and_get_output(
                 test_cli, "save test_save.json"
             )
@@ -2009,7 +2011,7 @@ class TestCLI(unittest.TestCase):
         self.create_test_map(test_cli)
 
         with patch(
-            "command_line_interface.GameStateManager.save_game",
+            "commands.command_line_interface.GameStateManager.save_game",
             side_effect=OSError("Unable to write file"),
         ):
             output = self.process_command_and_get_output(
@@ -2023,7 +2025,9 @@ class TestCLI(unittest.TestCase):
     def test_load_command_success(self):
         test_cli = self.create_test_cli()
 
-        with patch("command_line_interface.GameStateManager.load_game") as mock_load:
+        with patch(
+            "commands.command_line_interface.GameStateManager.load_game"
+        ) as mock_load:
             output = self.process_command_and_get_output(
                 test_cli, "load test_save.json"
             )
@@ -2046,7 +2050,7 @@ class TestCLI(unittest.TestCase):
         test_cli = self.create_test_cli()
 
         with patch(
-            "command_line_interface.GameStateManager.load_game",
+            "commands.command_line_interface.GameStateManager.load_game",
             side_effect=ValueError("Invalid save data"),
         ):
             output = self.process_command_and_get_output(
@@ -2194,7 +2198,9 @@ class TestCLI(unittest.TestCase):
         test_cli = CLI.__new__(CLI)
         test_cli.command_manager = MagicMock()
 
-        with patch("command_line_interface.HistoryCommand") as mock_history_command:
+        with patch(
+            "commands.command_line_interface.HistoryCommand"
+        ) as mock_history_command:
             test_command = mock_history_command.return_value
 
             test_cli.process_history_command(["history"])
@@ -2954,7 +2960,7 @@ class TestDungeonCLI(unittest.TestCase):
         cli = self.world()
         gs = cli.game_state
         turn = gs.get_game_state_info()[0]
-        with patch("command.DisplayUICommand.execute") as ui:
+        with patch("commands.command.DisplayUICommand.execute") as ui:
             self.run_command(cli, "tick")
             self.assertEqual(gs.get_game_state_info()[0], turn + 1)
             self.assertEqual(cli.command_manager.get_history_info(), (1, 0))

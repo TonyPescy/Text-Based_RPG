@@ -12,9 +12,8 @@ Purpose: Utilizes unittest to test action log functionality.
 
 # Imports
 import unittest
-from action_log import ActionLog
-from command_line_interface import CLI
-from dungeon_ui import DungeonUI
+from ui import ActionLog, DungeonUI
+from commands.command_line_interface import CLI
 from contextlib import redirect_stdout
 from io import StringIO
 
