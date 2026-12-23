@@ -1,6 +1,6 @@
 # Text-Based_RPG
 ## Description
-A single-player, text-based roguelite RPG where the player explores procedurally generated dungeons, fights enemies, collected randomized equipment, and move through progressively harder dungeon floors.
+A text-based roguelite RPG with single-player and cooperative multiplayer gameplay. The player(s) explores procedurally generated dungeons, fights enemies, collected randomized equipment, and move through progressively harder dungeon floors.
 
 This game is played through a Command Line Interface (CLI) with a dynamic ASCII dashboard. The project utilizes many object-oreinted design principles and patterns, including encapsulation, polymorphism, the single responsibility principle, command patterns, memento pattern, and the state pattern.
 
@@ -13,13 +13,14 @@ Tony Pescatore
 ## Table of Contents
 
 - [Running The Game](#running-the-game)
-    - [Multiplayer Lobby](#multiplayer-lobby-wip)
+    - [Multiplayer Lobby](#multiplayer-lobby)
 - [Entities](#entities)
 - [Equipment](#equipment)
 - [Tiles](#tiles)
 - [Spells](#spells)
 - [Command Line Interface Guide](#command-line-interface-guide)
-    - [Gameplay Commands](#gameplay-commands)
+    - [Singleplayer Gameplay Commands](#singleplayer-gameplay-commands)
+    - [Multiplayer Gameplay Commands](#multiplayer-gameplay-commands)
     - [Debug/Testing Commands](#debugtesting-commands)
 - [Design Decisions](#design-decisions)
     - [Known Issues and Future Improvements](#known-issues-and-future-improvements)
@@ -61,7 +62,7 @@ When you reach the exit tile, the player can advance to the next floor by using:
 next floor
 ```
 
-### Multiplayer Lobby (WIP)
+### Multiplayer Lobby
 
 The multiplayer menu can be opened from the title screen using:
 
@@ -80,12 +81,15 @@ Commands below do not follow pattern of gameplay commands, as they are used with
 | `class warrior` / `class mage` | Select a character class |
 | `ready` / `unready` | Update ready status |
 | `chat [message]` | Send a message as Name (ID): message |
-| `refresh` or Enter | Display current lobby and chat updates |
-| `start` | Host-only request to start once all players are ready |
+| `refresh` or Enter | Display current lobby and chat updates - Updates will also occur naturally |
+| `start` / `start [width] [height]` | Host-only request to start once all players are ready |
 | `leave` | Return to the multiplayer menu |
 | `quit` | Exit the game and clean up connections |
 
-Leaving a hosted lobby shuts down that server; a joining player can leave without ending the host's server. The networking and lobby start transition are implemented, but shared dungeon generation and synchronized gameplay are not yet connected. Multiplayer uses unencrypted TCP for local testing; do not expose it directly to the public internet.
+- All players will automatically transition to the dungeon UI when the host starts the game.
+- Players cannot join an active dungeon run.
+- When all remaining players are defeated, the host can return the party to the lobby without disconnecting its members.
+- Players must ready up again before starting another run.
 
 ### Exiting The Game
 
@@ -212,7 +216,7 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
 
 **Description:** This is a guide to the Command Line Interface to be used to play the game. It will outline and define the commands that are currently supported within the game. It is split between the gameplay and debug/testing commands.
 
-### Gameplay Commands
+### Singleplayer Gameplay Commands
 
 
 #### New Game
@@ -514,6 +518,256 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
 
 **Allowed after Game Over:** True
 
+
+### Multiplayer Gameplay Commands
+
+**Notes:**
+    - Multiplayer commands do not require the player's entity ID, as the server uses the requesting client's assigned ID to identify their player entity.
+    - Each living and connected player can perform one successful gameplay action per turn. Once all available players have acted, enemy actions, and turn processing will occur.
+    - Invalid gameplay commands, informational commands, and chat messages do not consume a player's turn.
+    - Undo, redo, save, and load are not currently supported during multiplayer runs.
+
+#### Move
+**Description:** Will move the player's character to the specified grid position if it is within movement range and is a valid position.
+
+**Called as:** move [x] [y]
+
+**Constraints:** (x,y) must be integers that correspond to a valid, unoccupied grid position within the player's movement range. The player must be alive and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Attack
+**Description:** The player's character will attack the specified enemy entity with damage being calculated using the attacker's attack and the defender's defence. When the defender's health reaches zero, they will die and receive the "Dead" status.
+
+**Called as:** attack [target_id]
+
+**Constraints:** target_id must be an integer that corresponds to a living enemy entity within attack range. Players cannot attack other party members. The player must be alive and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Cast
+**Description:** The player's character will cast a spell on the specified target entity. This can deal damage using spell power and the spell damage modifier against the target's defence, heal the target, or apply an effect to them. When a target's health reaches zero, they will die and receive the "Dead" status.
+
+**Called as:** cast [target_id] [spell_name]
+
+**Constraints:** target_id must correspond to a valid living entity within the spell range of the caster. The spell must exist within the valid spell list and the player must have sufficient mana. Offensive and control spells cannot target party members, while support spells can target living party members, including the caster. The player must be alive, a mage, and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True - If the player is a Mage
+
+**Allowed after Game Over:** False
+
+#### Pickup
+**Description:** Will pick up the item with the given ID at the player's current grid position, if it is present.
+
+**Called as:** pickup [item_id]
+
+**Constraints:** item_id must correspond to an item located on the same tile as the player. The player must have space in their backpack for the item, must be alive, and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Drop
+**Description:** Will drop the item with the given ID at the player's current grid position.
+
+**Called as:** drop [item_id]
+
+**Constraints:** item_id must correspond to an item within the player's backpack. The player must be alive and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Swap
+**Description:** Will equip the provided item in the specified equipment slot of the player's character.
+
+**Called as:** swap [slot] [item_id]
+
+**Constraints:** item_id must correspond to a valid item within the player's backpack. slot must be within the list of valid equipment slots and must be compatible with the specified item. The player must be alive and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Use
+**Description:** Will use the consumable with the given item ID on the player's character.
+
+**Called as:** use [item_id]
+
+**Constraints:** item_id must correspond to a valid consumable within the player's backpack. The player must be alive and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Inventory
+**Description:** Will display the player's current equipment, backpack, and available loot at their current grid position through the multiplayer dashboard.
+
+**Called as:** inventory
+
+**Constraints:** A multiplayer dungeon run must be active.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Wait
+**Description:** Will skip the player's action for the current turn. Once all remaining eligible players have acted or waited, enemy actions and turn processing will occur automatically.
+
+**Called as:** wait
+
+**Constraints:** The player must be alive and must not have already acted during the current turn.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Descend
+**Description:** Indicates that the player is ready to advance to the next dungeon floor. Once all eligible party members have used this command during the same turn, the server will procedurally generate the next dungeon floor and move the surviving party members to it.
+
+**Called as:** descend OR next floor
+
+**Constraints:** All living and connected party members must be within 3 walkable tiles of the staircase. The requesting player must be alive and must not have already acted during the current turn. All eligible players must choose to descend during the same turn for the floor transition to occur.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** True
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Map
+**Description:** Will toggle the player's dungeon dashboard between the local viewport and an ASCII representation of the entire current dungeon floor, including terrain, entities, loot, and entrance and exit tiles.
+
+**Called as:** map
+
+**Constraints:** A multiplayer dungeon floor must have been generated.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** False
+
+#### Chat
+**Description:** Will send a chat message to the server, which will broadcast the message to all connected players. Messages are displayed alongside the sender's nickname and assigned client ID.
+
+**Called as:** chat [message]
+
+**Constraints:** The player must be connected to a multiplayer session and the message must not be empty.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
+
+#### Refresh
+**Description:** Will request the latest multiplayer lobby or dungeon information from the server and refresh the player's dashboard. The UI also automatically refreshes when updated information is received from the server, making this command optional during interactive gameplay.
+
+**Called as:** refresh
+
+**Constraints:** The player must be connected to a multiplayer session.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
+
+#### Restart / Lobby
+**Description:** Will return all connected party members to the multiplayer lobby following Game Over. Existing client connections, assigned player IDs, nicknames, and selected character classes will be preserved. Player readiness will be reset and the completed dungeon run will be discarded.
+
+**Called as:** restart OR lobby
+
+**Constraints:** The requesting player must be the current lobby host and all remaining party members must have been defeated.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** False
+
+**Allowed during standard run:** False
+
+**Allowed after Game Over:** True - Host only
+
+#### Leave
+**Description:** Will disconnect the player from the current multiplayer session and return them to the multiplayer menu. The server will update the remaining clients accordingly. If the player is running the local server, the server will be shut down and all remaining clients will be disconnected.
+
+**Called as:** leave
+
+**Constraints:** The player must be connected to a multiplayer session.
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
+
+#### Quit
+**Description:** Will terminate the player's multiplayer session, close their connection to the server, and exit the Command Line Interface. If the player is running the local server, the server will also be shut down and all remaining clients will be disconnected.
+
+**Called as:** quit
+
+**Constraints:** None
+
+**Undoable/Redoable:** False
+
+**Consumes Turn:** False
+
+**Allowed during standard run:** True
+
+**Allowed after Game Over:** True
+
+
 ### Debug/Testing Commands
 
 **Description:** These commands are primarily used for testing and debugging individual gameplay mechanics outside of a standard roguelite run. They allow for manual map creation, terrain modification, entity and item spawning, and manipulation of enemy behavioral states.
@@ -776,12 +1030,20 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
 - Gitignore ignores local files that are not necessary
 
 ### Multiplayer
-- Server thread manages connection of clients to the game server.
-- Each client is given a thread so that the server can handle multiple clients at one time and allows for clients to act simultaneously.
-- A game thread will manage and run the actual game for the players.
+- Multiplayer uses a server-authoritative TCP client-server setup.
+- The server is responsible for maintaining and modifying the shared game state.
+- Clients send requests to the server rather than directly modifying game state.
+- The server runs on a separate thread from the hosting player's UI.
+- Each client is given a server-side thread to allow the server to handle multiple connections.
+- Thread locks are used to protect shared information and prevent race conditions.
+- Network messages utilize JSON and have a 4-byte length prefix for reading. Max message size is 1 MB.
 - Client ID and Player Entity ID will be the same for easier idetification between players on grid, UI, and in the chat.
 - Commands given to navigate multiplayer lobbies and setup do not follow the standard gameplay command pattern rules and therefore do not use the existing command pattern. The command pattern is reserved for gameplay while these "commands" are used for network communication and other connection/multiplayer based management or uses.
 - During the game there will be no undo command available as each players actions are final. Each game is forced into an Ironman style of play.
+- UI will auto refresh making it clear to others when a player acts, when a new chat appears, or anytime the game state or lobby changes.
+- During the game each player will be able to act in any order, allowing for easier trading/healing/movement. Enemies will have their turn after all players have acted.
+- Enemy action points are calculated based on the average speed in the living party.
+- Dead or disconnected users should not interfere with turn advancements.
 
 ### Known Issues and Future Improvements
 - Game saves can become extremely large, especially if many commands are performed and the UNDO history is never reset.
@@ -823,18 +1085,23 @@ Exit the game by using the keyboard interrupt or by entering `quit` as a command
     - [ ] Additional terrain
     - [ ] Weather/Environmental conditions
     - [x] Proper Sign-Off Screen
-    - [ ] Multiplayer gameplay
+    - [x] Multiplayer Core Gameplay
         - [x] Same terminal/device
         - [x] Different terminals/devices
         - [x] Game chat command
         - [x] UI describing allies classes and their symbol
             - [x] Symbol will be there client/entity ID for easy player identification on the grid and in chat
         - [x] UI auto refreshes upon non-local commands being called
-            - [ ] Allow for arrow keys to be used for quicker commands
         - [x] Lobby before game starts
-        - [ ] Save and load commands + memento functionality
+    - [ ] Multiplayer Improvements
+        - [ ] Allow for arrow keys to be used for quicker commands
+        - [ ] Save/Load and memento functionality
+        - [ ] Reconnection to active dungeon run
+        - [ ] Network security
+        - [ ] Balance changes
+            - [ ] TBD
     - [ ] Mage
-        - [ ] Spell List Command or Built-in spell list UI in SP and MP
+        - [ ] Spell List Command or Built-in spell list UI in both SP and MP
     - [ ] File Structure
         - [ ] Organize into packages
         - [ ] Clean equipment imports and usage
